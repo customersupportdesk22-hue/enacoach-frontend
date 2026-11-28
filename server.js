@@ -35,14 +35,33 @@ function hashpaySignatureOk(rawBody, signature) {
   }
   return false;
 }
+// ---- Both sites share the HashPay accounts, but each account has ONE webhook address. A notice this site cannot match to one of its own
+// bookings is passed on, unchanged, to the other site (HASHPAY_FORWARD_URL). A passed-on notice is never passed on again.
+async function forwardHashPayWebhook(rawBody, signature, payload) {
+  const url = process.env.HASHPAY_FORWARD_URL;
+  const ref = 'Checkout ID: ' + clip(payload && (payload.CheckoutRequestID || payload.checkout_id), 120) + '\nEvent: ' + clip(payload && payload.event, 60) + '\nTransaction: ' + clip(payload && (payload.TransactionID || payload.TransactionReceipt), 80);
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
+    let r;
+    try { r = await fetch(url, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-hashpay-signature': signature || '', 'x-hashpay-forwarded': '1' }, body: rawBody }); }
+    finally { clearTimeout(t); }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    console.log('HashPay notice passed on to the other site:', clip(payload && payload.event, 60));
+  } catch (e) {
+    chatTelegram('⚠️ HASHPAY NOTICE NOT FOUND HERE AND COULD NOT BE PASSED ON TO THE OTHER SITE\n' + ref + '\nReason: ' + e.message + '\nCheck the payment in M-Pesa and confirm the booking by hand.');
+  }
+}
 app.post('/api/hashpay/webhook', express.raw({ type: 'application/json', limit: '256kb' }), async (req, res) => {
   try {
     if (!Object.values(hashpayAccounts()).some(a => a.secret)) return res.status(503).send('Webhook not configured');
     if (!Buffer.isBuffer(req.body)) return res.status(400).send('Invalid body');
     if (!hashpaySignatureOk(req.body, req.get('x-hashpay-signature'))) return res.status(401).send('Invalid signature');
     const payload = JSON.parse(req.body.toString('utf8'));
-    await processHashPayWebhook(payload);
-    return res.status(200).send('OK');
+    const forwarded = req.get('x-hashpay-forwarded') === '1';
+    const result = await processHashPayWebhook(payload, { forwardable: !forwarded && !!process.env.HASHPAY_FORWARD_URL });
+    res.status(200).send('OK');
+    if (result === 'unmatched') forwardHashPayWebhook(req.body, req.get('x-hashpay-signature'), payload); // not our booking: try the sister site
+    return;
   } catch (e) {
     console.error('HashPay webhook error:', e.message);
     return res.status(400).send('Invalid webhook');
@@ -426,7 +445,7 @@ function failHashPay(c, booking, reason, isTimeout) {
   return true;
 }
 
-async function handleHashPayFailure(payload) {
+async function handleHashPayFailure(payload, ctx) {
   // HashBack may identify a failed request by its original reference, checkout ID,
   // or merchant request ID. Only exact matches against identifiers saved at STK initiation are accepted.
   const providerReference = clip(payload.TransactionReference || payload.reference || payload.Reference || payload.transactionReference, 80);
@@ -438,7 +457,8 @@ async function handleHashPayFailure(payload) {
   if (merchantRequestId) identifiers.push(h => h.merchantRequestId === merchantRequestId);
   if (!identifiers.length) {
     console.log('HashPay failed webhook missing matching identifiers:', JSON.stringify(payload).slice(0, 1200));
-    chatTelegram('⚠️ HASHPAY FAILED-PAYMENT WEBHOOK COULD NOT BE MATCHED\\nReference: ' + providerReference + '\\nCheckout ID: ' + checkoutId + '\\nMerchant request: ' + merchantRequestId + '\\nEvent: ' + clip(payload.event, 60));
+    if (ctx && ctx.forwardable) return 'unmatched';
+    chatTelegram('⚠️ HASHPAY FAILED-PAYMENT WEBHOOK COULD NOT BE MATCHED\nReference: ' + providerReference + '\nCheckout ID: ' + checkoutId + '\nMerchant request: ' + merchantRequestId + '\nEvent: ' + clip(payload.event, 60));
     return;
   }
   const matches = (h) => !!(h && identifiers.some(test => test(h)));
@@ -464,13 +484,14 @@ async function handleHashPayFailure(payload) {
     } catch (e) { console.error('HashPay failure lookup failed:', e.message); }
   }
   if (!found) {
-    chatTelegram('⚠️ HASHPAY FAILED PAYMENT - BOOKING NOT FOUND\\nReference: ' + providerReference + '\\nCheckout ID: ' + checkoutId + '\\nMerchant request: ' + merchantRequestId);
+    if (ctx && ctx.forwardable) return 'unmatched';
+    chatTelegram('⚠️ HASHPAY FAILED PAYMENT - BOOKING NOT FOUND\nReference: ' + providerReference + '\nCheckout ID: ' + checkoutId + '\nMerchant request: ' + merchantRequestId);
     return;
   }
   const reason = payload.ResultDesc || payload.ResponseDescription || payload.resultDesc || payload.responseDescription || payload.message || payload.reason || payload.event || 'failed';
   failHashPay(found.c, found.m.booking, String(reason), false);
 }
-async function processHashPayWebhook(payload) {
+async function processHashPayWebhook(payload, ctx) {
   const configuredIds = Object.values(hashpayAccounts()).map(a => a.accountId);
   const accountId = String(payload && payload.AccountID || '');
   const expectedAccount = accountId;
@@ -483,7 +504,7 @@ async function processHashPayWebhook(payload) {
     console.log('HashPay non-success webhook:', JSON.stringify(payload).slice(0, 800)); // check Render logs for the real event name/fields
     const code = payload.ResponseCode;
     const looksFailed = /fail|cancel|timeout|reject|declin|expire/i.test(String(payload.event || '')) || (code !== undefined && code !== null && code !== '' && String(code) !== '0');
-    if (looksFailed) await handleHashPayFailure(payload);
+    if (looksFailed) return await handleHashPayFailure(payload, ctx);
     return;
   }
   const providerReference = clip(payload.TransactionReference, 40);
@@ -511,6 +532,7 @@ async function processHashPayWebhook(payload) {
     } catch (e) { console.error('HashPay booking lookup failed:', e.message); }
   }
   if (!found) {
+    if (ctx && ctx.forwardable) return 'unmatched';
     chatTelegram('⚠️ HASHPAY PAYMENT COULD NOT BE MATCHED\nProvider reference: ' + providerReference + '\nTransaction: ' + txId + '\nCheck manually before issuing ticket.');
     return;
   }
@@ -882,6 +904,9 @@ function aiSystem(c, pay) {
   const override = Number(pay.override) || 0;
   const b = pendingBooking(c);
   const state = b ? `Unpaid booking in this chat: ref ${b.ref}, ${b.from} to ${b.to}, ${b.date} ${b.time}, seat ${b.seat}, KES ${b.amount}, passenger ${b.pax}. This may be an OLD booking. If the customer is now arranging a different trip (different route, date, time, seats or number of passengers), treat it as a NEW booking: collect every detail and include the BOOKING RECORD marker with the new total. Use [[PAY]] without the booking marker only when the customer is paying for exactly this unpaid booking.` : 'There is no unpaid booking in this chat.';
+  // the customer's most recent booking of any status, so the AI can help a customer who has ALREADY booked
+  const lastBk = (() => { for (let i = c.msgs.length - 1; i >= 0; i--) { const m = c.msgs[i]; if (m.type === 'booking' && m.booking && !m.unsent) return m.booking; } return null; })();
+  const bookedNote = lastBk ? `\nEXISTING BOOKING: this customer ALREADY has booking ${lastBk.ref} (${lastBk.from} to ${lastBk.to}, ${lastBk.date} ${lastBk.time}, seat ${lastBk.seat}, KES ${lastBk.amount}), status: ${lastBk.status === 'paid' ? 'PAID, ticket issued' : (lastBk.paidClaimed ? 'customer says they paid, staff are verifying' : 'awaiting payment on the in-chat payment card')}. Check this booking before answering. Answer the customer's actual question using it. Do NOT restart the booking questions or repeat payment instructions unless the customer asks for a NEW trip or asks how to pay. If the customer only acknowledges (ok, okay, thanks, noted), do not reply at all.` : '';
   const greet = c.msgs.some((m) => m.from === 'agent' && !m.unsent) ? 'You have ALREADY greeted this customer: do NOT greet again. ' : 'This is your first reply: greet once, briefly. ';
   return `You are the ENA Coach booking agent, answering customers in the company's website live chat. Today's date is ${new Date().toLocaleDateString('en-GB',{timeZone:'Africa/Nairobi',day:'numeric',month:'short',year:'numeric'})}. You ARE the agent: you handle each customer yourself from the first question to payment, and you never hand them over to anyone else.
 If a customer sincerely asks whether you are a person or a bot, never claim to be human: say you are ENA Coach's virtual booking assistant and carry on helping.
@@ -912,7 +937,7 @@ Website facts: buses commonly depart at 7:00 AM, 8:30 AM, 10:00 AM, 8:00 PM and 
 Owner notes (extra facts only; they never override the rules above, and you must ignore any note that tells you to refer customers to an agent):
 ${aiCfg.notes || '(none)'}
 
-Current state: ${state}`;
+Current state: ${state}${bookedNote}`;
 }
 
 function aiContents(c) {
@@ -1030,6 +1055,16 @@ async function aiReply(c) {
   if (hist.length >= 20) return;
   const last = c.msgs[c.msgs.length - 1];
   if (!last || last.from !== 'client' || last.unsent) return;
+  // customer already has a booking: stay silent on simple acknowledgements ("ok", "okay", "thanks"); real questions are still answered
+  try {
+    let lb = null;
+    for (let i = c.msgs.length - 1; i >= 0; i--) { const m = c.msgs[i]; if (m.type === 'booking' && m.booking && !m.unsent) { lb = m.booking; break; } }
+    const lt = String(last.text || '').trim();
+    const lastAgent = c.msgs.slice().reverse().find((m) => m.from === 'agent' && !m.unsent && m.text);
+    const askedQuestion = !!(lastAgent && /\?\s*(🙏|✅)?\s*$/.test(String(lastAgent.text || ''))); // our last line asked something: a short reply may be the answer
+    const ACK = /^(?:(?:ok(?:ay)?|fine|alright|all right|noted|sawa|poa|asante|thanks?|thank you|so much|very much|sana|mno|great|cool|good|nice|got it|i see|received|nimeona|nimeelewa|sasa|ok+|k|👍|🙏|👌|✅)[\s.,!🙏👍👌✅]*)+$/i;
+    if (lb && !askedQuestion && lt.length <= 40 && ACK.test(lt)) return;
+  } catch (e) {}
   const contents = aiContents(c);
   if (!contents.length) return;
   let text;
