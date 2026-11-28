@@ -633,6 +633,8 @@ agents.on('connection', (s) => {
     const phone = (/^0[17]\d{8}$/.test(mr) ? mr : '') || hpPhone(booking) || prev;
     delete booking.manualReq; // clear the stale manual "pending" state so the new card is tappable
     c.msgs.forEach((m) => { if (m.type === 'hashpay' && m.ref === booking.ref && !m.hiddenForClient) { m.hiddenForClient = true; m.clearedByAgent = true; io.to(c.id).emit('msgDelete', m.id); } });
+    // also remove the PayBuddy "M-Pesa prompt sent through PAYBUDDY..." messages: they no longer apply once the backup card is sent
+    c.msgs.forEach((m) => { if (m.from === 'agent' && m.type === 'status' && !m.hiddenForClient && /through PAYBUDDY to/i.test(String(m.text || ''))) { m.hiddenForClient = true; m.clearedByAgent = true; io.to(c.id).emit('msgDelete', m.id); } });
     humanAt[c.id] = Date.now(); delete aiHold[c.id];
     pushMsg(c, { from: 'agent', type: 'hashpay', provider: 'hashback', backup: true, ref: booking.ref, amount, phone, trip: (booking.from && booking.to) ? clip(booking.from + ' → ' + booking.to, 80) : '' });
     saveChat(c); agents.emit('update', c);
