@@ -298,6 +298,18 @@ if (webpush && VAPID_PUBLIC && VAPID_PRIVATE) {
 }
 async function pushCol() { const cl = await clientPromise; return cl.db('enacoach').collection('pushSubs'); }
 app.get('/api/push/key', (req, res) => res.json({ key: pushOn ? VAPID_PUBLIC : '' }));
+// the notification page (push-enable.html) saves this device's subscription here; "site" is the website address to open when the notification is tapped
+app.post('/api/push/subscribe', async (req, res) => {
+  try {
+    const b = req.body || {}, sub = b.sub, c = chatSessions[clip(b.chatId, 40)];
+    if (!pushOn || !c || !sub || typeof sub.endpoint !== 'string' || !/^https:\/\//.test(sub.endpoint) || sub.endpoint.length > 700 || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return res.status(400).json({ ok: false });
+    const site = /^https:\/\/[a-z0-9.-]+$/i.test(String(b.site || '')) ? String(b.site).slice(0, 100) : '/';
+    const col = await pushCol();
+    await col.updateOne({ _id: require('crypto').createHash('sha1').update(sub.endpoint).digest('hex') },
+      { $set: { chatId: c.id, sub: { endpoint: sub.endpoint, keys: { p256dh: String(sub.keys.p256dh).slice(0, 200), auth: String(sub.keys.auth).slice(0, 100) } }, icon: clip(b.icon, 300), url: site, at: Date.now() } }, { upsert: true });
+    res.json({ ok: true });
+  } catch (e) { console.error('push subscribe failed:', e.message); res.status(500).json({ ok: false }); }
+});
 function pushText(m) {
   if (m.type === 'ticket') return '🎫 Your ticket is ready. Open the chat to view and print it.';
   if (m.type === 'hashpay') return '💳 Your secure payment card is ready. Open the chat to pay.';
@@ -317,7 +329,7 @@ async function notifyCustomer(c, m) {
     const subs = await col.find({ chatId: c.id }).toArray();
     if (!subs.length) return;
     await Promise.all(subs.map(async (d) => {
-      const payload = JSON.stringify({ title: 'ENA Coach', body, tag: 'chat-' + c.id, url: '/', icon: d.icon || '' });
+      const payload = JSON.stringify({ title: 'ENA Coach', body, tag: 'chat-' + c.id, url: d.url || '/', icon: d.icon || '' });
       try { await webpush.sendNotification(d.sub, payload, { TTL: 86400, urgency: 'high' }); }
       catch (e) {
         if (e && (e.statusCode === 404 || e.statusCode === 410)) await col.deleteOne({ _id: d._id }).catch(() => {}); // subscription expired or was removed by the customer
