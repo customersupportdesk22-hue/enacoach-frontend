@@ -552,6 +552,56 @@ body.enc-open{overflow:hidden}
     tone('out'); closeOverlays(); toast('Sending...');
   };
 
+  // ---- phone notifications (Web Push): shown once after the customer has started a chat ----
+  var pushBar = null;
+  function pushSupported() { return !!(window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && base === location.origin); }
+  function b64ToU8(b) { var p = '='.repeat((4 - b.length % 4) % 4), r = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')), o = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }
+  function swActive(reg) {
+    return new Promise(function (res, rej) {
+      var w = reg.installing || reg.waiting || reg.active; if (!w || w.state === 'activated') return res(reg);
+      var t = setTimeout(function () { rej(new Error('sw')); }, 10000);
+      w.addEventListener('statechange', function () { if (w.state === 'activated') { clearTimeout(t); res(reg); } });
+    });
+  }
+  function pushSubscribe() {
+    return fetch(base + '/api/push/key').then(function (r) { return r.json(); }).then(function (k) {
+      if (!k || !k.key) throw new Error('off');
+      return navigator.serviceWorker.register('/push-sw.js', { scope: '/push-scope/' }).then(swActive).then(function (reg) {
+        return reg.pushManager.getSubscription().then(function (sub) { return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(k.key) }); });
+      });
+    }).then(function (sub) { if (socket) socket.emit('push:subscribe', { sub: sub.toJSON(), icon: LOGO }); return sub; });
+  }
+  function hidePushBar(days) { if (pushBar && pushBar.parentNode) pushBar.parentNode.removeChild(pushBar); pushBar = null; if (days) { try { localStorage.setItem('enc_pushno', String(Date.now() + days * 864e5)); } catch (e) {} } }
+  function showPushBar() {
+    if (pushBar) return;
+    pushBar = document.createElement('div');
+    pushBar.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;background:#ecfdf5;border-top:1px solid #a7f3d0;font:12.5px/1.35 Arial,sans-serif;color:#064e3b';
+    var tx = document.createElement('span'); tx.style.flex = '1'; tx.textContent = '🔔 Get a phone notification when we reply, even if you leave this page.';
+    var on = document.createElement('button'); on.type = 'button'; on.textContent = 'Turn on'; on.style.cssText = 'border:0;border-radius:14px;background:#087c45;color:#fff;padding:6px 12px;font:bold 12px Arial,sans-serif;cursor:pointer';
+    var no = document.createElement('button'); no.type = 'button'; no.textContent = 'Not now'; no.style.cssText = 'border:0;background:none;color:#064e3b;padding:6px 4px;font:12px Arial,sans-serif;cursor:pointer';
+    on.onclick = function () {
+      var done = false;
+      function after(p) {
+        if (done) return; done = true; hidePushBar(p === 'granted' ? 0 : 7);
+        if (p === 'granted') pushSubscribe().then(function () { toast('Notifications turned on ✅'); }).catch(function () { toast('Could not turn on notifications on this device.'); });
+      }
+      try { var r = Notification.requestPermission(after); if (r && r.then) r.then(after); } catch (e) { hidePushBar(7); }
+    };
+    no.onclick = function () { hidePushBar(7); };
+    pushBar.appendChild(tx); pushBar.appendChild(on); pushBar.appendChild(no);
+    var anchor = $('enc-msgs'); if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(pushBar, anchor.nextSibling);
+  }
+  function pushVis() { if (socket && socket.connected) socket.emit('push:vis', document.visibilityState !== 'hidden'); }
+  document.addEventListener('visibilitychange', pushVis);
+  function pushInit() {
+    pushVis();
+    if (!pushSupported()) return;
+    if (Notification.permission === 'granted') { pushSubscribe().catch(function () {}); return; } // refresh this device's subscription on every visit
+    if (Notification.permission !== 'default') return;
+    try { if (+localStorage.getItem('enc_pushno') > Date.now()) return; } catch (e) {}
+    showPushBar();
+  }
+
   function connect(name, phone) {
     if (socket || connecting) { applyStartUI(); return; }
     connecting = true;
@@ -563,6 +613,7 @@ body.enc-open{overflow:hidden}
         auth: function (cb) { cb({ id: id, name: localStorage.getItem('enc_n') || name, phone: localStorage.getItem('enc_ph') || phone }); }
       });
       socket.on('history', function (h) {
+        try { pushInit(); } catch (e) {}
         // Seen status comes only from the agent's explicit read event on the server.
         msgs.innerHTML = ''; store = {}; closeMenu(); h.forEach(add); updateUI();
         h.forEach(function (m) { if (m.t > lastT) lastT = m.t; });
