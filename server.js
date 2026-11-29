@@ -406,7 +406,7 @@ const HASHPAY_PROMPT_TTL = 120000; // ms to wait for a webhook before treating t
 function hashPayReasonKind(reason) {
   const r = String(reason || '');
   if (/insufficient|low.*balance|balance.*low|not enough funds/i.test(r)) return 'insufficient';
-  if (/wrong.*pin|incorrect.*pin|invalid.*pin|pin.*incorrect|pin.*wrong/i.test(r)) return 'wrong-pin';
+  if (/wrong.*pin|incorrect.*pin|invalid.*pin|pin.*incorrect|pin.*wrong|initiator information is invalid|initiator.*invalid|wrong credentials|\b2001\b/i.test(r)) return 'wrong-pin';
   if (/cancel/i.test(r)) return 'cancelled';
   if (/timeout|timed out|expire|no response/i.test(r)) return 'pending';
   return 'failed';
