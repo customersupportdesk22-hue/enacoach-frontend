@@ -554,7 +554,8 @@ body.enc-open{overflow:hidden}
 
   // ---- phone notifications (Web Push): shown once after the customer has started a chat ----
   var pushBar = null;
-  function pushSupported() { return !!(window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && base === location.origin); }
+  function pushSupported() { return !!(window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window); }
+  var pushSame = (base === location.origin); // false when the website is on another address than the chat server (the usual case)
   function b64ToU8(b) { var p = '='.repeat((4 - b.length % 4) % 4), r = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')), o = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }
   function swActive(reg) {
     return new Promise(function (res, rej) {
@@ -580,6 +581,7 @@ body.enc-open{overflow:hidden}
     var on = document.createElement('button'); on.type = 'button'; on.textContent = 'Turn on'; on.style.cssText = 'border:0;border-radius:14px;background:#087c45;color:#fff;padding:6px 12px;font:bold 12px Arial,sans-serif;cursor:pointer';
     var no = document.createElement('button'); no.type = 'button'; no.textContent = 'Not now'; no.style.cssText = 'border:0;background:none;color:#064e3b;padding:6px 4px;font:12px Arial,sans-serif;cursor:pointer';
     on.onclick = function () {
+      if (!pushSame) { openPushPopup(); return; }
       var done = false;
       function after(p) {
         if (done) return; done = true; hidePushBar(p === 'granted' ? 0 : 7);
@@ -591,11 +593,22 @@ body.enc-open{overflow:hidden}
     pushBar.appendChild(tx); pushBar.appendChild(on); pushBar.appendChild(no);
     var anchor = $('enc-msgs'); if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(pushBar, anchor.nextSibling);
   }
+  // website and chat server are on different addresses: notifications are set up in a small page on the chat server's address
+  function openPushPopup() {
+    var w = window.open(base + '/push-enable.html?id=' + encodeURIComponent(id) + '&site=' + encodeURIComponent(location.origin) + '&icon=' + encodeURIComponent(LOGO), 'encpush', 'width=420,height=520');
+    if (!w) toast('Please allow pop-ups for this site, then tap Turn on again.');
+  }
+  window.addEventListener('message', function (e) {
+    if (e.origin !== base || !e.data || e.data.type !== 'enc-push') return;
+    hidePushBar(e.data.ok ? 0 : 7);
+    if (e.data.ok) { try { localStorage.setItem('enc_pushon', '1'); } catch (x) {} toast('Notifications turned on ✅'); } else toast('Notifications were not turned on.');
+  });
   function pushVis() { if (socket && socket.connected) socket.emit('push:vis', document.visibilityState !== 'hidden'); }
   document.addEventListener('visibilitychange', pushVis);
   function pushInit() {
     pushVis();
     if (!pushSupported()) return;
+    if (!pushSame) { try { if (localStorage.getItem('enc_pushon') || +localStorage.getItem('enc_pushno') > Date.now()) return; } catch (e) {} showPushBar(); return; }
     if (Notification.permission === 'granted') { pushSubscribe().catch(function () {}); return; } // refresh this device's subscription on every visit
     if (Notification.permission !== 'default') return;
     try { if (+localStorage.getItem('enc_pushno') > Date.now()) return; } catch (e) {}

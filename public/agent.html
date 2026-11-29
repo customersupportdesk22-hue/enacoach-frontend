@@ -106,6 +106,24 @@ function render(){
     l.appendChild(d)})}
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&cur&&$('main').classList.contains('open')&&sock)sock.emit('read',cur)});
 var shown={id:null,n:0};
+var billOpen={};
+function copyTxt(t,btn){var o=btn.textContent;function done(){btn.textContent='Copied ✓';setTimeout(function(){btn.textContent=o},1200)}
+  function fb(){var a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){}document.body.removeChild(a)}
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,fb);return}}catch(e){}fb()}
+// quick copy panel for paying through the BillsApp page: amount, the customer's M-Pesa number, and the paybill + account from Admin Settings
+function billPanel(bk){
+  var ph=String((bk.manualReq&&bk.manualReq.phone)||bk.payPhone||bk.phone||'').replace(/\D/g,'').replace(/^254/,'0');
+  var amt=String(bk.amount||'').replace(/[^0-9]/g,''),till=DEF.label==='Till';
+  var rows=[['Amount (KES)',amt],['Customer M-Pesa number',ph],[DEF.label||'Paybill',DEF.number||'']];if(!till)rows.push(['Account number',DEF.account||'']);
+  var p=document.createElement('div');p.style.cssText='margin-top:8px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#172033;display:grid;gap:6px';
+  rows.forEach(function(r){var row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:8px';
+    var l=document.createElement('div');l.style.cssText='flex:1;min-width:0';var a=document.createElement('div');a.textContent=r[0];a.style.cssText='font-size:11px;color:#64748b';var v=document.createElement('div');v.textContent=r[1]||'Not set';v.style.cssText='font-weight:bold;font-size:15px;word-break:break-all';
+    l.appendChild(a);l.appendChild(v);row.appendChild(l);
+    if(r[1]){var c=document.createElement('button');c.className='go';c.style.cssText='background:#475569;padding:6px 12px';c.textContent='Copy';c.onclick=function(){copyTxt(r[1],c)};row.appendChild(c)}
+    p.appendChild(row)});
+  if(!DEF.number){var w=document.createElement('div');w.textContent='Set the Paybill and Account in Admin Settings.';w.style.cssText='font-size:12px;color:#b45309';p.appendChild(w)}
+  var lk=document.createElement('a');lk.href='https://bills.intasend.com';lk.target='_blank';lk.rel='noopener';lk.textContent='Open BillsApp ↗';lk.style.cssText='font-size:13px;color:#1d4ed8';p.appendChild(lk);
+  return p}
 function atBottom(m){return m.scrollHeight-m.scrollTop-m.clientHeight<80}
 function show(force){
   var m=$('msgs'),stick=force||shown.id!==cur||atBottom(m),prev=m.scrollTop,list=S[cur].msgs;
@@ -124,7 +142,10 @@ function show(force){
         b3.onclick=function(){if(confirm('Send the BACKUP automatic STK card for '+bk.ref+'? The customer gets a HashBack card (number prefilled) with a short notice that our main channel has delays. Use this when the manual prompt does not reach them.')){sock.emit('sendBackupStk',{id:cur,ref:bk.ref});tone('out')}};
         var hc=null;list.forEach(function(q){if(q.type==='hashpay'&&q.ref===bk.ref&&!q.hiddenForClient)hc=q});
         var manualOn=!!(hc&&hc.provider==='paybuddy'&&!hc.backup);
-        rw.appendChild(b1);rw.appendChild(bs);if(manualOn)rw.appendChild(b3);rw.appendChild(b2);d.appendChild(rw)}}
+        var b4=document.createElement('button');b4.className='go';b4.style.background='#475569';b4.textContent='📋 Bill details';
+        b4.onclick=function(){billOpen[bk.ref]=!billOpen[bk.ref];show()};
+        rw.appendChild(b1);rw.appendChild(bs);rw.appendChild(b4);if(manualOn)rw.appendChild(b3);rw.appendChild(b2);d.appendChild(rw);
+        if(billOpen[bk.ref])d.appendChild(billPanel(bk))}}
     if(x.likes&&x.likes.client){var h=document.createElement('span');h.className='lk';h.textContent='❤️';d.appendChild(h)}
     if(x.ai){var ai=document.createElement('small');ai.className='tag';ai.textContent='🤖 sent by AI assistant';d.appendChild(ai)}
     if(x.hiddenForClient){var g=document.createElement('small');g.className='tag';g.textContent=x.clearedByAgent?'🧹 cleared from the customer\'s chat':'🗑️ deleted by customer';d.appendChild(g)}
