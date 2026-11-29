@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Phone notifications</title>
+<style>body{font-family:Arial,sans-serif;text-align:center;padding:28px 18px;color:#172033}h2{margin:10px 0}p{color:#475569;line-height:1.5}button{border:0;border-radius:24px;background:#087c45;color:#fff;font:bold 16px Arial;padding:13px 26px;margin-top:14px}</style></head>
+<body><div style="font-size:42px">🔔</div><h2 id="t">Turning on notifications…</h2><p id="m">Please tap <b>Allow</b> when your phone asks.</p><button id="b" style="display:none">Turn on notifications</button>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), chatId = q.get('id') || '', site = q.get('site') || '', icon = q.get('icon') || '';
+  var T = document.getElementById('t'), M = document.getElementById('m'), B = document.getElementById('b');
+  function tell(ok) { try { if (window.opener && /^https:\/\//.test(site)) window.opener.postMessage({ type: 'enc-push', ok: ok }, site); } catch (e) {} }
+  function fail(msg) { T.textContent = 'Notifications were not turned on'; M.textContent = msg; B.style.display = 'none'; tell(false); }
+  function b64ToU8(b) { var p = '='.repeat((4 - b.length % 4) % 4), r = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')), o = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }
+  function swActive(reg) {
+    return new Promise(function (res, rej) {
+      var w = reg.installing || reg.waiting || reg.active; if (!w || w.state === 'activated') return res(reg);
+      var t = setTimeout(function () { rej(new Error('sw')); }, 10000);
+      w.addEventListener('statechange', function () { if (w.state === 'activated') { clearTimeout(t); res(reg); } });
+    });
+  }
+  function subscribe() {
+    return fetch('/api/push/key').then(function (r) { return r.json(); }).then(function (k) {
+      if (!k || !k.key) throw new Error('Notifications are not available right now.');
+      return navigator.serviceWorker.register('/push-sw.js', { scope: '/push-scope/' }).then(swActive).then(function (reg) {
+        return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(k.key) }); });
+      });
+    }).then(function (sub) {
+      return fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chatId: chatId, sub: sub.toJSON(), icon: icon, site: site }) });
+    }).then(function (r) { if (!r.ok) throw new Error('Could not save your notification settings. Please open the chat and try again.'); });
+  }
+  function run() {
+    if (!window.isSecureContext || !('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return fail('This browser does not support phone notifications.');
+    if (!chatId) return fail('Please open the chat and try again.');
+    if (Notification.permission === 'denied') return fail('Notifications are blocked for this site. Allow them in your browser settings, then try again.');
+    var done = false;
+    function go(p) {
+      if (done) return; done = true;
+      if (p !== 'granted') return fail('You did not allow notifications.');
+      subscribe().then(function () { T.textContent = 'Notifications are on ✅'; M.textContent = 'You will be notified when we reply. You can close this page.'; B.style.display = 'none'; tell(true); setTimeout(function () { try { window.close(); } catch (e) {} }, 1500); })
+        .catch(function (e) { fail(e && e.message && e.message.length < 120 ? e.message : 'Something went wrong. Please try again.'); });
+    }
+    if (Notification.permission === 'granted') return go('granted');
+    try { var r = Notification.requestPermission(go); if (r && r.then) r.then(go); } catch (e) { fail('Could not ask for permission.'); }
+    setTimeout(function () { if (!done) { B.style.display = 'inline-block'; } }, 2500); // fallback if the phone did not show the prompt
+  }
+  B.onclick = function () { done = false; B.style.display = 'none'; try { var r = Notification.requestPermission(function (p) { run(); }); if (r && r.then) r.then(function () { run(); }); } catch (e) {} };
+  run();
+})();
+</script></body></html>
