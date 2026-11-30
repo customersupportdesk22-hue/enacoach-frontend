@@ -106,7 +106,30 @@ function render(){
     l.appendChild(d)})}
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&cur&&$('main').classList.contains('open')&&sock)sock.emit('read',cur)});
 var shown={id:null,n:0};
-var billOpen={};
+var billOpen={},billCalcOpen={};
+function billFeeCalc(target){
+  target=Math.round(Number(target)*100)/100;if(!isFinite(target)||target<=0)return null;
+  var guess=Math.round((target/1.0116)*100),best=null;
+  for(var cents=Math.max(1,guess-5);cents<=guess+5;cents++){
+    var amount=cents/100,fee=Math.round(amount*0.0116*100)/100,total=Math.round((amount+fee)*100)/100;
+    if(total===target){best={amount:amount,fee:fee,total:total};break;}
+    if(!best||Math.abs(total-target)<Math.abs(best.total-target))best={amount:amount,fee:fee,total:total};
+  }
+  return best;
+}
+function billCalcPanel(bk){
+  var p=document.createElement('div');p.style.cssText='margin-top:8px;padding:10px;border:1px solid #93c5fd;border-radius:10px;background:#eff6ff;color:#172033;display:grid;gap:7px';
+  var h=document.createElement('b');h.textContent='🧮 BillsApp fee calculator';h.style.cssText='font-size:14px;color:#1d4ed8';p.appendChild(h);
+  var lab=document.createElement('label');lab.textContent='Total amount customer should pay (KES)';lab.style.cssText='font-size:12px;font-weight:600';p.appendChild(lab);
+  var inp=document.createElement('input');inp.type='number';inp.min='0.01';inp.step='0.01';inp.inputMode='decimal';inp.value=String(Number(bk.amount)||'');inp.style.cssText='width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px';p.appendChild(inp);
+  var out=document.createElement('div');out.style.cssText='display:grid;gap:5px;font-size:13px';p.appendChild(out);
+  function update(){var r=billFeeCalc(inp.value);out.innerHTML='';if(!r){out.textContent='Enter a valid amount.';return;}
+    [['Enter this amount in BillsApp',r.amount],['Estimated fee (1.16%)',r.fee],['Estimated M-Pesa total',r.total]].forEach(function(x,i){var row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;gap:8px;'+(i===0?'font-weight:800;color:#1d4ed8;':'');var a=document.createElement('span');a.textContent=x[0];var b=document.createElement('b');b.textContent='KES '+Number(x[1]).toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});row.appendChild(a);row.appendChild(b);out.appendChild(row)});
+    if(r.total!==Math.round(Number(inp.value)*100)/100){var n=document.createElement('small');n.textContent='Exact total may vary by a few cents due to BillsApp rounding. Check its displayed fee before paying.';n.style.color='#b45309';out.appendChild(n)}
+    var cp=document.createElement('button');cp.className='go';cp.style.cssText='background:#1d4ed8;margin-top:3px';cp.textContent='Copy BillsApp amount';cp.onclick=function(){copyTxt(r.amount.toFixed(2),cp)};out.appendChild(cp);
+  }
+  inp.oninput=update;update();return p;
+}
 function copyTxt(t,btn){var o=btn.textContent;function done(){btn.textContent='Copied ✓';setTimeout(function(){btn.textContent=o},1200)}
   function fb(){var a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){}document.body.removeChild(a)}
   try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,fb);return}}catch(e){}fb()}
@@ -144,8 +167,10 @@ function show(force){
         var manualOn=!!(hc&&hc.provider==='paybuddy'&&!hc.backup);
         var b4=document.createElement('button');b4.className='go';b4.style.background='#475569';b4.textContent='📋 Bill details';
         b4.onclick=function(){billOpen[bk.ref]=!billOpen[bk.ref];show()};
-        rw.appendChild(b1);rw.appendChild(bs);rw.appendChild(b4);if(manualOn)rw.appendChild(b3);rw.appendChild(b2);d.appendChild(rw);
-        if(billOpen[bk.ref])d.appendChild(billPanel(bk))}}
+        var bc=document.createElement('button');bc.className='go';bc.style.background='#1d4ed8';bc.textContent='🧮 Fee calculator';
+        bc.onclick=function(){billCalcOpen[bk.ref]=!billCalcOpen[bk.ref];show()};
+        rw.appendChild(b1);rw.appendChild(bs);rw.appendChild(b4);rw.appendChild(bc);if(manualOn)rw.appendChild(b3);rw.appendChild(b2);d.appendChild(rw);
+        if(billOpen[bk.ref])d.appendChild(billPanel(bk));if(billCalcOpen[bk.ref])d.appendChild(billCalcPanel(bk))}}
     if(x.likes&&x.likes.client){var h=document.createElement('span');h.className='lk';h.textContent='❤️';d.appendChild(h)}
     if(x.ai){var ai=document.createElement('small');ai.className='tag';ai.textContent='🤖 sent by AI assistant';d.appendChild(ai)}
     if(x.hiddenForClient){var g=document.createElement('small');g.className='tag';g.textContent=x.clearedByAgent?'🧹 cleared from the customer\'s chat':'🗑️ deleted by customer';d.appendChild(g)}
