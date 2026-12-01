@@ -592,10 +592,18 @@ body.enc-open{overflow:hidden}
   function showPushBar() {
     if (pushBar) return;
     pushBar = document.createElement('div');
-    pushBar.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;background:#ecfdf5;border-top:1px solid #a7f3d0;font:12.5px/1.35 Arial,sans-serif;color:#064e3b';
-    var tx = document.createElement('span'); tx.style.flex = '1'; tx.textContent = '🔔 Get a phone notification when we reply, even if you leave this page.';
-    var on = document.createElement('button'); on.type = 'button'; on.textContent = 'Turn on'; on.style.cssText = 'border:0;border-radius:14px;background:#087c45;color:#fff;padding:6px 12px;font:bold 12px Arial,sans-serif;cursor:pointer';
-    var no = document.createElement('button'); no.type = 'button'; no.textContent = 'Not now'; no.style.cssText = 'border:0;background:none;color:#064e3b;padding:6px 4px;font:12px Arial,sans-serif;cursor:pointer';
+    pushBar.setAttribute('role', 'region');
+    pushBar.setAttribute('aria-label', 'ENA Coach notification settings');
+    pushBar.style.cssText = 'display:flex;flex-direction:column;gap:12px;margin:10px 8px;padding:15px;background:#fff;border:1px solid #d7e8fb;border-radius:16px;box-shadow:0 5px 18px rgba(20,70,120,.10);font:13px/1.45 Arial,sans-serif;color:#243447';
+    var head = document.createElement('div'); head.style.cssText = 'display:flex;align-items:center;gap:11px';
+    var badge = document.createElement('div'); badge.textContent = '🔔'; badge.style.cssText = 'width:42px;height:42px;flex:0 0 42px;display:flex;align-items:center;justify-content:center;border-radius:13px;background:#eaf4ff;font-size:21px';
+    var copy = document.createElement('div'); copy.style.cssText = 'min-width:0;display:flex;flex-direction:column;gap:3px';
+    var title = document.createElement('div'); title.textContent = 'Stay Updated with ENA Coach'; title.style.cssText = 'font-size:15px;font-weight:700;line-height:1.25;color:#123b66';
+    var desc = document.createElement('div'); desc.textContent = 'Turn on notifications to receive ' + 'booking confirmations, payment updates and replies from our support team' + '.'; desc.style.cssText = 'font-size:12.5px;color:#526579;line-height:1.45';
+    copy.appendChild(title); copy.appendChild(desc); head.appendChild(badge); head.appendChild(copy);
+    var actions = document.createElement('div'); actions.style.cssText = 'display:flex;align-items:center;gap:9px';
+    var on = document.createElement('button'); on.type = 'button'; on.textContent = 'Enable Notifications'; on.style.cssText = 'flex:1;min-height:40px;border:0;border-radius:10px;background:#1685d5;color:#fff;padding:10px 14px;font:bold 13px Arial,sans-serif;cursor:pointer;box-shadow:0 2px 6px rgba(22,133,213,.20)';
+    var no = document.createElement('button'); no.type = 'button'; no.textContent = 'Not now'; no.style.cssText = 'min-height:40px;border:1px solid #dbe5ef;border-radius:10px;background:#fff;color:#526579;padding:9px 12px;font:600 12px Arial,sans-serif;cursor:pointer';
     on.onclick = function () {
       if (!pushSame) { openPushPopup(); return; }
       var done = false;
@@ -606,7 +614,8 @@ body.enc-open{overflow:hidden}
       try { var r = Notification.requestPermission(after); if (r && r.then) r.then(after); } catch (e) { hidePushBar(7); }
     };
     no.onclick = function () { hidePushBar(7); };
-    pushBar.appendChild(tx); pushBar.appendChild(on); pushBar.appendChild(no);
+    actions.appendChild(on); actions.appendChild(no);
+    pushBar.appendChild(head); pushBar.appendChild(actions);
     var anchor = $('enc-msgs'); if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(pushBar, anchor.nextSibling);
   }
   // website and chat server are on different addresses: notifications are set up in a small page on the chat server's address
