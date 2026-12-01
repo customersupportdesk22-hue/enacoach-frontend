@@ -760,8 +760,15 @@ body.enc-open{overflow:hidden}
     try { if (b.pax && !localStorage.getItem('enc_n')) localStorage.setItem('enc_n', String(b.pax).split(',')[0].trim()); } catch (e) {}
     try { if (b.phone && !localStorage.getItem('enc_ph')) localStorage.setItem('enc_ph', b.phone); } catch (e) {}
     afterClose = done || null;
-    openChat();
+    // Set this before opening the chat so the history handler never adds the generic welcome.
     awaitingBooking = true;
+    // If the customer already had the chat open, remove only the generic welcome bubble.
+    Array.prototype.forEach.call(msgs.children, function (el) {
+      if (el.classList.contains('enc-m') && (el.textContent || '').indexOf('Welcome to ENA Coach. How may we assist you today?') === 0) {
+        el.parentNode.removeChild(el);
+      }
+    });
+    openChat();
     $('enc-t').placeholder = 'Type a message...';
     outbox.push(function () { socket.emit('booking', b); });
     flushOut();
