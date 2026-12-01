@@ -49,6 +49,8 @@
   .results-header h2 { font-size: 18px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
   .results-header p { font-size: 12px; opacity: 0.9; margin-top: 4px; }
   .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg-white); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 10px 0 20px; padding-bottom: env(safe-area-inset-bottom); z-index: 100; }
+  /* Keep the fixed navigation clear of the Android on-screen keyboard. */
+  body.keyboard-open .bottom-nav { display: none !important; }
   .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
   .nav-item.active { color: var(--primary); }
   .nav-item svg { width: 22px; height: 22px; stroke-width: 2; stroke: currentColor; fill: none; transition: all 0.2s; }
@@ -1321,6 +1323,27 @@ function accApps(){ closeAccountSheet(); showScreen('home'); setTimeout(function
 (function(){try{var p=new URLSearchParams(location.search),f=p.get('from'),t=p.get('to');
 if(f&&t){document.getElementById('searchFrom').value=f;document.getElementById('searchTo').value=t;
 var c=document.querySelector('#screen-home .search-card');if(c)c.scrollIntoView({behavior:'smooth'});}}catch(e){}})();
+</script>
+<script>
+/* Mobile keyboard layout: hide only the fixed bottom navigation while an input keyboard is open. */
+(function(){
+  var baseHeight=window.innerHeight;
+  function updateKeyboardLayout(){
+    var vv=window.visualViewport;
+    var visibleHeight=vv?vv.height:window.innerHeight;
+    if(window.innerHeight>baseHeight+120)baseHeight=window.innerHeight;
+    document.body.classList.toggle('keyboard-open',visibleHeight<baseHeight-120);
+  }
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize',updateKeyboardLayout);
+    window.visualViewport.addEventListener('scroll',updateKeyboardLayout);
+  }
+  window.addEventListener('resize',updateKeyboardLayout);
+  window.addEventListener('orientationchange',function(){setTimeout(function(){baseHeight=window.innerHeight;updateKeyboardLayout()},250)});
+  document.addEventListener('focusin',function(e){if(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))setTimeout(updateKeyboardLayout,80)});
+  document.addEventListener('focusout',function(){setTimeout(updateKeyboardLayout,180)});
+  updateKeyboardLayout();
+})();
 </script>
 </body>
 </html>
