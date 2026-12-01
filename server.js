@@ -9,11 +9,14 @@ const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*' }, pingInterval: 10000, pingTimeout: 10000, maxHttpBufferSize: 3e6 });
 
 app.use(cors());
-// ---- HashPay: two accounts, one active at a time (chosen in Admin Settings). Secrets stay in Render env vars. ----
+// ---- HashPay: four accounts, one active at a time (chosen in Admin Settings). Secrets stay in Render env vars. ----
 function hashpayAccounts() {
+  const e = process.env, sec = e.HASHPAY_WEBHOOK_SECRET || '';
   return {
-    '1': { key: '1', accountId: process.env.HASHPAY_ACCOUNT_ID || 'HP139328', apiKey: process.env.HASHPAY_API_KEY || '', secret: process.env.HASHPAY_WEBHOOK_SECRET || '' },
-    '2': { key: '2', accountId: process.env.HASHPAY_ACCOUNT_ID_2 || 'HP798023', apiKey: process.env.HASHPAY_API_KEY_2 || '', secret: process.env.HASHPAY_WEBHOOK_SECRET_2 || process.env.HASHPAY_WEBHOOK_SECRET || '' }
+    '1': { key: '1', accountId: e.HASHPAY_ACCOUNT_ID || 'HP139328', apiKey: e.HASHPAY_API_KEY || '', secret: sec },
+    '2': { key: '2', accountId: e.HASHPAY_ACCOUNT_ID_2 || 'HP798023', apiKey: e.HASHPAY_API_KEY_2 || '', secret: e.HASHPAY_WEBHOOK_SECRET_2 || sec },
+    '3': { key: '3', accountId: e.HASHPAY_ACCOUNT_ID_3 || 'HP601174', apiKey: e.HASHPAY_API_KEY_3 || '', secret: e.HASHPAY_WEBHOOK_SECRET_3 || sec },
+    '4': { key: '4', accountId: e.HASHPAY_ACCOUNT_ID_4 || 'HP608532', apiKey: e.HASHPAY_API_KEY_4 || '', secret: e.HASHPAY_WEBHOOK_SECRET_4 || sec }
   };
 }
 async function getActiveHashPay() {
@@ -21,7 +24,7 @@ async function getActiveHashPay() {
   try {
     const cl = await clientPromise;
     const s = await cl.db('enacoach').collection('settings').findOne({ _id: 'global' });
-    return accts[s && s.hashpayActive === '2' ? '2' : '1'];
+    return accts[s && accts[String(s.hashpayActive)] ? String(s.hashpayActive) : '1'];
   } catch (e) { return accts['1']; }
 }
 function hashpaySignatureOk(rawBody, signature) {
@@ -117,7 +120,7 @@ app.all('/api/settings', async (req, res) => {
       const showPaymentDetails = req.body.showPaymentDetails !== false;
       const showAccountName = req.body.showAccountName !== false;
       const showPaymentNotice = req.body.showPaymentNotice !== false;
-      const hashpayActive = req.body.hashpayActive === '2' ? '2' : '1';
+      const hashpayActive = ['1', '2', '3', '4'].includes(String(req.body.hashpayActive)) ? String(req.body.hashpayActive) : '1';
       await collection.updateOne({ _id: 'global' }, { $set: { type, number, account, accountName, override, paymentMode, showPaymentDetails, showAccountName, showPaymentNotice, hashpayActive } }, { upsert: true });
       return res.status(200).json({ success: true });
     }
