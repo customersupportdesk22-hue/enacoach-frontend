@@ -282,6 +282,14 @@ body.enc-open{overflow:hidden}
       n.appendChild(document.createTextNode('. Your ticket will be sent to the M-Pesa number you used to pay and will also appear here in this chat.\\n\\nPlease keep your ticket safe and present it to our staff when boarding.\\n\\nKindly arrive at your boarding point at least 30 minutes before departure.'));
       d.appendChild(n);
     }
+    var smsNotice = document.createElement('div');
+    smsNotice.style.cssText = 'margin:0 12px 12px;padding:10px 12px;border:1px solid #93c5fd;border-left:5px solid #1685D5;border-radius:9px;background:#eff6ff;color:#334155;text-align:left;box-sizing:border-box;font:12px/1.5 Arial,sans-serif';
+    var smsTitle = document.createElement('strong');
+    smsTitle.textContent = 'BOOKING TICKET BY SMS';
+    smsTitle.style.cssText = 'display:block;margin-bottom:4px;color:#1685D5;font:bold 12px Arial,sans-serif;letter-spacing:.3px';
+    smsNotice.appendChild(smsTitle);
+    smsNotice.appendChild(document.createTextNode('After successful payment, your booking ticket will be sent via SMS to the 07XXXXXXXX M-Pesa phone number you used to make your payment for the booking.'));
+    d.appendChild(smsNotice);
     var pw = document.createElement('div'); pw.style.cssText = 'padding:0 12px 12px';
     var pbtn = document.createElement('button'); pbtn.type = 'button'; pbtn.className = 'enc-paid-btn'; pbtn.setAttribute('data-ref', String(p.ref || ''));
     pbtn.style.cssText = 'width:100%;border:0;border-radius:22px;padding:11px 14px;color:#fff;font:bold 15px system-ui,sans-serif';
