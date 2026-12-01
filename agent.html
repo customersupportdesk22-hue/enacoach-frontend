@@ -8,8 +8,9 @@ header{background:#ff5c00;color:#fff;padding:14px;font-weight:700;display:flex;g
 #back{display:none;background:none;border:0;color:#fff;font-size:20px}
 main{flex:1;display:flex;min-height:0}
 #list{width:300px;background:#fff;border-right:1px solid #e5e7eb;overflow-y:auto}
-.s{padding:12px;border-bottom:1px solid #eee;cursor:pointer}.s b{display:block}.s small{color:#6b7280}
-.s .u{float:right;background:#ff5c00;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px}
+.s{padding:12px 82px 12px 12px;border-bottom:1px solid #eee;cursor:pointer;position:relative;min-height:68px}.s b{display:block}.s small{color:#6b7280}
+.s .u{position:absolute;right:12px;top:8px;background:#ff5c00;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px}
+.s .del{position:absolute;right:10px;bottom:10px;background:#fee2e2;color:#b91c1c;border:0;border-radius:7px;padding:5px 8px;font-size:11px;font-weight:800;cursor:pointer}
 #chat{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
 #msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
 .m{max-width:75%;padding:9px 12px;border-radius:14px}.client{background:#fff;border:1px solid #e5e7eb;align-self:flex-start}
@@ -62,6 +63,8 @@ $('in').onclick=function(){
   sock.on('connect_error',function(e){alert(e.message)});
   sock.on('connect',function(){$('login').style.display='none';$('main').style.display='flex'});
   sock.on('sessions',function(a){a.forEach(function(c){S[c.id]=c});render();if(cur&&S[cur])show(false)});
+  sock.on('customerDeleted',function(p){if(!p||!p.id)return;delete S[p.id];if(cur===p.id){cur=null;$('main').classList.remove('open');$('title').textContent='ENA Chat – Agent';$('msgs').innerHTML=''}render()});
+  sock.on('deleteCustomerResult',function(r){if(r&&!r.success)alert((r.message||'Customer could not be deleted.'))});
   sock.on('paidClaim',function(p){flash('💰 '+(p.name||'Customer')+' says they have paid · '+p.ref+' · KES '+p.amount+'. Check M-Pesa, then send the ticket. Tap to open.',p.id)});
   sock.on('duty',function(d){DUTY=!!(d&&d.on);paintDuty()});
   sock.on('backupStk:result',function(r){flash((r.ok?'⚡ ':'⚠️ ')+r.message,r.id,r.ok?'#16a34a':'#b45309')});
@@ -99,9 +102,10 @@ function render(){
   var l=$('list');l.innerHTML='';
   Object.values(S).sort(function(a,b){return b.last-a.last}).forEach(function(c){
     var d=document.createElement('div');d.className='s';
-    d.innerHTML=(c.unread?'<span class="u">'+c.unread+'</span>':'')+'<b></b><small></small>';
+    d.innerHTML=(c.unread?'<span class="u">'+c.unread+'</span>':'')+'<b></b><small></small><button class="del" type="button">Delete</button>';
     d.querySelector('b').textContent=c.name||'Guest';
     d.querySelector('small').textContent=c.phone;
+    d.querySelector('.del').onclick=function(e){e.stopPropagation();if(confirm('Permanently delete '+(c.name||'this customer')+' and their chat history? This cannot be undone.'))sock.emit('deleteCustomer',{id:c.id})};
     d.onclick=function(){cur=c.id;$('main').classList.add('open');$('title').textContent=(c.name||'Guest')+' · '+c.phone;show(true);sock.emit('read',cur)};
     l.appendChild(d)})}
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&cur&&$('main').classList.contains('open')&&sock)sock.emit('read',cur)});
