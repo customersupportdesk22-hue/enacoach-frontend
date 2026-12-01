@@ -658,11 +658,11 @@ if (typeof module !== 'undefined') module.exports = QRM;
   }
   // website and chat server are on different addresses: notifications are set up in a small page on the chat server's address
   function openPushPopup() {
-    var w = window.open(base + '/push-enable.html?id=' + encodeURIComponent(id) + '&site=' + encodeURIComponent(location.origin) + '&icon=' + encodeURIComponent(LOGO), 'encpush', 'width=420,height=520');
+    var w = window.open(location.origin + '/push-enable.html?id=' + encodeURIComponent(id) + '&site=' + encodeURIComponent(location.origin) + '&icon=' + encodeURIComponent(LOGO) + '&api=' + encodeURIComponent(base), 'encpush', 'width=420,height=520');
     if (!w) toast('Please allow pop-ups for this site, then tap Turn on again.');
   }
   window.addEventListener('message', function (e) {
-    if (e.origin !== base || !e.data || e.data.type !== 'enc-push') return;
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'enc-push') return;
     hidePushBar(e.data.ok ? 0 : 7);
     if (e.data.ok) { try { localStorage.setItem('enc_pushon', '1'); } catch (x) {} toast('Notifications turned on ✅'); } else toast('Notifications were not turned on.');
   });
