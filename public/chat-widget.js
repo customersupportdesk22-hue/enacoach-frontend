@@ -26,8 +26,8 @@
 .enc-m{white-space:pre-wrap;max-width:80%;padding:9px 12px;border-radius:14px;font-size:15px;line-height:1.35;word-wrap:break-word;box-shadow:0 1px 1px rgba(0,0,0,.08)}
 .enc-c{align-self:flex-end;background:#d9fdd3;color:#111;border-bottom-right-radius:4px}
 .enc-a{align-self:flex-start;background:#fff;color:#111;border-bottom-left-radius:4px}
-.enc-t{max-width:95%;padding:0;border:2px dashed #ff5c00;background:#fff;color:#111}
-.tk{padding:10px}.tk h4{margin:0 0 6px;color:#ff5c00}.tk td{padding:2px 8px 2px 0;font-size:14px}.tk td:first-child{color:#6b7280}
+.enc-t{max-width:95%;padding:0;border:1px solid #e5e7eb;background:#fff;color:#111}
+.tk{padding:14px 12px}
 .tk .go{margin-top:8px;width:100%}
 .enc-p{max-width:95%;padding:0;border:2px solid #25D366;background:#fff;color:#111}
 .pay{padding:12px}.pay h4{margin:0 0 8px;color:#075E54}.pay table{width:100%}.pay td{padding:4px 0;font-size:14px;vertical-align:middle}.pay td:first-child{color:#6b7280;padding-right:10px}
@@ -48,7 +48,7 @@ body.enc-open{overflow:hidden}
 #enc-lbl{transition:opacity .6s,transform .6s}
 #enc-lbl.gone{opacity:0;transform:translateX(10px);pointer-events:none}
 .enc-b{max-width:92%;padding:0;background:#d9fdd3;color:#111;border-bottom-right-radius:4px;align-self:flex-end}
-.bk{padding:0;background:#fff;color:#172033}.bk .bk-head{background:#34398e;color:#fff;padding:11px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}.bk .bk-brand{font:800 15px system-ui,sans-serif;letter-spacing:.5px}.bk .bk-tag{font:800 9px system-ui,sans-serif;background:#fff1e8;color:#d94b00;border-radius:20px;padding:5px 8px;white-space:nowrap}.bk .bk-photo{display:block;width:100%;height:116px;object-fit:cover}.bk .bk-body{padding:10px 12px}.bk .bk-route{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#34398e;font-weight:800;font-size:15px;text-transform:uppercase}.bk .bk-route span:nth-child(2){color:#ff5c00}.bk .bk-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.bk .bk-meta div{font-size:12px;overflow-wrap:anywhere}.bk .bk-meta small{display:block;color:#7b8191;font-size:10px;text-transform:uppercase;margin-bottom:2px}.bk .bk-pass-title{font-size:11px;font-weight:800;color:#34398e;border-top:1px dashed #d8dbea;padding-top:9px;margin-top:8px}.bk .bk-pass{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #f0f1f5;font-size:12px}.bk .bk-pass b{overflow-wrap:anywhere}.bk .bk-total{display:flex;justify-content:space-between;align-items:center;padding-top:9px;margin-top:4px;font-weight:800}.bk .bk-total strong{font-size:18px;color:#34398e}.bk .st{margin:10px 12px 12px;padding:8px;border-radius:8px;text-align:center;font-size:12px;font-weight:800;color:#b45309;background:#fff7ed;border:1px solid #fed7aa}.bk .st.ok{color:#047857;background:#ecfdf5;border-color:#a7f3d0}
+.bk{padding:0;background:#fff;color:#172033}.bk .bk-head{background:#34398e;color:#fff;padding:11px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}.bk .bk-brand{font:800 15px system-ui,sans-serif;letter-spacing:.5px}.bk .bk-tag{font:800 9px system-ui,sans-serif;background:#fff1e8;color:#d94b00;border-radius:20px;padding:5px 8px;white-space:nowrap}.bk .bk-photo{display:block;width:100%;height:116px;object-fit:cover}.bk .bk-body{padding:10px 12px}.bk .bk-route{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#34398e;font-weight:800;font-size:15px;text-transform:uppercase}.bk .bk-route span:nth-child(2){color:#ff5c00}.bk .bk-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.bk .bk-meta div{font-size:12px;overflow-wrap:anywhere}.bk .bk-meta small{display:block;color:#7b8191;font-size:10px;text-transform:uppercase;margin-bottom:2px}.bk .bk-pass-title{font-size:11px;font-weight:800;color:#34398e;border-top:1px dashed #d8dbea;padding-top:9px;margin-top:8px}.bk .bk-pass{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #f0f1f5;font-size:12px}.bk .bk-pass b{overflow-wrap:anywhere}.bk .bk-total{display:flex;justify-content:space-between;align-items:center;padding-top:9px;margin-top:4px;font-weight:800}.bk .bk-total strong{font-size:18px;color:#34398e}.bk .bk-qr{text-align:center;margin-top:12px}.bk .bk-qrbox{display:inline-block;padding:12px;border:1px solid #e2e5ee;border-radius:10px;background:#fff;line-height:0}.bk .bk-qrcap{font-size:11px;color:#7b8191;margin-top:8px}.bk .st{margin:10px 12px 12px;padding:8px;border-radius:8px;text-align:center;font-size:12px;font-weight:800;color:#b45309;background:#fff7ed;border:1px solid #fed7aa}.bk .st.ok{color:#047857;background:#ecfdf5;border-color:#a7f3d0}
 .bk .st .hg{display:inline-block;animation:encHg 1.6s ease-in-out infinite}
 @keyframes encHg{0%,40%{transform:rotate(0)}70%,100%{transform:rotate(180deg)}}
 #enc-at{background:none;border:0;font-size:24px;padding:8px 4px;align-self:flex-end;cursor:pointer}
@@ -191,20 +191,42 @@ var QRM = (function () {
 if (typeof module !== 'undefined') module.exports = QRM;
 
   function tkQR(t, px) { try { return QRM.svg('ENA COACH|' + [t.no, t.name, t.from + '-' + t.to, t.date + ' ' + t.time, 'Seat ' + t.seat].join('|'), px); } catch (e) { return ''; } }
+  function bkQR(b, px) { try { return QRM.svg('ENA COACH|BOOKING|' + [b.ref, b.pax, b.from + '-' + b.to, b.date + ' ' + b.time, 'Seat ' + b.seat].join('|'), px); } catch (e) { return ''; } }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function rows(t) { return [['Ticket No', t.no], ['Passenger', t.name], ['Phone', t.phone], ['From', t.from], ['To', t.to],
-    ['Date', t.date], ['Departure', t.time], ['Bus', t.bus], ['Seat', t.seat], ['Fare', 'KES ' + t.price]]; }
-  function ticket(t) {
+  // thermal-receipt style ticket (like the printed ENA Coach receipt): no company phone number in the header
+  function reportTime(tm) {
+    var m = /^\s*(\d{1,2}):(\d{2})\s*([AaPp][Mm])?\s*$/.exec(String(tm || '')); if (!m) return '';
+    var h = +m[1], mi = +m[2], ap = m[3] ? m[3].toUpperCase() : '';
+    var mins = (ap ? (h % 12) + (ap === 'PM' ? 12 : 0) : h) * 60 + mi - 30; if (mins < 0) mins += 1440;
+    var H = Math.floor(mins / 60), M = mins % 60, pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    if (ap) return pad(H % 12 === 0 ? 12 : H % 12) + ':' + pad(M) + ' ' + (H >= 12 ? 'PM' : 'AM');
+    return pad(H) + ':' + pad(M);
+  }
+  function issuedStamp(ts) {
+    var d = new Date(ts || Date.now()), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function rows(t) { return [['TICKET NUMBER', t.no], ['PASSENGER', t.name], ['TEL NO', t.phone], ['TRAVEL DATE', t.date], ['SEAT NO', t.seat],
+    ['BUS NUMBER', t.bus], ['TRIP', (t.from && t.to) ? (String(t.from) + ' - ' + String(t.to)).toUpperCase() : ''],
+    ['REPORT TIME', reportTime(t.time)], ['DEPARTURE TIME', t.time], ['FARE PRICE', t.price ? fmt(t.price) + ' KES' : '']]; }
+  function receiptHtml(t, ts, px) {
+    var dash = '<div style="border-top:1px dashed #555;margin:8px 0"></div>';
+    var qr = '<div style="display:flex;justify-content:space-around;align-items:center;margin:10px 0">' + tkQR(t, px) + tkQR(t, px) + '</div>';
+    return '<div style="font-family:\'Courier New\',monospace;color:#111;text-align:center">' +
+      '<div style="font-size:19px;font-weight:700;letter-spacing:1px">ENA COACH</div>' +
+      '<div style="font-size:12px;margin-top:4px">Bus Ticket Receipt</div>' + dash +
+      '<table style="width:100%;border-collapse:collapse;text-align:left;font-size:13px">' +
+      rows(t).filter(function (r) { return r[1]; }).map(function (r) { return '<tr><td style="padding:2px 4px 2px 0;white-space:nowrap;vertical-align:top">' + r[0] + '</td><td style="padding:2px 4px;vertical-align:top">:</td><td style="padding:2px 0;word-break:break-word">' + esc(r[1]) + '</td></tr>'; }).join('') +
+      '</table>' + dash + '<div style="font-size:12px">Issued: ' + issuedStamp(ts) + '</div>' + dash + qr + dash +
+      '<div style="font-size:12px;line-height:1.5">Terms &amp; Conditions Apply<br>www.enacoachonlinebooking.co.ke</div></div>';
+  }
+  function ticket(t, ts) {
     var d = document.createElement('div'); d.className = 'enc-m enc-a enc-t';
-    d.innerHTML = '<div class="tk"><h4>🎫 ENA COACH TICKET</h4><table>' +
-      rows(t).filter(function (r) { return r[1]; }).map(function (r) { return '<tr><td>' + r[0] + '</td><td><b>' + esc(r[1]) + '</b></td></tr>'; }).join('') +
-      '</table><div style="text-align:center;margin:10px 0 2px">' + tkQR(t, 132) + '<div style="font-size:11px;color:#667;margin-top:2px">Scan at boarding</div></div><button class="go">Print / Save PDF</button></div>';
+    d.innerHTML = '<div class="tk">' + receiptHtml(t, ts, 112) + '<button class="go" style="margin-top:12px">Print / Save PDF</button></div>';
     d.querySelector('button').onclick = function () {
-      var w = window.open('', '_blank');
-      w.document.write('<title>' + esc(t.no) + '</title><body style="font-family:sans-serif;max-width:420px;margin:20px auto;border:3px dashed #ff5c00;padding:16px"><h2 style="color:#ff5c00">ENA COACH TICKET</h2><table cellpadding=5>' +
-        rows(t).filter(function (r) { return r[1]; }).map(function (r) { return '<tr><td>' + r[0] + '</td><td><b>' + esc(r[1]) + '</b></td></tr>'; }).join('') +
-        '</table><div style="text-align:center;margin:10px 0">' + tkQR(t, 160) + '</div><p>Show this ticket when boarding.</p>');
-      w.document.close(); w.print();
+      var w = window.open('', '_blank'); if (!w) return;
+      w.document.write('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(t.no) + '</title><body style="margin:20px auto;max-width:360px;padding:12px;background:#fff">' + receiptHtml(t, ts, 120) + '</body>');
+      w.document.close(); w.focus(); setTimeout(function () { try { w.print(); } catch (e) {} }, 250);
     };
     return d;
   }
@@ -227,7 +249,8 @@ if (typeof module !== 'undefined') module.exports = QRM;
       '<div class="bk-meta"><div><small>Travel date</small><b>' + esc(b.date) + '</b></div><div><small>Departure</small><b>' + esc(b.time) + '</b></div>' +
       '<div><small>Contact</small><b>' + esc(b.phone || '') + '</b></div><div><small>Passengers</small><b>' + passengers.length + '</b></div></div>' +
       '<div class="bk-pass-title">PASSENGER DETAILS</div>' + passengerHtml +
-      '<div class="bk-total"><span>TOTAL FARE</span><strong>KES ' + esc(fmt(b.amount)) + '</strong></div></div>' +
+      '<div class="bk-total"><span>TOTAL FARE</span><strong>KES ' + esc(fmt(b.amount)) + '</strong></div>' +
+      '<div class="bk-qr"><div class="bk-qrbox">' + bkQR(b, 150) + '</div><div class="bk-qrcap">Booking QR · ' + (paid ? 'payment confirmed' : 'valid once payment is confirmed') + '</div></div></div>' +
       '<div class="st' + (paid ? ' ok' : ' wait') + '">' + (paid ? '✅ Payment confirmed · ticket issued' : '' + (b.paidClaimed ? 'Payment verification in progress' : 'Waiting for payment')) + '</div></div>';
     return d;
   }
@@ -412,7 +435,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     if (m.type === 'booking' && m.booking) d = bookingCard(m.booking);
     else if (m.type === 'hashpay') d = hashpayCard(m);
     else if (m.type === 'payment') d = payment(m.payment);
-    else if (m.type === 'ticket') d = ticket(m.ticket);
+    else if (m.type === 'ticket') d = ticket(m.ticket, m.t);
     else if (m.type === 'status') {
       d = document.createElement('div'); d.className = 'enc-m enc-a';
       var stxt = String(m.text || 'Payment update');
@@ -505,6 +528,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     });
   }
   function updateUI() {
+    try { pushGate(); } catch (e) {}
     // hide the quick buttons (Book a ticket / Check price / Departure times) while a booking is in progress
     var lb0 = lastBooking(), activeBooking = !!(lb0 && lb0.booking && lb0.booking.status !== 'paid' && lb0.booking.status !== 'cancelled');
     $('enc-chips').classList.toggle('enc-hold', activeBooking || payPending());
@@ -628,7 +652,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
   };
 
   // ---- phone notifications (Web Push): shown once after the customer has started a chat ----
-  var pushBar = null;
+  var pushBar = null, pushWant = false;
   function pushSupported() { return !!(window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window); }
   var pushSame = (base === location.origin); // false when the website is on another address than the chat server (the usual case)
   function b64ToU8(b) { var p = '='.repeat((4 - b.length % 4) % 4), r = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')), o = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }
@@ -647,14 +671,21 @@ if (typeof module !== 'undefined') module.exports = QRM;
       });
     }).then(function (sub) { if (socket) socket.emit('push:subscribe', { sub: sub.toJSON(), icon: LOGO }); return sub; });
   }
-  function hidePushBar(days) { if (pushBar && pushBar.parentNode) pushBar.parentNode.removeChild(pushBar); pushBar = null; if (days) { try { localStorage.setItem('enc_pushno', String(Date.now() + days * 864e5)); } catch (e) {} } }
+  function hidePushBar(days) { pushWant = false; if (pushBar && pushBar.parentNode) pushBar.parentNode.removeChild(pushBar); pushBar = null; if (days) { try { localStorage.setItem('enc_pushno', String(Date.now() + days * 864e5)); } catch (e) {} } }
   function showPushBar() {
     if (pushBar) return;
-    pushBar = document.createElement('div');
-    pushBar.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;background:#ecfdf5;border-top:1px solid #a7f3d0;font:12.5px/1.35 Arial,sans-serif;color:#064e3b';
-    var tx = document.createElement('span'); tx.style.flex = '1'; tx.textContent = '🔔 Get a phone notification when we reply, even if you leave this page.';
-    var on = document.createElement('button'); on.type = 'button'; on.textContent = 'Turn on'; on.style.cssText = 'border:0;border-radius:14px;background:#087c45;color:#fff;padding:6px 12px;font:bold 12px Arial,sans-serif;cursor:pointer';
-    var no = document.createElement('button'); no.type = 'button'; no.textContent = 'Not now'; no.style.cssText = 'border:0;background:none;color:#064e3b;padding:6px 4px;font:12px Arial,sans-serif;cursor:pointer';
+    // centred permission dialog (bell, one question, Allow / Don't allow), shown inside the chat window
+    pushBar = document.createElement('div'); pushBar.setAttribute('role', 'dialog'); pushBar.setAttribute('aria-modal', 'true');
+    pushBar.style.cssText = 'position:absolute;left:0;right:0;top:0;bottom:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px';
+    var card = document.createElement('div');
+    card.style.cssText = 'width:100%;max-width:330px;background:#fff;border-radius:22px;padding:26px 18px 10px;text-align:center;font-family:Arial,sans-serif;color:#111;box-shadow:0 10px 30px rgba(0,0,0,.3)';
+    var bell = document.createElement('div');
+    bell.innerHTML = '<svg width="30" height="30" viewBox="0 0 24 24" fill="#ff5c00" aria-hidden="true"><path d="M12 22a2.2 2.2 0 0 0 2.2-2.2h-4.4A2.2 2.2 0 0 0 12 22zm6.6-6.2V11a6.6 6.6 0 0 0-5.1-6.4V3.9a1.5 1.5 0 0 0-3 0v.7A6.6 6.6 0 0 0 5.4 11v4.8L3.5 17.7V19h17v-1.3z"/></svg>';
+    var q = document.createElement('div'); q.style.cssText = 'margin:14px 0 18px;font-size:16px;line-height:1.4';
+    q.appendChild(document.createTextNode('Allow ')); var qb = document.createElement('b'); qb.textContent = 'ENA Coach'; q.appendChild(qb);
+    q.appendChild(document.createTextNode(' to send you notifications about your booking?'));
+    var on = document.createElement('button'); on.type = 'button'; on.textContent = 'Allow'; on.style.cssText = 'display:block;width:100%;border:0;background:none;color:#ff5c00;padding:16px 8px;font:600 16px Arial,sans-serif;cursor:pointer';
+    var no = document.createElement('button'); no.type = 'button'; no.textContent = 'Don’t allow'; no.style.cssText = 'display:block;width:100%;border:0;background:none;color:#ff5c00;padding:16px 8px;font:600 16px Arial,sans-serif;cursor:pointer';
     on.onclick = function () {
       if (!pushSame) { openPushPopup(); return; }
       var done = false;
@@ -665,8 +696,8 @@ if (typeof module !== 'undefined') module.exports = QRM;
       try { var r = Notification.requestPermission(after); if (r && r.then) r.then(after); } catch (e) { hidePushBar(7); }
     };
     no.onclick = function () { hidePushBar(7); };
-    pushBar.appendChild(tx); pushBar.appendChild(on); pushBar.appendChild(no);
-    var anchor = $('enc-msgs'); if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(pushBar, anchor.nextSibling);
+    card.appendChild(bell); card.appendChild(q); card.appendChild(on); card.appendChild(no); pushBar.appendChild(card);
+    var host = $('enc-box'); if (host) { if (getComputedStyle(host).position === 'static') host.style.position = 'relative'; host.appendChild(pushBar); }
   }
   // website and chat server are on different addresses: notifications are set up in a small page on the chat server's address
   function openPushPopup() {
@@ -683,11 +714,21 @@ if (typeof module !== 'undefined') module.exports = QRM;
   function pushInit() {
     pushVis();
     if (!pushSupported()) return;
-    if (!pushSame) { try { if (localStorage.getItem('enc_pushon') || +localStorage.getItem('enc_pushno') > Date.now()) return; } catch (e) {} showPushBar(); return; }
+    if (!pushSame) { try { if (localStorage.getItem('enc_pushon') || +localStorage.getItem('enc_pushno') > Date.now()) return; } catch (e) {} pushWant = true; pushGate(); return; }
     if (Notification.permission === 'granted') { pushSubscribe().catch(function () {}); return; } // refresh this device's subscription on every visit
     if (Notification.permission !== 'default') return;
     try { if (+localStorage.getItem('enc_pushno') > Date.now()) return; } catch (e) {}
-    showPushBar();
+    pushWant = true; pushGate();
+  }
+  // ask only once the customer has written to us or booked, and never while a booking / payment is in progress
+  function hasClientMsg() { return Object.keys(store).some(function (k) { return store[k].from === 'client' && store[k].type !== 'booking'; }); }
+  function hasBooking() { return !!lastBooking(); }
+  function bookingActive() { var lb = lastBooking(); return !!(lb && lb.booking && lb.booking.status !== 'paid' && lb.booking.status !== 'cancelled'); }
+  function pushGate() {
+    if (!pushWant) return;
+    var ok = (hasClientMsg() || hasBooking()) && !bookingActive() && !payPending();
+    if (ok && !pushBar) showPushBar();
+    else if (!ok && pushBar && pushBar.parentNode) { pushBar.parentNode.removeChild(pushBar); pushBar = null; }
   }
 
   function connect(name, phone) {
