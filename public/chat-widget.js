@@ -529,9 +529,10 @@ if (typeof module !== 'undefined') module.exports = QRM;
   }
   function updateUI() {
     try { pushGate(); } catch (e) {}
-    // hide the quick buttons (Book a ticket / Check price / Departure times) while a booking is in progress
-    var lb0 = lastBooking(), activeBooking = !!(lb0 && lb0.booking && lb0.booking.status !== 'paid' && lb0.booking.status !== 'cancelled');
-    $('enc-chips').classList.toggle('enc-hold', activeBooking || payPending());
+    // hide the quick buttons (Book a ticket / Check price / Departure times) once the customer has a booking:
+    // while it is being paid and after it is paid / ticket issued
+    var hasBk = !!lastBooking(), hasTk = Object.keys(store).some(function (k) { return store[k].type === 'ticket' && !store[k].unsent; });
+    $('enc-chips').classList.toggle('enc-hold', hasBk || hasTk || payPending());
     Array.prototype.forEach.call(msgs.querySelectorAll('.enc-paid-btn'), function (btn) {
       var bm = lastBooking(btn.getAttribute('data-ref')), b = bm && bm.booking; if (!b) return;
       if (b.status === 'paid') setPaidBtn(btn, 'Payment confirmed ✓', false);
