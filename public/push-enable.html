@@ -4,7 +4,7 @@
 <body><div style="font-size:42px">🔔</div><h2 id="t">Turning on notifications…</h2><p id="m">Please tap <b>Allow</b> when your phone asks.</p><button id="b" style="display:none">Turn on notifications</button>
 <script>
 (function () {
-  var q = new URLSearchParams(location.search), chatId = q.get('id') || '', site = q.get('site') || '', icon = q.get('icon') || '';
+  var q = new URLSearchParams(location.search), chatId = q.get('id') || '', site = q.get('site') || '', icon = q.get('icon') || '', api = (q.get('api') || location.origin).replace(/\/$/, '');
   var T = document.getElementById('t'), M = document.getElementById('m'), B = document.getElementById('b');
   function tell(ok) { try { if (window.opener && /^https:\/\//.test(site)) window.opener.postMessage({ type: 'enc-push', ok: ok }, site); } catch (e) {} }
   function fail(msg) { T.textContent = 'Notifications were not turned on'; M.textContent = msg; B.style.display = 'none'; tell(false); }
@@ -17,13 +17,13 @@
     });
   }
   function subscribe() {
-    return fetch('/api/push/key').then(function (r) { return r.json(); }).then(function (k) {
+    return fetch(api + '/api/push/key').then(function (r) { return r.json(); }).then(function (k) {
       if (!k || !k.key) throw new Error('Notifications are not available right now.');
       return navigator.serviceWorker.register('/push-sw.js', { scope: '/push-scope/' }).then(swActive).then(function (reg) {
         return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(k.key) }); });
       });
     }).then(function (sub) {
-      return fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chatId: chatId, sub: sub.toJSON(), icon: icon, site: site }) });
+      return fetch(api + '/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chatId: chatId, sub: sub.toJSON(), icon: icon, site: site }) });
     }).then(function (r) { if (!r.ok) throw new Error('Could not save your notification settings. Please open the chat and try again.'); });
   }
   function run() {
