@@ -228,6 +228,14 @@ body.enc-open{overflow:hidden}
     else if (m.hpState === 'pending') { pay.disabled = true; pay.textContent = prov === 'paybuddy' ? 'Request received. Keep your phone nearby' : 'M-Pesa prompt requested. Check your phone'; pay.style.opacity = '.7'; }
     var note = document.createElement('div'); note.textContent = 'Payments are processed securely by ' + (prov === 'paybuddy' ? 'PayBuddy' : 'HashBack') + '. Check your M-Pesa balance first, and never share your PIN with anyone.';
     note.style.cssText = 'margin-top:10px;font:11px/1.45 Arial,sans-serif;color:#64748b'; body.appendChild(note);
+    var smsNotice = document.createElement('div');
+    smsNotice.style.cssText = 'margin-top:12px;padding:10px 12px;border:1px solid #93c5fd;border-left:5px solid #1685D5;border-radius:9px;background:#eff6ff;color:#334155;font:12px/1.5 Arial,sans-serif';
+    var smsTitle = document.createElement('strong');
+    smsTitle.textContent = 'BOOKING TICKET BY SMS';
+    smsTitle.style.cssText = 'display:block;margin-bottom:4px;color:#1685D5;font:bold 12px Arial,sans-serif;letter-spacing:.3px';
+    smsNotice.appendChild(smsTitle);
+    smsNotice.appendChild(document.createTextNode('After successful payment, your booking ticket will be sent via SMS to the 07XXXXXXXX M-Pesa phone number you used to make your payment for the booking.'));
+    body.appendChild(smsNotice);
     d.appendChild(body); return d;
   }
 
