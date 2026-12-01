@@ -736,7 +736,7 @@ function searchRoutes() {
     { id:4, departure:"08:00 PM", arrival:"02:00 AM", duration:"6h 00m", price:baseFare, seats:24 },
     { id:5, departure:"10:30 PM", arrival:"04:30 AM", duration:"6h 00m", price:baseFare, seats:12 }
   ];
-  list.innerHTML = matchedBuses.map(bus => `<div class="bus-card"><div class="bus-top"><div><div class="bus-time">${bus.departure}</div><div class="bus-loc">${currentRoute.from.toUpperCase()}</div></div><div class="bus-duration"><span>${bus.duration}</span><div class="line"></div><span>Direct</span></div><div style="text-align:right;"><div class="bus-time">${bus.arrival}</div><div class="bus-loc">${currentRoute.to.toUpperCase()}</div></div></div><div class="bus-company"><div class="bus-info"><img src="https://res.cloudinary.com/yvzp2mhd/image/upload/v1792239650/WA_1792239223964.jpg" class="bus-logo" alt="ENA Coach"><div><div class="bus-name">ENA COACH</div><div class="seats-left">● ${bus.seats} seats left</div></div></div><div style="display:flex;align-items:center;"><div class="price-tag">KES ${bus.price.toLocaleString()}</div><button class="btn-view-seats" onclick="openStopsScreen(${bus.id})">View Seats</button></div></div></div>`).join('');
+  list.innerHTML = matchedBuses.map(bus => `<div class="bus-card"><div class="bus-top"><div><div class="bus-time">${bus.departure}</div><div class="bus-loc">${currentRoute.from.toUpperCase()}</div></div><div class="bus-duration"><span>${bus.duration}</span><div class="line"></div><span>Direct</span></div><div style="text-align:right;"><div class="bus-time">${bus.arrival}</div><div class="bus-loc">${currentRoute.to.toUpperCase()}</div></div></div><div class="bus-company"><div class="bus-info"><img src="https://enacoach-frontend.onrender.com/buses/bus1.webp" class="bus-logo" alt="ENA Coach bus" width="68" height="68" loading="eager" decoding="async" fetchpriority="high" onerror="this.onerror=null;this.src='https://res.cloudinary.com/yvzp2mhd/image/upload/v1792239650/WA_1792239223964.jpg'"><div><div class="bus-name">ENA COACH</div><div class="seats-left">● ${bus.seats} seats left</div></div></div><div style="display:flex;align-items:center;"><div class="price-tag">KES ${bus.price.toLocaleString()}</div><button class="btn-view-seats" onclick="openStopsScreen(${bus.id})">View Seats</button></div></div></div>`).join('');
   showScreen('results');
 }
 let currentBoardingStop = null, currentDroppingStop = null, currentStopTab = 'boarding';
@@ -1325,23 +1325,33 @@ if(f&&t){document.getElementById('searchFrom').value=f;document.getElementById('
 var c=document.querySelector('#screen-home .search-card');if(c)c.scrollIntoView({behavior:'smooth'});}}catch(e){}})();
 </script>
 <script>
-/* Mobile keyboard layout: hide only the fixed bottom navigation while an input keyboard is open. */
+/* Android/mobile keyboard handling for the fixed bottom navigation. */
 (function(){
-  var baseHeight=window.innerHeight;
+  var vv=window.visualViewport;
+  var baseHeight=Math.max(window.innerHeight,vv?vv.height:0);
+  var focusedField=false;
+  function isField(el){return !!(el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));}
   function updateKeyboardLayout(){
-    var vv=window.visualViewport;
     var visibleHeight=vv?vv.height:window.innerHeight;
-    if(window.innerHeight>baseHeight+120)baseHeight=window.innerHeight;
-    document.body.classList.toggle('keyboard-open',visibleHeight<baseHeight-120);
+    if(!focusedField && visibleHeight>baseHeight)baseHeight=visibleHeight;
+    if(!focusedField && window.innerHeight>baseHeight)baseHeight=window.innerHeight;
+    var keyboardVisible=focusedField && (baseHeight-visibleHeight>100);
+    document.body.classList.toggle('keyboard-open',keyboardVisible || (focusedField && !vv));
   }
-  if(window.visualViewport){
-    window.visualViewport.addEventListener('resize',updateKeyboardLayout);
-    window.visualViewport.addEventListener('scroll',updateKeyboardLayout);
-  }
+  document.addEventListener('focusin',function(e){
+    if(isField(e.target)){focusedField=true;document.body.classList.add('keyboard-open');setTimeout(updateKeyboardLayout,250);}
+  });
+  document.addEventListener('focusout',function(){
+    setTimeout(function(){
+      focusedField=isField(document.activeElement);
+      updateKeyboardLayout();
+    },250);
+  });
+  if(vv){vv.addEventListener('resize',updateKeyboardLayout);vv.addEventListener('scroll',updateKeyboardLayout);}
   window.addEventListener('resize',updateKeyboardLayout);
-  window.addEventListener('orientationchange',function(){setTimeout(function(){baseHeight=window.innerHeight;updateKeyboardLayout()},250)});
-  document.addEventListener('focusin',function(e){if(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))setTimeout(updateKeyboardLayout,80)});
-  document.addEventListener('focusout',function(){setTimeout(updateKeyboardLayout,180)});
+  window.addEventListener('orientationchange',function(){
+    setTimeout(function(){baseHeight=Math.max(window.innerHeight,vv?vv.height:0);updateKeyboardLayout();},300);
+  });
   updateKeyboardLayout();
 })();
 </script>
