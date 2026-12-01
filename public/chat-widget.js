@@ -297,7 +297,11 @@ if (typeof module !== 'undefined') module.exports = QRM;
     smsTitle.textContent = 'BOOKING TICKET SENT BY SMS';
     smsTitle.style.cssText = 'display:block;margin-bottom:4px;color:#1685D5;font:bold 12px Arial,sans-serif;letter-spacing:.3px';
     smsNotice.appendChild(smsTitle);
-    smsNotice.appendChild(document.createTextNode('After successful payment, your booking ticket will be sent via SMS to the 07XXXXXXXX M-Pesa phone number you used to make your payment for the booking.'));
+    var smsCopy = document.createTextNode('After successful payment, your booking ticket will be sent by SMS to ' + (input.value.trim() || 'the M-Pesa number entered above') + '.');
+    smsNotice.appendChild(smsCopy);
+    input.addEventListener('input', function () {
+      smsCopy.textContent = 'After successful payment, your booking ticket will be sent by SMS to ' + (input.value.trim() || 'the M-Pesa number entered above') + '.';
+    });
     body.appendChild(smsNotice);
     d.appendChild(body); return d;
   }
