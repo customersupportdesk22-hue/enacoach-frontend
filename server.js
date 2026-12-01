@@ -735,6 +735,30 @@ agents.on('connection', (s) => {
     io.to(c.id).emit('history', clientView(c));
     agents.emit('update', c); saveChat(c);
   });
+  // Permanently remove one customer conversation from the agent list and chat storage.
+  // Payment transaction records are intentionally kept in their separate collection.
+  s.on('deleteCustomer', async (p) => {
+    const id = clip(p && p.id, 40);
+    const c = chatSessions[id];
+    if (!id || !c) return s.emit('deleteCustomerResult', { id, success: false, message: 'Customer was not found.' });
+    try {
+      const db = (await clientPromise).db('enacoach');
+      const fileIds = Array.from(new Set(c.msgs.filter((m) => m && m.file).map((m) => String(m.file).slice(0, 60))));
+      await db.collection('chats').deleteOne({ _id: id });
+      if (fileIds.length) await db.collection('chatFiles').deleteMany({ _id: { $in: fileIds } });
+      await db.collection('pushSubs').deleteMany({ chatId: id });
+      fileIds.forEach((fid) => { delete memFiles[fid]; });
+      clearTimeout(aiTimers[id]); delete aiTimers[id];
+      delete humanAt[id]; delete aiHold[id]; delete aiCount[id];
+      clearFollow(id);
+      delete chatSessions[id];
+      agents.emit('customerDeleted', { id });
+      s.emit('deleteCustomerResult', { id, success: true });
+    } catch (e) {
+      console.error('Customer deletion failed:', e.message);
+      s.emit('deleteCustomerResult', { id, success: false, message: 'Could not delete this customer. Please try again.' });
+    }
+  });
   s.on('read', (id) => {
     const c = chatSessions[id];
     if (!c) return;
