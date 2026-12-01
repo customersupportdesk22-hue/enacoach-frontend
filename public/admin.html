@@ -75,7 +75,7 @@
 
   <div class="form-group" id="hashpayBox">
     <label>Active HashPay account (used for new automatic STK payments)</label>
-    <select id="hashpayActive"><option value="1">HashPay Account 1</option><option value="2">HashPay Account 2</option></select>
+    <select id="hashpayActive"><option value="1">HashPay Account 1</option><option value="2">HashPay Account 2</option><option value="3">HashPay Account 3</option><option value="4">HashPay Account 4</option></select>
     <small id="hashpayStatus" style="display:block;color:#6B7280;margin-top:6px">Checking account setup...</small>
     <small style="display:block;color:#6B7280;margin-top:6px">Switching only affects NEW payment prompts. A booking whose prompt was already sent stays tied to the account that sent it. API keys are set in Render, never here.</small>
   </div>
@@ -128,7 +128,7 @@
       document.getElementById('showPaymentDetails').checked = data.showPaymentDetails !== false;
       document.getElementById('fareOverride').value = data.override || 0;
       document.getElementById('paymentMode').value = data.paymentMode || 'automatic';
-      document.getElementById('hashpayActive').value = data.hashpayActive === '2' ? '2' : '1';
+      document.getElementById('hashpayActive').value = ['1', '2', '3', '4'].includes(String(data.hashpayActive)) ? String(data.hashpayActive) : '1';
       loadHashPayStatus();
       
       toggleAccountField();
