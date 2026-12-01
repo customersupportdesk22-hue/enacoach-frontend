@@ -52,6 +52,10 @@
   /* Keep the fixed navigation clear of the Android on-screen keyboard. */
   body.keyboard-open .bottom-nav { display: none !important; }
   body.keyboard-open { padding-bottom: 0 !important; }
+  /* More breathing room before the payment section and the Proceed to Payment button. */
+  .passenger-card + .passenger-card { margin-top: 24px; }
+  #payPhoneCard { margin-top: 24px; }
+  button.btn-payment { margin: 28px 16px 40px; }
   .passenger-form-section + .passenger-form-section { margin-top: 6px; }
   .passenger-form-section .p-input-row { margin-bottom: 4px; }
   .passenger-form-section input, .passenger-form-section select { scroll-margin-top: 96px; scroll-margin-bottom: 24px; }
@@ -1344,7 +1348,12 @@ var c=document.querySelector('#screen-home .search-card');if(c)c.scrollIntoView(
     document.body.classList.toggle('keyboard-open',keyboardVisible || (focusedField && !vv));
   }
   function bringIntoView(el){
-    setTimeout(function(){try{el.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){el.scrollIntoView();}},320);
+    /* Only on the passenger form, and only if the field is hidden behind the keyboard or header. Never on the homepage search. */
+    if(!el||!el.closest||!el.closest('#passengersContainer'))return;
+    setTimeout(function(){
+      var r=el.getBoundingClientRect(),vh=vv?vv.height:window.innerHeight;
+      if(r.top<90||r.bottom>vh-20){try{el.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){el.scrollIntoView();}}
+    },320);
   }
   document.addEventListener('focusin',function(e){
     if(isField(e.target)){focusedField=true;document.body.classList.add('keyboard-open');setTimeout(updateKeyboardLayout,250);bringIntoView(e.target);}
