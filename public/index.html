@@ -49,6 +49,14 @@
   .results-header h2 { font-size: 18px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
   .results-header p { font-size: 12px; opacity: 0.9; margin-top: 4px; }
   .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg-white); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 10px 0 20px; padding-bottom: env(safe-area-inset-bottom); z-index: 100; }
+  /* Keep the fixed navigation clear of the Android on-screen keyboard. */
+  body.keyboard-open .bottom-nav { display: none !important; }
+  body.keyboard-open { padding-bottom: 0 !important; }
+  .passenger-card .passenger-form-section { padding-top: 12px; padding-bottom: 12px; }
+  .passenger-form-section .p-input-row { margin-bottom: 0; }
+  .passenger-form-section .p-input-row > .p-input-group, .passenger-form-section > .p-input-group:last-child { margin-bottom: 0; }
+  .passenger-form-section input, .passenger-form-section select { scroll-margin-top: 96px; scroll-margin-bottom: 24px; }
+  @media (max-width: 380px) { .passenger-card .p-input-row { gap: 8px; } .passenger-card .passenger-form-section { padding: 12px; } }
   .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
   .nav-item.active { color: var(--primary); }
   .nav-item svg { width: 22px; height: 22px; stroke-width: 2; stroke: currentColor; fill: none; transition: all 0.2s; }
@@ -797,7 +805,7 @@ function updateSeatSummary() {
 function goToPassengerScreen() {
   if(!selectedSeats.length) return showAlert("Please select at least one seat to proceed.","No Seats Selected","💺");
   document.getElementById('paxHeaderDate').innerText=formatDateString(currentRoute.date)||currentRoute.date;
-  document.getElementById('paxHeaderCount').innerText=`${selectedSeats.length} seat(s)`; document.getElementById('paxHeaderTime').innerText=selectedBus.departure;
+  document.getElementById('paxHeaderCount').innerText=`${selectedSeats.length} ${selectedSeats.length===1?'seat':'seats'}`; document.getElementById('paxHeaderTime').innerText=selectedBus.departure;
   const container=document.getElementById('passengersContainer'); container.innerHTML='';
   const user=JSON.parse(localStorage.getItem('enaUser'))||{};
   selectedSeats.forEach((seat,index)=>{
@@ -805,8 +813,8 @@ function goToPassengerScreen() {
     const defaultFname=defaultName[0]||'', defaultLname=defaultName.slice(1).join(' ')||'';
     const defaultEmail=(index===0&&user.email)?user.email:'', defaultPhone=(index===0&&user.phone)?user.phone.replace(/^254|^0/,''):'';
     container.innerHTML+=`
-      <div class="passenger-card"><div class="passenger-card-header"><div class="passenger-badge">${paxNum}</div><div><div class="passenger-title">Passenger ${paxNum}</div><div class="passenger-subtitle">of ${selectedSeats.length} passenger(s)</div></div></div>
-      <div class="passenger-form-section"><div class="passenger-section-title"><span class="icon">👤</span>Full Name</div><div class="p-input-row"><div class="p-input-group"><div class="p-input-box"><input type="text" id="p${paxNum}_fname" placeholder="First Name" value="${escapeHtml(defaultFname)}" required></div></div><div class="p-input-group"><div class="p-input-box"><input type="text" id="p${paxNum}_lname" placeholder="Last Name" value="${escapeHtml(defaultLname)}" required></div></div></div></div>
+      <div class="passenger-card"><div class="passenger-card-header"><div class="passenger-badge">${paxNum}</div><div><div class="passenger-title">Passenger ${paxNum}</div><div class="passenger-subtitle">of ${selectedSeats.length} ${selectedSeats.length===1?'passenger':'passengers'}</div></div></div>
+      <div class="passenger-form-section"><div class="passenger-section-title"><span class="icon">👤</span>Full Name</div><div class="p-input-row"><div class="p-input-group"><div class="p-input-box"><input type="text" id="p${paxNum}_fname" placeholder="First Name" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" value="${escapeHtml(defaultFname)}" required></div></div><div class="p-input-group"><div class="p-input-box"><input type="text" id="p${paxNum}_lname" placeholder="Last Name" autocomplete="family-name" autocapitalize="words" enterkeyhint="next" value="${escapeHtml(defaultLname)}" required></div></div></div></div>
       <div class="passenger-form-section"><div class="passenger-section-title"><span class="icon">✉️</span>Contact Details</div><div class="p-input-group"><div class="p-input-box"><input type="email" id="p${paxNum}_email" placeholder="Email Address" value="${escapeHtml(defaultEmail)}"></div></div><div class="p-input-group"><div class="p-input-box"><div class="prefix">+254</div><input type="tel" id="p${paxNum}_phone" placeholder="712345678" value="${escapeHtml(defaultPhone)}" required></div></div></div>
       <div class="passenger-form-section"><div class="passenger-section-title"><span class="icon">🪪</span>Identity & Nationality</div><div class="p-input-group"><div class="p-input-box"><input type="text" id="p${paxNum}_id" placeholder="Enter identity number"></div></div><div class="p-input-row"><div class="p-input-group"><label>Gender</label><div class="p-input-box"><select id="p${paxNum}_gender"><option>Male</option><option>Female</option></select></div></div><div class="p-input-group"><label>Nationality</label><div class="p-input-box"><select id="p${paxNum}_nat"><option>Kenyan</option></select></div></div></div></div></div>
       <div class="seat-summary-card"><div style="display:flex;align-items:center;gap:12px;"><div class="seat-icon-box">💺</div><div class="seat-info-text"><div class="seat-name">Seat ${seat.label} <span class="seat-type">${seat.type.toUpperCase()}</span></div><div class="seat-price">KES ${seat.price.toLocaleString()}</div></div></div></div>`;
@@ -1321,6 +1329,57 @@ function accApps(){ closeAccountSheet(); showScreen('home'); setTimeout(function
 (function(){try{var p=new URLSearchParams(location.search),f=p.get('from'),t=p.get('to');
 if(f&&t){document.getElementById('searchFrom').value=f;document.getElementById('searchTo').value=t;
 var c=document.querySelector('#screen-home .search-card');if(c)c.scrollIntoView({behavior:'smooth'});}}catch(e){}})();
+</script>
+<script>
+/* Mobile keyboard handling + passenger form helpers. */
+(function(){
+  var vv=window.visualViewport;
+  var baseHeight=Math.max(window.innerHeight,vv?vv.height:0);
+  var focusedField=false;
+  function isField(el){return !!(el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));}
+  function updateKeyboardLayout(){
+    var visibleHeight=vv?vv.height:window.innerHeight;
+    if(!focusedField && visibleHeight>baseHeight)baseHeight=visibleHeight;
+    if(!focusedField && window.innerHeight>baseHeight)baseHeight=window.innerHeight;
+    var keyboardVisible=focusedField && (baseHeight-visibleHeight>100);
+    document.body.classList.toggle('keyboard-open',keyboardVisible || (focusedField && !vv));
+  }
+  function bringIntoView(el){
+    setTimeout(function(){try{el.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){el.scrollIntoView();}},320);
+  }
+  document.addEventListener('focusin',function(e){
+    if(isField(e.target)){focusedField=true;document.body.classList.add('keyboard-open');setTimeout(updateKeyboardLayout,250);bringIntoView(e.target);}
+  });
+  document.addEventListener('focusout',function(){
+    setTimeout(function(){focusedField=isField(document.activeElement);updateKeyboardLayout();},250);
+  });
+  if(vv){vv.addEventListener('resize',function(){updateKeyboardLayout();if(focusedField&&document.activeElement)bringIntoView(document.activeElement);});vv.addEventListener('scroll',updateKeyboardLayout);}
+  window.addEventListener('resize',updateKeyboardLayout);
+  window.addEventListener('orientationchange',function(){setTimeout(function(){baseHeight=Math.max(window.innerHeight,vv?vv.height:0);updateKeyboardLayout();},300);});
+  updateKeyboardLayout();
+
+  /* Names: tidy spaces after pasting; a full name pasted into First Name fills Last Name when that is empty. */
+  function tidy(v){return String(v||'').replace(/[\u00A0\s]+/g,' ').trim();}
+  document.addEventListener('paste',function(e){
+    var t=e.target; if(!t||!/^p\d+_(fname|lname)$/.test(t.id||''))return;
+    var text=(e.clipboardData||window.clipboardData); text=text?text.getData('text'):''; text=tidy(text); if(!text)return;
+    e.preventDefault();
+    var m=t.id.match(/^(p\d+)_(fname|lname)$/), other=document.getElementById(m[1]+(m[2]==='fname'?'_lname':'_fname'));
+    var parts=text.split(' ');
+    if(m[2]==='fname' && parts.length>1 && other && !tidy(other.value)){t.value=parts[0];other.value=parts.slice(1).join(' ');other.focus();}
+    else{t.value=text;}
+    t.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  document.addEventListener('focusout',function(e){
+    var t=e.target; if(t&&/^p\d+_(fname|lname)$/.test(t.id||''))t.value=tidy(t.value);
+  });
+  /* Enter / Next moves to the following field instead of submitting or doing nothing. */
+  document.addEventListener('keydown',function(e){
+    var t=e.target; if(e.key!=='Enter'||!t||t.tagName!=='INPUT'||!/^p\d+_/.test(t.id||''))return;
+    var fields=Array.prototype.slice.call(document.querySelectorAll('#passengersContainer input, #passengersContainer select'));
+    var i=fields.indexOf(t); if(i>-1&&fields[i+1]){e.preventDefault();fields[i+1].focus();}
+  });
+})();
 </script>
 </body>
 </html>
