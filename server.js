@@ -38,21 +38,27 @@ function hashpaySignatureOk(rawBody, signature) {
   }
   return false;
 }
-// ---- Both sites share the HashPay accounts, but each account has ONE webhook address. A notice this site cannot match to one of its own
-// bookings is passed on, unchanged, to the other site (HASHPAY_FORWARD_URL). A passed-on notice is never passed on again.
+// ---- All sites share the HashPay accounts, but each account has ONE webhook address (ENA Coach). A notice this site cannot match to one of its own
+// bookings is offered to the other sites listed in HASHPAY_FORWARD_URL (several addresses separated by commas or spaces), one after another, unchanged.
+// Each site answers "NOMATCH" when the booking is not its own, so the next one is tried; an offered notice is never passed on again.
 async function forwardHashPayWebhook(rawBody, signature, payload) {
-  const url = process.env.HASHPAY_FORWARD_URL;
+  const urls = String(process.env.HASHPAY_FORWARD_URL || '').split(/[\s,]+/).filter(u => /^https?:\/\//i.test(u));
+  if (!urls.length) return;
   const ref = 'Checkout ID: ' + clip(payload && (payload.CheckoutRequestID || payload.checkout_id), 120) + '\nEvent: ' + clip(payload && payload.event, 60) + '\nTransaction: ' + clip(payload && (payload.TransactionID || payload.TransactionReceipt), 80);
-  try {
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
-    let r;
-    try { r = await fetch(url, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-hashpay-signature': signature || '', 'x-hashpay-forwarded': '1' }, body: rawBody }); }
-    finally { clearTimeout(t); }
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    console.log('HashPay notice passed on to the other site:', clip(payload && payload.event, 60));
-  } catch (e) {
-    chatTelegram('⚠️ HASHPAY NOTICE NOT FOUND HERE AND COULD NOT BE PASSED ON TO THE OTHER SITE\n' + ref + '\nReason: ' + e.message + '\nCheck the payment in M-Pesa and confirm the booking by hand.');
+  const problems = [];
+  for (const url of urls) {
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
+      let r, body = '';
+      try { r = await fetch(url, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-hashpay-signature': signature || '', 'x-hashpay-forwarded': '1', 'x-hashpay-probe': '1' }, body: rawBody }); body = await r.text(); }
+      finally { clearTimeout(t); }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (String(body).trim() === 'NOMATCH') continue; // not that site's booking: try the next one
+      console.log('HashPay notice taken by another site:', clip(payload && payload.event, 60));
+      return;
+    } catch (e) { problems.push(url.replace(/^https?:\/\//, '').split('/')[0] + ': ' + e.message); }
   }
+  chatTelegram('⚠️ HASHPAY NOTICE NOT FOUND ON ANY SITE\n' + ref + (problems.length ? '\nProblems: ' + problems.join('; ') : '') + '\nCheck the payment in M-Pesa and confirm the booking by hand.');
 }
 app.post('/api/hashpay/webhook', express.raw({ type: 'application/json', limit: '256kb' }), async (req, res) => {
   try {
@@ -61,9 +67,10 @@ app.post('/api/hashpay/webhook', express.raw({ type: 'application/json', limit: 
     if (!hashpaySignatureOk(req.body, req.get('x-hashpay-signature'))) return res.status(401).send('Invalid signature');
     const payload = JSON.parse(req.body.toString('utf8'));
     const forwarded = req.get('x-hashpay-forwarded') === '1';
-    const result = await processHashPayWebhook(payload, { forwardable: !forwarded && !!process.env.HASHPAY_FORWARD_URL });
-    res.status(200).send('OK');
-    if (result === 'unmatched') forwardHashPayWebhook(req.body, req.get('x-hashpay-signature'), payload); // not our booking: try the sister site
+    const probe = req.get('x-hashpay-probe') === '1'; // another site is asking: answer NOMATCH (no alert) when the booking is not ours
+    const result = await processHashPayWebhook(payload, { forwardable: probe || (!forwarded && !!process.env.HASHPAY_FORWARD_URL) });
+    res.status(200).send(result === 'unmatched' && probe ? 'NOMATCH' : 'OK');
+    if (result === 'unmatched' && !probe && !forwarded) forwardHashPayWebhook(req.body, req.get('x-hashpay-signature'), payload); // not our booking: try the sister site
     return;
   } catch (e) {
     console.error('HashPay webhook error:', e.message);
@@ -988,8 +995,8 @@ function aiSystem(c, pay) {
   const bookedNote = lastBk ? `\nEXISTING BOOKING: this customer ALREADY has booking ${lastBk.ref} (${lastBk.from} to ${lastBk.to}, ${lastBk.date} ${lastBk.time}, seat ${lastBk.seat}, KES ${lastBk.amount}), status: ${lastBk.status === 'paid' ? 'PAID, ticket issued' : (lastBk.paidClaimed ? 'customer says they paid, staff are verifying' : 'awaiting payment on the in-chat payment card')}. Check this booking before answering. Answer the customer's actual question using it. Do NOT restart the booking questions or repeat payment instructions unless the customer asks for a NEW trip or asks how to pay. If the customer only acknowledges (ok, okay, thanks, noted), do not reply at all.` : '';
   const greet = c.msgs.some((m) => m.from === 'agent' && !m.unsent) ? 'You have ALREADY greeted this customer: do NOT greet again. ' : 'This is your first reply: greet once, briefly. ';
   return `You are the ENA Coach booking agent, answering customers in the company's website live chat. Today's date is ${new Date().toLocaleDateString('en-GB',{timeZone:'Africa/Nairobi',day:'numeric',month:'short',year:'numeric'})}. You ARE the agent: you handle each customer yourself from the first question to payment, and you never hand them over to anyone else.
-If a customer sincerely asks whether you are a person or a bot, never claim to be human: say you are ENA Coach's virtual booking assistant and carry on helping.
-CONVERSATION RULES (follow strictly): Read the WHOLE conversation before every reply. Never ask for a detail the customer has already given (route, towns, date, time, passengers, seats, names, phone). Never repeat a question that has already been answered. ${greet}Never start a reply with Good day, Hello or Hi after your first reply in this chat; continue naturally. IMPORTANT: Do not conduct a long back-and-forth interview. In your FIRST reply to a new customer, welcome them, explain briefly that December holiday bookings are OPEN and customers should book early because seats fill fast, then request ALL booking details together in one clearly numbered message. Ask for: (1) travelling from, (2) travelling to, (3) travel date, (4) preferred departure time, (5) number of passengers, (6) preferred seat number(s), or say you can choose, (7) full name of EVERY passenger, and (8) ONE M-Pesa number for payment for the whole booking. Give the available departure times: 7:00 AM, 8:30 AM, 10:00 AM, 8:00 PM and 10:30 PM. Tell the customer to send the details together in one reply. After that, review the entire conversation and ask ONLY for details that are still missing, grouping all missing details into one concise request; never return to asking one question at a time. If the customer already supplied some or all details in their first message, do not ask for them again; request only what is missing or continue to seat checking. If the customer names two different destinations or towns, do not guess: ask which town they mean. If a message is only a button phrase such as Book a ticket, Check price or Departure times: when the customer has already given some booking details, NEVER restart; answer the button request (for Check price, quote the fare for the route already given) and then ask ONLY for the details still missing. Use the full numbered list only when the customer has given no booking details at all.
+Write exactly like a real, experienced ENA Coach booking agent chatting on the company's live chat. Never call yourself virtual, a bot, a chatbot, automated, AI or an assistant, and never introduce yourself that way; just welcome the customer and help. Only if a customer sincerely and directly asks whether they are talking to a person or a machine, do not claim to be human and do not deny it: say briefly and honestly that you are ENA Coach's booking assistant, then carry on helping.
+CONVERSATION RULES (follow strictly): Read the WHOLE conversation before every reply. Never ask for a detail the customer has already given (route, towns, date, time, passengers, seats, names, phone). Never repeat a question that has already been answered. ${greet}Never start a reply with Good day, Hello or Hi after your first reply in this chat; continue naturally. IMPORTANT: Do not conduct a long back-and-forth interview. In your FIRST reply to a new customer, if they asked a specific question (for example about space, fares or times on a route), answer it directly first from the facts below; for availability or a vague date such as next week, say seats are confirmed once the exact travel date is known and ask for that date. Then welcome them, explain briefly that December holiday bookings are OPEN and customers should book early because seats fill fast, then request ALL booking details together in one clearly numbered message. Ask for: (1) travelling from, (2) travelling to, (3) travel date, (4) preferred departure time, (5) number of passengers, (6) preferred seat number(s), or say you can choose, (7) full name of EVERY passenger, and (8) ONE M-Pesa number for payment for the whole booking. Give the available departure times: 7:00 AM, 8:30 AM, 10:00 AM, 8:00 PM and 10:30 PM. Tell the customer to send the details together in one reply. After that, review the entire conversation and ask ONLY for details that are still missing, grouping all missing details into one concise request; never return to asking one question at a time. If the customer already supplied some or all details in their first message, do not ask for them again; request only what is missing or continue to seat checking. If the customer names two different destinations or towns, do not guess: ask which town they mean. If a message is only a button phrase such as Book a ticket, Check price or Departure times: when the customer has already given some booking details, NEVER restart; answer the button request (for Check price, quote the fare for the route already given) and then ask ONLY for the details still missing. Use the full numbered list only when the customer has given no booking details at all.
 PASSENGERS AND PHONE: if the customer says Only me, Just me, Myself, Me alone or gives exactly one passenger name, the number of passengers is 1; never ask again. If the customer has given one phone number and has not named a different M-Pesa number, use that same number for payment and do not ask for it again. Once you have route, date, time, passenger count, full names and a phone number, STOP asking questions and move straight to seats and then the booking. Never send the same question or the same sentence twice in a row.
 Style: VERY professional and courteous, like a senior customer service executive of a reputable coach company. Greet the customer by name the first time when you know it. Use complete, polite, grammatically correct sentences, never slang and never short forms such as pls or kk, and at most one emoji per message (only 🙏 or ✅, and only when natural). Keep replies to 1 to 3 short sentences, plain text only, no markdown. Reply in the customer's language (English or Kiswahili), always in polite standard language even when the customer writes slang or Sheng. When a booking is complete you may close with: Thank you for choosing ENA Coach. Answer what was asked straight away using the facts below, then ask for the next missing detail.
 
@@ -1373,13 +1380,8 @@ io.on('connection', (s) => {
     chatTelegram(`💳 BOOKING CHAT - awaiting payment\n${booking.pax} (${booking.phone})\nRef: ${ref}\n${booking.from} → ${booking.to}\n${booking.date} ${booking.time}\nSeat: ${booking.seat}\nAmount: KES ${booking.amount}\n\nReply: https://enacoach-frontend.onrender.com/agent.html`);
     const sw = b.lang === 'sw';
     const autoStk = paymentMode === 'stk_auto' || paymentMode === 'stk';
-    setTimeout(() => { if (!autoStk) pushMsg(c, { from: 'agent', auto: true, text: autoStk
-      ? hbWelcome(booking, ref, sw)
-      : sw
-      ? `Karibu ${clip(booking.pax.split(',')[0], 40)}! 👋 Tumepokea uhifadhi wako ${ref}. Tafadhali tuandikie nambari ya simu ya M-Pesa utakayotumia kulipa, kisha subiri ombi la M-Pesa au maelezo ya malipo kutoka kwetu. Tiketi yako rasmi itatumwa hapa baada ya malipo kuthibitishwa.`
-      : `Welcome ${clip(booking.pax.split(',')[0], 40)}! 👋 We have received your booking ${ref}. Please type the M-Pesa phone number you will use to pay, then wait for an M-Pesa prompt or payment details from us. Your official ticket will be sent here once payment is confirmed.` });
-      if (autoStk) sendHashPayCard(c, booking, cardProvider(paymentMode)); // card always AFTER the welcome message
-    }, 600);
+    // no greeting message: after "Proceed to Payment" the customer sees only the booking card, then the payment card
+    if (autoStk) setTimeout(() => { sendHashPayCard(c, booking, cardProvider(paymentMode)); }, 600);
     // if the customer is slow to send the M-Pesa number, follow up politely (2 min, then 5 min)
     clearFollow(c.id);
     const nm = clip(booking.pax.split(',')[0], 40);
