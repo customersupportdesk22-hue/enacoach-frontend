@@ -116,7 +116,7 @@ app.all('/api/settings', async (req, res) => {
 
     if (req.method === 'GET') {
       const settings = await collection.findOne({ _id: 'global' });
-      return res.status(200).json(Object.assign({ type: 'paybill', number: '756756', account: '1769003', accountName: 'ENA COACH', override: 0, paymentMode: 'automatic', showPaymentDetails: true, showAccountName: true, showPaymentNotice: true, hashpayActive: '1' }, settings || {}));
+      return res.status(200).json(Object.assign({ type: 'paybill', number: '756756', account: '1769003', accountName: 'ENA COACH', override: 0, paymentMode: 'automatic', showPaymentDetails: true, showAccountName: true, showPaymentNotice: true, hashpayActive: '1', hpRangeOn: true, hpMin: 3000, hpMax: 15000 }, settings || {}));
     }
 
     if (req.method === 'POST') {
@@ -128,7 +128,10 @@ app.all('/api/settings', async (req, res) => {
       const showAccountName = req.body.showAccountName !== false;
       const showPaymentNotice = req.body.showPaymentNotice !== false;
       const hashpayActive = ['1', '2', '3', '4'].includes(String(req.body.hashpayActive)) ? String(req.body.hashpayActive) : '1';
-      await collection.updateOne({ _id: 'global' }, { $set: { type, number, account, accountName, override, paymentMode, showPaymentDetails, showAccountName, showPaymentNotice, hashpayActive } }, { upsert: true });
+      const hpRangeOn = req.body.hpRangeOn !== false;
+      let hpMin = Math.max(0, parseInt(req.body.hpMin, 10) || 3000), hpMax = Math.max(0, parseInt(req.body.hpMax, 10) || 15000);
+      if (hpMin > hpMax) { const t = hpMin; hpMin = hpMax; hpMax = t; }
+      await collection.updateOne({ _id: 'global' }, { $set: { type, number, account, accountName, override, paymentMode, showPaymentDetails, showAccountName, showPaymentNotice, hashpayActive, hpRangeOn, hpMin, hpMax } }, { upsert: true });
       return res.status(200).json({ success: true });
     }
     
@@ -824,11 +827,14 @@ let dutyOn = false;
   try { const c = await clientPromise; const d = await c.db('enacoach').collection('settings').findOne({ _id: 'duty' }); dutyOn = !!(d && d.on); }
   catch (e) { console.error('Duty load failed:', e.message); }
 })();
-async function getEffectiveMode(c) {
+// amount (KES) is optional: when not given, the customer's unpaid booking amount is used
+async function getEffectiveMode(c, amount) {
   if (dutyOn && c && c.payOverride === 'hashback') return 'stk_auto';
   if (dutyOn && c && c.payOverride === 'paybuddy') return 'stk';
   if (dutyOn) return 'admin'; // on duty: global payment mode must not work
-  return getPaymentMode();
+  let amt = Number(String(amount == null ? '' : amount).replace(/[^\d]/g, '')) || 0;
+  if (!amt && c) { const pb = pendingBooking(c); amt = pb ? (Number(String(pb.amount || '').replace(/[^\d]/g, '')) || 0) : 0; }
+  return getPaymentMode(amt);
 }
 const cardProvider = (mode) => (mode === 'stk' ? 'paybuddy' : 'hashback');
 // after the agent changes a customer's choice: update the card the customer already has (or send it) so the switch shows at once
@@ -847,8 +853,19 @@ function syncPayCard(c) {
   saveChat(c);
 }
 
-async function getPaymentMode() {
-  try { const c = await clientPromise; const s = await c.db('enacoach').collection('settings').findOne({ _id: 'global' }); return ['automatic','admin','stk','stk_auto'].includes(s && s.paymentMode) ? s.paymentMode : 'automatic'; }
+// Amount rule: a booking inside the HashPay range (default KES 3,000 - 15,000) pays through HashPay (the account chosen in admin).
+// Any other amount follows the Global Payment Control mode, exactly as before.
+async function getPaymentMode(amount) {
+  try {
+    const c = await clientPromise; const s = await c.db('enacoach').collection('settings').findOne({ _id: 'global' });
+    const base = ['automatic','admin','stk','stk_auto'].includes(s && s.paymentMode) ? s.paymentMode : 'automatic';
+    const amt = Number(amount) || 0;
+    if (amt > 0 && !(s && s.hpRangeOn === false)) {
+      const lo = Number(s && s.hpMin) || 3000, hi = Number(s && s.hpMax) || 15000;
+      if (amt >= lo && amt <= hi) return 'stk_auto';
+    }
+    return base;
+  }
   catch (e) { return 'automatic'; }
 }
 
@@ -1154,8 +1171,8 @@ async function aiReply(c) {
   const contents = aiContents(c);
   if (!contents.length) return;
   let text;
-  const paymentMode = await getEffectiveMode(c);
-  const cardMode = paymentMode === 'stk_auto' || paymentMode === 'stk';
+  let paymentMode = await getEffectiveMode(c);
+  let cardMode = paymentMode === 'stk_auto' || paymentMode === 'stk';
   try {
     const pay = await getPay();
     const sys = aiSystem(c, pay) + `\nGLOBAL PAYMENT MODE: ${paymentMode}. Follow the payment-mode rule exactly. When the mode is stk_auto, do not send Paybill or Till details and do not initiate a prompt just because a phone number is typed. Tell the customer to review the in-chat HashPay payment card, enter their M-Pesa number there, and tap the Pay button to request the prompt. IMPORTANT for stk_auto: as soon as route, date, time, passengers, passenger names, seats and phone are all known, your reply MUST contain the [[BOOK:FROM|TO|DATE|PASSENGERS|NAME|PHONE|TOTAL|TIME|SEATS]] marker (with every field filled, using seat Option 1 if the customer let you choose) together with [[PAY:TOTAL]]. The system then creates the booking and sends the HashBack card automatically. Never ask the customer to confirm again before sending the marker.`
@@ -1179,6 +1196,10 @@ async function aiReply(c) {
   text = text.replace(/\[\[ASK:[^\]]*\]\]/gi, '');
   const bookM = /\[\[BOOK:([^\]]+)\]\]/i.exec(text);
   text = text.replace(/\[\[BOOK:[^\]]*\]\]/gi, '');
+  { // the amount is now known: apply the HashPay range rule to it
+    const amtNow = (bookM && String(bookM[1]).split('|')[6]) || (payM && payM[1]) || '';
+    if (amtNow) { paymentMode = await getEffectiveMode(c, amtNow); cardMode = paymentMode === 'stk_auto' || paymentMode === 'stk'; }
+  }
   text = text.replace(/\[\[(PAY(?::\s*\d+)?|HOLD|HANDOFF)\]\]/gi, '').trim().slice(0, 900);
   text = stripAgentTalk(text);
   // in admin mode the AI sometimes uses [[HOLD]] with a 'payment instructions' line instead of [[PAY]]: treat both as the payment step
@@ -1363,7 +1384,7 @@ io.on('connection', (s) => {
     if (!/^ENA\d{6}$/.test(ref)) return;
     const existingBookingMsg = c.msgs.find((m) => m.type === 'booking' && m.booking && m.booking.ref === ref);
     if (existingBookingMsg) {
-      { const em = await getEffectiveMode(c); if (em === 'stk_auto' || em === 'stk') sendHashPayCard(c, existingBookingMsg.booking, cardProvider(em)); }
+      { const em = await getEffectiveMode(c, existingBookingMsg.booking.amount); if (em === 'stk_auto' || em === 'stk') sendHashPayCard(c, existingBookingMsg.booking, cardProvider(em)); }
       return;
     }
     const now = Date.now();
@@ -1376,7 +1397,7 @@ io.on('connection', (s) => {
     };
     pushMsg(c, { from: 'client', type: 'booking', booking,
       text: `🎫 Booking ${ref}: ${booking.from} → ${booking.to}, ${booking.date} ${booking.time}, seat ${booking.seat}, KES ${booking.amount}` });
-    const paymentMode = await getEffectiveMode(c);
+    const paymentMode = await getEffectiveMode(c, booking.amount);
     chatTelegram(`💳 BOOKING CHAT - awaiting payment\n${booking.pax} (${booking.phone})\nRef: ${ref}\n${booking.from} → ${booking.to}\n${booking.date} ${booking.time}\nSeat: ${booking.seat}\nAmount: KES ${booking.amount}\n\nReply: https://enacoach-frontend.onrender.com/agent.html`);
     const sw = b.lang === 'sw';
     const autoStk = paymentMode === 'stk_auto' || paymentMode === 'stk';
@@ -1409,7 +1430,8 @@ io.on('connection', (s) => {
       return;
     }
     // the card the customer is looking at decides the route: PayBuddy card = manual (agent sends the prompt), HashBack card = automatic (unchanged)
-    const effMode = await getEffectiveMode(c);
+    const bkMsg0 = c.msgs.find((m) => m.type === 'booking' && m.booking && m.booking.ref === ref);
+    const effMode = await getEffectiveMode(c, bkMsg0 && bkMsg0.booking && bkMsg0.booking.amount);
     const cardMsg = c.msgs.slice().reverse().find((m) => m.type === 'hashpay' && m.ref === ref && !m.hiddenForClient);
     const provider = cardMsg && cardMsg.provider ? cardMsg.provider : cardProvider(effMode);
     if (provider !== 'paybuddy' && effMode !== 'stk_auto' && !(cardMsg && cardMsg.backup)) {
