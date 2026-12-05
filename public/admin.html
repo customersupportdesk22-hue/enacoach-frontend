@@ -79,10 +79,18 @@
     <small id="hashpayStatus" style="display:block;color:#6B7280;margin-top:6px">Checking account setup...</small>
     <small style="display:block;color:#6B7280;margin-top:6px">Switching only affects NEW payment prompts. A booking whose prompt was already sent stays tied to the account that sent it. API keys are set in Render, never here.</small>
   </div>
+  <div class="form-group" id="gAccountBox">
+    <label>HashPay account for the lower amount range (same 4 accounts)</label>
+    <select id="hashpayGlobalActive"><option value="1">HashPay Account 1</option><option value="2">HashPay Account 2</option><option value="3">HashPay Account 3</option><option value="4">HashPay Account 4</option></select>
+    <small id="gHashpayStatus"></small>
+    <label style="margin-top:10px"><input type="checkbox" id="gRangeOn" checked> Use the account above for bookings in this amount range (KES)</label>
+    <div style="display:flex;gap:8px;margin-top:6px"><input type="number" id="gMin" min="0" placeholder="From" value="1000"><input type="number" id="gMax" min="0" placeholder="To" value="2900"></div>
+    <small style="display:block;color:#6B7280;margin-top:6px">Any amount outside both ranges follows the Global Payment Control mode above and uses the main account. These are the same 4 accounts already set in Render.</small>
+  </div>
   <div class="form-group" id="hpRangeBox">
-    <label><input type="checkbox" id="hpRangeOn" checked> Use HashPay for bookings in this amount range (KES)</label>
+    <label><input type="checkbox" id="hpRangeOn" checked> Use HashPay Accounts (above) for bookings in this amount range (KES)</label>
     <div style="display:flex;gap:8px;margin-top:6px"><input type="number" id="hpMin" min="0" placeholder="From" value="3000"><input type="number" id="hpMax" min="0" placeholder="To" value="15000"></div>
-    <small style="display:block;color:#6B7280;margin-top:6px">Inside this range the booking pays with the active HashPay account above. Any other amount follows the Global Payment Control mode.</small>
+    <small style="display:block;color:#6B7280;margin-top:6px">Inside this range the booking pays with the active HashPay account above.</small>
   </div>
 
   <h3>3. Telegram Notifications (Set in Render)</h3>
@@ -137,6 +145,10 @@
       document.getElementById('hpRangeOn').checked = data.hpRangeOn !== false;
       document.getElementById('hpMin').value = data.hpMin || 3000;
       document.getElementById('hpMax').value = data.hpMax || 15000;
+      document.getElementById('hashpayGlobalActive').value = ['1', '2', '3', '4'].includes(String(data.hashpayGlobalActive)) ? String(data.hashpayGlobalActive) : '1';
+      document.getElementById('gRangeOn').checked = data.gRangeOn !== false;
+      document.getElementById('gMin').value = data.gMin || 1000;
+      document.getElementById('gMax').value = data.gMax || 2900;
       loadHashPayStatus();
       
       toggleAccountField();
@@ -222,6 +234,12 @@
         if (o) o.textContent = 'HashPay Account ' + a.key + ' (' + a.accountId + ')' + (a.apiKeySet ? '' : ' - API key missing');
       });
       el.innerHTML = d.accounts.map(a => 'Account ' + a.key + ' (' + a.accountId + '): ' + (a.apiKeySet ? '✅ API key set' : '❌ API key missing in Render') + ' · ' + (a.webhookSecretSet ? '✅ webhook secret set' : '❌ webhook secret missing')).join('<br>');
+      const gsel = document.getElementById('hashpayGlobalActive'), gel = document.getElementById('gHashpayStatus');
+      (d.globalAccounts || []).forEach(a => {
+        const o = gsel.querySelector('option[value="' + a.key + '"]');
+        if (o) o.textContent = 'HashPay Account ' + a.key + ' (' + a.accountId + ')' + (a.apiKeySet ? '' : ' - API key missing');
+      });
+      gel.textContent = '';
     } catch (e) { el.textContent = 'Enter the admin password to see account setup status.'; }
   }
 
@@ -247,6 +265,10 @@
           showPaymentDetails: document.getElementById('showPaymentDetails').checked,
           paymentMode: document.getElementById('paymentMode').value,
           hashpayActive: document.getElementById('hashpayActive').value,
+          hashpayGlobalActive: document.getElementById('hashpayGlobalActive').value,
+          gRangeOn: document.getElementById('gRangeOn').checked,
+          gMin: document.getElementById('gMin').value,
+          gMax: document.getElementById('gMax').value,
           hpRangeOn: document.getElementById('hpRangeOn').checked,
           hpMin: document.getElementById('hpMin').value,
           hpMax: document.getElementById('hpMax').value
