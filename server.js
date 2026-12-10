@@ -1474,7 +1474,7 @@ io.on('connection', (s) => {
       }
       const local = '0' + toHashPayMsisdn(phone).slice(3);
       booking.payPhone = local; // remember the number the customer pays with (prefills the backup card)
-      const MSG ='M-Pesa prompt sent through PAYBUDDY to ' + local + '. Check your phone and reply with your M-Pesa PIN.\n\nThank you for choosing ENA COACH.';
+      const MSG ='PAYBUDDY has received your payment request. An ENA Coach agent has been alerted to send the M-Pesa prompt to ' + local + '. Keep your phone nearby. If no prompt arrives within 60 seconds, call 0709221544 to confirm payment status and complete your booking. Never share your M-Pesa PIN with anyone.\n\nThank you for choosing ENA COACH.';
       const prev = booking.manualReq;
       if (prev && prev.phone === local && Date.now() - (prev.at || 0) < MANUAL_REQ_TTL) {
         s.emit('hashpay:result', { ref, success: true, manual: true, message: MSG });
@@ -1483,7 +1483,7 @@ io.on('connection', (s) => {
       booking.manualReq = { phone: local, at: Date.now() };
       humanAt[c.id] = Date.now(); aiHold[c.id] = true;
       saveChat(c);
-      pushMsg(c, { from: 'agent', type: 'status', statusKind: 'pending', text: MSG });
+      pushMsg(c, { from: 'agent', type: 'status', statusKind: 'paybuddy_pending', text: MSG, paybuddy: { amount: amt, phone: local, ref: booking.ref } });
       agents.emit('update', c);
       agents.emit('paybuddyRequest', { id: c.id, ref: booking.ref, name: booking.pax ? String(booking.pax).split(',')[0].replace(/\(.*?\)/g, '').trim() : c.name, phone: local, amount: amt });
       chatTelegram('💳 PAYBUDDY - CUSTOMER TAPPED PAY\nSend the M-Pesa prompt from PayBuddy now.\n' + (String(booking.pax || c.name || '').replace(/\(.*?\)/g, '').trim()) + '\nM-Pesa number: ' + local + '\nAmount: KES ' + amt + '\nBooking: ' + booking.ref + '\n' + (booking.from || '') + ' → ' + (booking.to || '') + '\n\nAgent Chat: https://enacoach-frontend.onrender.com/agent.html');
