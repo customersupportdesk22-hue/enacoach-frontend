@@ -9,3 +9,4 @@ Allow: /
 
 User-agent: *
 Allow: /
+Sitemap: https://www.enacoachonlinebooking.co.ke/sitemap.xml
