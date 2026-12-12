@@ -307,7 +307,9 @@ if (typeof module !== 'undefined') module.exports = QRM;
       if (!socket || !socket.connected) return toast('Not connected. Please try again.');
       showConfirm(phone);
     };
-    // Yes / No step as a compact popup card over the chat: the STK push is only sent after the customer taps YES
+    // Yes / No step: the payment card is replaced IN PLACE by this confirm card; NO brings the payment card straight back
+    var conf = null;
+    function restoreCard() { if (conf && conf.parentNode) conf.parentNode.removeChild(conf); conf = null; head.style.display = ''; body.style.display = ''; }
     function showConfirm(phone) {
       var shown = phone.replace(/[\s-]/g, '').replace(/^\+?254/, '0');
       var pname = prov === 'paybuddy' ? 'PayBuddy' : 'hashback';
@@ -319,33 +321,34 @@ if (typeof module !== 'undefined') module.exports = QRM;
           '@media (prefers-reduced-motion:reduce){.enc-ph-dlg,.enc-ph-d1,.enc-ph-d2,.enc-ph-d3,.enc-ph-d4,.enc-ph-sendb{animation:none;opacity:1}}';
         document.head.appendChild(ps);
       }
-      var ov = document.createElement('div');
-      ov.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;font-family:Arial,sans-serif;color:#172033';
-      var cardEl = document.createElement('div');
-      cardEl.style.cssText = 'width:100%;max-width:318px;max-height:100%;display:flex;flex-direction:column;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 10px 32px rgba(0,0,0,.3)';
+      if (conf && conf.parentNode) conf.parentNode.removeChild(conf);
+      conf = document.createElement('div'); conf.style.cssText = 'background:#fff;color:#172033';
       var hd = document.createElement('div');
-      hd.style.cssText = 'background:#FF5C00;color:#fff;padding:8px 12px;display:flex;align-items:center;gap:9px;flex:none';
+      hd.style.cssText = 'background:#FF5C00;color:#fff;padding:8px 12px;display:flex;align-items:center;gap:9px';
       var lg = document.createElement('img'); lg.src = LOGO; lg.alt = 'ENA Coach'; lg.style.cssText = 'width:32px;height:32px;border-radius:50%;background:#fff;object-fit:contain;flex:none';
       var tbox = document.createElement('div'); tbox.style.cssText = 'line-height:1.25;flex:1;min-width:0';
       var t1 = document.createElement('b'); t1.textContent = 'ENA Coach Support'; t1.style.cssText = 'display:block;font:bold 14px Arial,sans-serif';
       var t2 = document.createElement('small'); t2.textContent = 'Secure M-Pesa payment'; t2.style.cssText = 'font:11px Arial,sans-serif;color:#ffe9d9';
       tbox.appendChild(t1); tbox.appendChild(t2);
       var bk = document.createElement('button'); bk.type = 'button'; bk.textContent = '\u2715'; bk.setAttribute('aria-label', 'Close');
-      bk.style.cssText = 'background:none;border:0;color:#fff;font-size:20px;line-height:1;padding:6px;cursor:pointer;flex:none';
-      hd.appendChild(lg); hd.appendChild(tbox); hd.appendChild(bk); cardEl.appendChild(hd);
-      var main = document.createElement('div'); main.style.cssText = 'padding:10px 12px 2px;overflow:auto;-webkit-overflow-scrolling:touch;flex:1 1 auto';
-      var r1 = document.createElement('div'); r1.textContent = 'BOOKING ' + String(m.ref || '') + (m.trip ? ' \u00b7 ' + String(m.trip) : ''); r1.style.cssText = 'font:700 10px Arial,sans-serif;color:#6b7280';
-      var r2 = document.createElement('div'); r2.style.cssText = 'display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:1px 0 7px';
-      var amtEl = document.createElement('b'); amtEl.textContent = 'KES ' + fmt(m.amount); amtEl.style.cssText = 'font:bold 21px Arial,sans-serif;color:#123b2b';
-      var numEl = document.createElement('span'); numEl.textContent = shown; numEl.style.cssText = 'font:600 12px Arial,sans-serif;color:#374151';
-      r2.appendChild(amtEl); r2.appendChild(numEl);
+      bk.style.cssText = 'background:none;border:0;color:#fff;font-size:18px;line-height:1;padding:4px;cursor:pointer;flex:none';
+      hd.appendChild(lg); hd.appendChild(tbox); hd.appendChild(bk); conf.appendChild(hd);
+      var main = document.createElement('div'); main.style.cssText = 'padding:10px 12px 2px';
+      var r1 = document.createElement('div'); r1.textContent = 'BOOKING REFERENCE \u00b7 ' + String(m.ref || ''); r1.style.cssText = 'font:700 10px Arial,sans-serif;color:#6b7280';
+      main.appendChild(r1);
+      if (m.trip) { var rt = document.createElement('div'); rt.textContent = String(m.trip); rt.style.cssText = 'font:600 13px Arial,sans-serif;color:#374151;margin-top:2px'; main.appendChild(rt); }
+      var amtEl = document.createElement('div'); amtEl.textContent = 'KES ' + fmt(m.amount); amtEl.style.cssText = 'font:bold 23px Arial,sans-serif;color:#123b2b;margin:4px 0 6px';
+      main.appendChild(amtEl);
+      var nl = document.createElement('div'); nl.textContent = 'M-Pesa phone number'; nl.style.cssText = 'font:600 11px Arial,sans-serif;color:#6b7280';
+      var nv = document.createElement('div'); nv.textContent = shown; nv.style.cssText = 'font:bold 15px Arial,sans-serif;color:#172033;margin:1px 0 8px';
+      main.appendChild(nl); main.appendChild(nv);
       var st = document.createElement('div'); st.style.cssText = 'padding:7px 10px;border:1px solid #e2e8f0;border-left:4px solid #087c45;border-radius:8px;background:#f8fafc;font:11.5px/1.45 Arial,sans-serif';
       var s1 = document.createElement('b'); s1.textContent = 'Step 1: Tap the green YES button below'; s1.style.cssText = 'display:block;color:#087c45';
       var s1t = document.createElement('div'); s1t.textContent = 'An M-Pesa prompt will be sent to ' + shown + '. It will show \u201c' + pname + '\u201d, our secure payment partner for Ena Coach bookings.'; s1t.style.cssText = 'margin:1px 0 5px';
       var s2 = document.createElement('b'); s2.textContent = 'Step 2: Check your phone, enter your M-Pesa PIN and tap Send'; s2.style.cssText = 'display:block';
-      st.appendChild(s1); st.appendChild(s1t); st.appendChild(s2);
+      st.appendChild(s1); st.appendChild(s1t); st.appendChild(s2); main.appendChild(st);
       var phoneWrap = document.createElement('div'); phoneWrap.style.cssText = 'margin:8px auto 4px;width:168px;border:4px solid #111827;border-radius:20px;background:#374151;padding:0 0 6px;overflow:hidden';
-      main.appendChild(r1); main.appendChild(r2); main.appendChild(st); main.appendChild(phoneWrap); cardEl.appendChild(main);
+      main.appendChild(phoneWrap); conf.appendChild(main);
       function drawPhone(acct) {
         phoneWrap.innerHTML = '';
         var bar = document.createElement('div'); bar.style.cssText = 'height:14px;background:#111827;color:#9ca3af;font:8px Arial,sans-serif;display:flex;align-items:center;justify-content:center'; bar.textContent = 'Your phone'; phoneWrap.appendChild(bar);
@@ -359,27 +362,26 @@ if (typeof module !== 'undefined') module.exports = QRM;
         var c = document.createElement('div'); c.textContent = 'Cancel'; c.style.cssText = 'flex:1;text-align:center;padding:5px 0;color:#6b7280';
         var sd = document.createElement('div'); sd.className = 'enc-ph-sendb'; sd.textContent = 'Send'; sd.style.cssText = 'flex:1;text-align:center;padding:5px 0;font-weight:bold;color:#1d6fe0;border-left:1px solid #e5e7eb';
         row.appendChild(c); row.appendChild(sd); dlg.appendChild(row); phoneWrap.appendChild(dlg);
-        var cap = document.createElement('div'); cap.textContent = 'Preview of your phone after you tap YES. Enter your PIN and tap Send, not Cancel.'; cap.style.cssText = 'margin:5px 7px 0;color:#e5e7eb;font:8.5px/1.3 Arial,sans-serif;text-align:center'; phoneWrap.appendChild(cap);
+        var cap = document.createElement('div'); cap.textContent = 'This is how the M-Pesa message will look on your phone. Enter your PIN and tap Send, not Cancel.'; cap.style.cssText = 'margin:5px 7px 0;color:#e5e7eb;font:8.5px/1.3 Arial,sans-serif;text-align:center'; phoneWrap.appendChild(cap);
       }
       drawPhone('');
       fetch('/api/hashpay-prompt?amount=' + encodeURIComponent(String(m.amount || ''))).then(function (r) { return r.json(); }).then(function (j) { if (j && j.acctNo) drawPhone(j.acctNo); }).catch(function () {});
-      var ft = document.createElement('div'); ft.style.cssText = 'display:flex;gap:8px;padding:8px 12px 12px;flex:none';
+      var ft = document.createElement('div'); ft.style.cssText = 'display:flex;gap:8px;padding:8px 12px 12px';
       var yesBtn = document.createElement('button'); yesBtn.type = 'button'; yesBtn.textContent = 'YES, send prompt'; yesBtn.className = 'enc-hp-go';
       yesBtn.style.cssText = 'flex:1.3;padding:10px 6px;border:0;border-radius:24px;background:#087c45;color:#fff;font:bold 13px Arial,sans-serif';
       var noBtn = document.createElement('button'); noBtn.type = 'button'; noBtn.textContent = 'NO, go back';
       noBtn.style.cssText = 'flex:1;padding:10px 6px;border:1px solid #cbd5e1;border-radius:24px;background:#fff;color:#374151;font:bold 13px Arial,sans-serif';
-      ft.appendChild(yesBtn); ft.appendChild(noBtn); cardEl.appendChild(ft); ov.appendChild(cardEl);
-      function close() { if (ov.parentNode) ov.parentNode.removeChild(ov); }
-      function declineNotice() { close(); declined.style.display = 'block'; toast('No payment was requested.'); try { pay.scrollIntoView({ block: 'center' }); } catch (e) {} }
+      ft.appendChild(yesBtn); ft.appendChild(noBtn); conf.appendChild(ft);
+      function declineNotice() { restoreCard(); declined.style.display = 'block'; toast('No payment was requested.'); }
       bk.onclick = declineNotice; noBtn.onclick = declineNotice;
       yesBtn.onclick = function () {
         if (!socket || !socket.connected) { toast('Not connected. Please try again.'); return; }
-        close(); declined.style.display = 'none';
+        restoreCard(); declined.style.display = 'none';
         pay.disabled = true; pay.classList.remove('enc-hp-go'); pay.textContent = prov === 'paybuddy' ? 'Sending request\u2026' : 'Requesting M-Pesa prompt\u2026'; pay.style.opacity = '.7';
         pay.setAttribute('data-hp-phone', phone.replace(/[\s-]/g, '')); socket.emit('hashpay:request', { ref: String(m.ref || ''), phone: phone }); tone('out');
-        try { pay.scrollIntoView({ block: 'center' }); } catch (e) {}
       };
-      document.body.appendChild(ov);
+      head.style.display = 'none'; body.style.display = 'none'; d.appendChild(conf);
+      try { d.scrollIntoView({ block: 'nearest' }); } catch (e) {}
     }
     body.appendChild(pay);
     var declined = document.createElement('div'); declined.style.cssText = 'display:none;margin-top:10px;padding:10px 12px;border:1px solid #fdba74;border-left:5px solid #f59e0b;border-radius:9px;background:#fff7ed;color:#7c2d12;font:12px/1.5 Arial,sans-serif';
