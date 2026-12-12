@@ -60,16 +60,47 @@
   </div>
   <div class="form-group">
     <label>M-Pesa Account Name (must match the name customers see in M-Pesa)</label>
-    <input type="text" id="accountName" placeholder="e.g. ENA COACH">
+    <input type="text" id="accountName" maxlength="60" placeholder="Enter the exact registered M-Pesa account name">
   </div>
   <div class="sw" style="margin-bottom:12px"><div><b>Account name ON/OFF</b><small>Turn off to hide the M-Pesa account name on customer payment cards.</small></div>
     <label class="tg"><input type="checkbox" id="showAccountName" checked><span></span></label></div>
   <div class="sw" style="margin-bottom:16px"><div><b>After-payment notice ON/OFF</b><small>Turn off to hide the ticket, safety and boarding instructions on payment cards.</small></div>
     <label class="tg"><input type="checkbox" id="showPaymentNotice" checked><span></span></label></div>
+
   <h3>2. Global Payment Control</h3>
   <div class="form-group"><label>How should the AI handle customer payments?</label>
-    <select id="paymentMode"><option value="automatic">Automatic — AI sends official Paybill/Till details</option><option value="admin">Admin controlled — customer waits for me to send details</option><option value="stk">Manual STK Push — I initiate the prompt myself</option></select>
-    <small style="display:block;color:#6B7280;margin-top:6px">Manual STK mode never initiates a prompt automatically. Use “STK Push Initiated” in Agent Chat only after you have initiated it through your M-Pesa provider.</small>
+    <select id="paymentMode"><option value="automatic">Automatic — AI sends official Paybill/Till details</option><option value="admin">Admin controlled — customer waits for me to send details</option><option value="stk">Manual STK Push — I initiate the prompt myself</option><option value="stk_auto">Automatic STK Push — HashPay sends the prompt</option></select>
+    <small style="display:block;color:#6B7280;margin-top:6px">Manual STK remains agent-initiated. Automatic STK uses the HashPay payment card: the customer enters their M-Pesa number in the card and taps Pay. A ticket is issued only after HashPay confirms payment through the secure webhook.</small>
+  </div>
+
+  <div class="form-group" id="hashpayBox">
+    <label>Active HashPay account (used for new automatic STK payments)</label>
+    <select id="hashpayActive"><option value="1">HashPay Account 1</option><option value="2">HashPay Account 2</option><option value="3">HashPay Account 3</option><option value="4">HashPay Account 4</option></select>
+    <small id="hashpayStatus" style="display:block;color:#6B7280;margin-top:6px">Checking account setup...</small>
+    <small style="display:block;color:#6B7280;margin-top:6px">Switching only affects NEW payment prompts. A booking whose prompt was already sent stays tied to the account that sent it. API keys are set in Render, never here.</small>
+  </div>
+  <div class="form-group" id="hpAcctNoBox">
+    <label>Account number shown on the customer's M-Pesa prompt (per HashPay account)</label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <input type="text" id="hpAcctNo1" placeholder="Account 1 no. e.g. 102021152">
+      <input type="text" id="hpAcctNo2" placeholder="Account 2 no.">
+      <input type="text" id="hpAcctNo3" placeholder="Account 3 no.">
+      <input type="text" id="hpAcctNo4" placeholder="Account 4 no.">
+    </div>
+    <small style="display:block;color:#6B7280;margin-top:6px">Used in the phone preview customers see before the prompt is sent. The preview picks the number of whichever HashPay account will take that booking.</small>
+  </div>
+  <div class="form-group" id="gAccountBox">
+    <label>HashPay account for the lower amount range (same 4 accounts)</label>
+    <select id="hashpayGlobalActive"><option value="1">HashPay Account 1</option><option value="2">HashPay Account 2</option><option value="3">HashPay Account 3</option><option value="4">HashPay Account 4</option></select>
+    <small id="gHashpayStatus"></small>
+    <label style="margin-top:10px"><input type="checkbox" id="gRangeOn" checked> Use the account above for bookings in this amount range (KES)</label>
+    <div style="display:flex;gap:8px;margin-top:6px"><input type="number" id="gMin" min="0" placeholder="From" value="1000"><input type="number" id="gMax" min="0" placeholder="To" value="2900"></div>
+    <small style="display:block;color:#6B7280;margin-top:6px">Any amount outside both ranges follows the Global Payment Control mode above and uses the main account. These are the same 4 accounts already set in Render.</small>
+  </div>
+  <div class="form-group" id="hpRangeBox">
+    <label><input type="checkbox" id="hpRangeOn" checked> Use HashPay Accounts (above) for bookings in this amount range (KES)</label>
+    <div style="display:flex;gap:8px;margin-top:6px"><input type="number" id="hpMin" min="0" placeholder="From" value="3000"><input type="number" id="hpMax" min="0" placeholder="To" value="15000"></div>
+    <small style="display:block;color:#6B7280;margin-top:6px">Inside this range the booking pays with the active HashPay account above.</small>
   </div>
 
   <h3>3. Telegram Notifications (Set in Render)</h3>
@@ -114,12 +145,22 @@
       document.getElementById('payType').value = data.type || 'paybill';
       document.getElementById('payNumber').value = data.number || '';
       document.getElementById('payAccount').value = data.account || '';
-      document.getElementById('accountName').value = data.accountName || '';
+      document.getElementById('accountName').value = data.accountName || 'ENA COACH';
       document.getElementById('showAccountName').checked = data.showAccountName !== false;
       document.getElementById('showPaymentNotice').checked = data.showPaymentNotice !== false;
+      document.getElementById('showPaymentDetails').checked = data.showPaymentDetails !== false;
       document.getElementById('fareOverride').value = data.override || 0;
       document.getElementById('paymentMode').value = data.paymentMode || 'automatic';
-      document.getElementById('showPaymentDetails').checked = data.showPaymentDetails !== false;
+      document.getElementById('hashpayActive').value = ['1', '2', '3', '4'].includes(String(data.hashpayActive)) ? String(data.hashpayActive) : '1';
+      document.getElementById('hpRangeOn').checked = data.hpRangeOn !== false;
+      document.getElementById('hpMin').value = data.hpMin || 3000;
+      document.getElementById('hpMax').value = data.hpMax || 15000;
+      document.getElementById('hashpayGlobalActive').value = ['1', '2', '3', '4'].includes(String(data.hashpayGlobalActive)) ? String(data.hashpayGlobalActive) : '1';
+      document.getElementById('gRangeOn').checked = data.gRangeOn !== false;
+      document.getElementById('gMin').value = data.gMin || 1000;
+      document.getElementById('gMax').value = data.gMax || 2900;
+      ['1','2','3','4'].forEach(function (k) { var el = document.getElementById('hpAcctNo' + k); if (el) el.value = (data.hpAcctNos && data.hpAcctNos[k]) || ''; });
+      loadHashPayStatus();
       
       toggleAccountField();
     } catch (error) {
@@ -193,10 +234,31 @@
     }
   }
 
+  async function loadHashPayStatus() {
+    const el = document.getElementById('hashpayStatus');
+    try {
+      const r = await adminFetch('/api/hashpay-accounts');
+      const d = await r.json();
+      const sel = document.getElementById('hashpayActive');
+      d.accounts.forEach(a => {
+        const o = sel.querySelector('option[value="' + a.key + '"]');
+        if (o) o.textContent = 'HashPay Account ' + a.key + ' (' + a.accountId + ')' + (a.apiKeySet ? '' : ' - API key missing');
+      });
+      el.innerHTML = d.accounts.map(a => 'Account ' + a.key + ' (' + a.accountId + '): ' + (a.apiKeySet ? '✅ API key set' : '❌ API key missing in Render') + ' · ' + (a.webhookSecretSet ? '✅ webhook secret set' : '❌ webhook secret missing')).join('<br>');
+      const gsel = document.getElementById('hashpayGlobalActive'), gel = document.getElementById('gHashpayStatus');
+      (d.globalAccounts || []).forEach(a => {
+        const o = gsel.querySelector('option[value="' + a.key + '"]');
+        if (o) o.textContent = 'HashPay Account ' + a.key + ' (' + a.accountId + ')' + (a.apiKeySet ? '' : ' - API key missing');
+      });
+      gel.textContent = '';
+    } catch (e) { el.textContent = 'Enter the admin password to see account setup status.'; }
+  }
+
   async function saveSettings() {
     const type = document.getElementById('payType').value;
     const number = document.getElementById('payNumber').value.trim();
     const account = document.getElementById('payAccount').value.trim();
+    const accountName = document.getElementById('accountName').value.trim();
     const override = parseFloat(document.getElementById('fareOverride').value) || 0;
 
     if (!number) return alert("Please enter the payment number.");
@@ -208,12 +270,20 @@
       const response = await adminFetch('/api/settings', {
         method: 'POST',
         body: JSON.stringify({
-          type, number, account, accountName: document.getElementById('accountName').value.trim(),
-          override,
+          type, number, account, accountName, override,
           showAccountName: document.getElementById('showAccountName').checked,
           showPaymentNotice: document.getElementById('showPaymentNotice').checked,
-          paymentMode: document.getElementById('paymentMode').value,
           showPaymentDetails: document.getElementById('showPaymentDetails').checked,
+          paymentMode: document.getElementById('paymentMode').value,
+          hashpayActive: document.getElementById('hashpayActive').value,
+          hashpayGlobalActive: document.getElementById('hashpayGlobalActive').value,
+          gRangeOn: document.getElementById('gRangeOn').checked,
+          gMin: document.getElementById('gMin').value,
+          gMax: document.getElementById('gMax').value,
+          hpRangeOn: document.getElementById('hpRangeOn').checked,
+          hpMin: document.getElementById('hpMin').value,
+          hpMax: document.getElementById('hpMax').value,
+          hpAcctNos: { 1: document.getElementById('hpAcctNo1').value.trim(), 2: document.getElementById('hpAcctNo2').value.trim(), 3: document.getElementById('hpAcctNo3').value.trim(), 4: document.getElementById('hpAcctNo4').value.trim() }
         })
       });
       const ai = await adminFetch('/api/ai-settings', { method: 'POST', body: JSON.stringify(aiPayload()) });
