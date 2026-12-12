@@ -151,10 +151,12 @@ app.all('/api/settings', async (req, res) => {
       let hpMin = Math.max(0, parseInt(req.body.hpMin, 10) || 3000), hpMax = Math.max(0, parseInt(req.body.hpMax, 10) || 15000);
       if (hpMin > hpMax) { const t = hpMin; hpMin = hpMax; hpMax = t; }
       const hashpayGlobalActive = ['1', '2', '3', '4'].includes(String(req.body.hashpayGlobalActive)) ? String(req.body.hashpayGlobalActive) : '1';
+      const hpAccountNos = {}; ['1', '2', '3', '4'].forEach((k) => { hpAccountNos[k] = clip(req.body.hpAccountNos && req.body.hpAccountNos[k], 30).replace(/[^A-Za-z0-9 \-]/g, '').trim(); });
       const gRangeOn = req.body.gRangeOn !== false;
       let gMin = Math.max(0, parseInt(req.body.gMin, 10) || 1000), gMax = Math.max(0, parseInt(req.body.gMax, 10) || 2900);
       if (gMin > gMax) { const t = gMin; gMin = gMax; gMax = t; }
-      await collection.updateOne({ _id: 'global' }, { $set: { type, number, account, accountName, override, paymentMode, showPaymentDetails, showAccountName, showPaymentNotice, hashpayActive, hpRangeOn, hpMin, hpMax, hashpayGlobalActive, gRangeOn, gMin, gMax } }, { upsert: true });
+      await collection.updateOne({ _id: 'global' }, { $set: { type, number, account, accountName, override, paymentMode, showPaymentDetails, showAccountName, showPaymentNotice, hashpayActive, hpRangeOn, hpMin, hpMax, hashpayGlobalActive, gRangeOn, gMin, gMax, hpAccountNos } }, { upsert: true });
+      loadHpSettings();
       return res.status(200).json({ success: true });
     }
     
@@ -257,6 +259,16 @@ function saveChat(c) {
     { upsert: true }).catch(console.error);
 }
 const clip = (v, n) => String(v || '').slice(0, n);
+let hpSettings = null; // cached admin settings, so the payment card can show the account number of the HashPay account that will be used
+function loadHpSettings() { try { Promise.resolve(clientPromise).then((cl) => cl.db('enacoach').collection('settings').findOne({ _id: 'global' })).then((s) => { hpSettings = s || {}; }).catch(() => {}); } catch (e) {} }
+setTimeout(loadHpSettings, 3000); setInterval(loadHpSettings, 60000);
+function hpAccountNoFor(amount) {
+  const s = hpSettings || {}, amt = Number(String(amount == null ? '' : amount).replace(/[^\d]/g, '')) || 0, r = hpRanges(s), ok = (k) => ['1', '2', '3', '4'].includes(String(k));
+  let key = ok(s.hashpayActive) ? String(s.hashpayActive) : '1';
+  if (amt && r.globOn && amt >= r.globLo && amt <= r.globHi && !(r.mainOn && amt >= r.mainLo && amt <= r.mainHi)) key = ok(s.hashpayGlobalActive) ? String(s.hashpayGlobalActive) : '1';
+  const nos = s.hpAccountNos || {};
+  return clip(nos[key] || s.hpAccountNo, 30).trim();
+}
 const newId = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const ensureIds = (c) => c.msgs.forEach((m) => { if (!m.id) m.id = newId(); });
 const hpView = (c, m) => {
@@ -267,7 +279,7 @@ const hpView = (c, m) => {
   const mr = bm && bm.booking && bm.booking.manualReq;
   const pending = !!(h && ['initiating', 'initiated'].includes(h.status) && Date.now() - (h.initiatedAt || h.startedAt || 0) < HASHPAY_PROMPT_TTL + 30000)
     || !!(mr && Date.now() - (mr.at || 0) < MANUAL_REQ_TTL);
-  return Object.assign({}, m, { hpState: paid ? 'paid' : pending ? 'pending' : 'idle' });
+  return Object.assign({}, m, { hpState: paid ? 'paid' : pending ? 'pending' : 'idle', acctNo: hpAccountNoFor(m.amount) });
 };
 const clientView = (c) => c.msgs.filter((m) => !m.hiddenForClient).map((m) => hpView(c, m));
 
@@ -380,7 +392,7 @@ function pushMsg(c, m) {
   m.id = newId();
   c.msgs.push(m); c.last = m.t;
   if (m.from === 'client') c.unread++;
-  io.to(c.id).emit('msg', m);
+  io.to(c.id).emit('msg', m.type === 'hashpay' ? Object.assign({}, m, { acctNo: hpAccountNoFor(m.amount) }) : m);
   agents.emit('update', c);
   saveChat(c);
   notifyCustomer(c, m); // phone notification when the customer is not looking at the chat
