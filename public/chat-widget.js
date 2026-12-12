@@ -247,7 +247,8 @@ if (typeof module !== 'undefined') module.exports = QRM;
       '<div class="bk-body"><div style="font-size:10px;color:#7b8191;font-weight:700;margin-bottom:4px">BOOKING REFERENCE · ' + esc(b.ref) + '</div>' +
       '<div class="bk-route"><span>' + esc(b.from) + '</span><span>→</span><span>' + esc(b.to) + '</span></div>' +
       '<div class="bk-meta"><div><small>Travel date</small><b>' + esc(b.date) + '</b></div><div><small>Departure</small><b>' + esc(b.time) + '</b></div>' +
-      '<div><small>Contact</small><b>' + esc(b.phone || '') + '</b></div><div><small>Passengers</small><b>' + passengers.length + '</b></div></div>' +
+      '<div><small>Contact</small><b>' + esc(b.phone || '') + '</b></div><div><small>Passengers</small><b>' + passengers.length + '</b></div>' +
+      (b.pickup ? '<div><small>Pick-up point</small><b>' + esc(b.pickup) + '</b></div>' : '') + (b.dropoff ? '<div><small>Dropping point</small><b>' + esc(b.dropoff) + '</b></div>' : '') + '</div>' +
       '<div class="bk-pass-title">PASSENGER DETAILS</div>' + passengerHtml +
       '<div class="bk-total"><span>TOTAL FARE</span><strong>KES ' + esc(fmt(b.amount)) + '</strong></div>' +
       '<div class="bk-qr"><div class="bk-qrbox">' + bkQR(b, 150) + '</div><div class="bk-qrcap">Booking QR · ' + (paid ? 'payment confirmed' : 'valid once payment is confirmed') + '</div></div></div>' +
@@ -273,10 +274,6 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var logo = el('img', 'max-height:40px;max-width:80%;object-fit:contain;background:#fff;border-radius:8px;padding:3px 10px'); logo.alt = 'M-PESA';
     logo.onerror = function () { var badge = el('span', 'background:#fff;color:#43b02a;border-radius:8px;padding:6px 16px;font:900 22px Arial,sans-serif;letter-spacing:.5px', 'M-PESA'); tab.textContent = ''; tab.appendChild(badge); };
     logo.src = (typeof base === 'string' ? base : '') + '/mpesa-logo.png'; tab.appendChild(logo); d.appendChild(tab);
-    var top = el('div', 'display:block');
-    function cell(label, val) { var x = el('div', 'min-width:0'); x.appendChild(el('span', caps, label)); x.appendChild(el('div', 'font-size:14px;font-weight:600', val)); top.appendChild(x); }
-    if (m.trip) cell('ROUTE', String(m.trip));
-    cell('BOOKING REF', String(m.ref || '')); d.appendChild(top);
     d.appendChild(el('label', caps, 'M-PESA PHONE NUMBER'));
     var input = el('input', field + 'padding:9px 12px;font-size:16px'); input.type = 'tel'; input.inputMode = 'tel'; input.autocomplete = 'tel';
     input.placeholder = 'e.g. 0712345678'; input.value = m.phone ? String(m.phone) : ''; d.appendChild(input);
