@@ -862,16 +862,14 @@ async function validateAndShowPayment() {
   document.getElementById('ticketQR').src=`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(currentBookingRef)}`;
   document.getElementById('displayAmount').innerText=`KES ${totalPrice.toLocaleString()}`;
   // payment details are no longer shown here: the customer is taken to the live chat with the booking attached
-  openBookingChat({pickup:stopLabel('boarding'),dropoff:stopLabel('dropping'),ref:currentBookingRef,from:currentRoute.from,to:currentRoute.to,date:formatDateString(currentRoute.date)||currentRoute.date,time:selectedBus.departure,seat:selectedSeats.map(s=>s.label).join(', '),pax:passengerNamesList.join(', '),passengers:passengers.map(p=>({name:p.firstName+' '+p.lastName,seat:p.seat})),phone:'0'+String(passengers[0].phone).replace(/\D/g,'').replace(/^(254|0)/,''),payPhone:'0'+payDigits,amount:totalPrice.toLocaleString()});
+  openBookingChat({ref:currentBookingRef,from:currentRoute.from,to:currentRoute.to,date:formatDateString(currentRoute.date)||currentRoute.date,time:selectedBus.departure,seat:selectedSeats.map(s=>s.label).join(', '),pax:passengerNamesList.join(', '),passengers:passengers.map(p=>({name:p.firstName+' '+p.lastName,seat:p.seat})),phone:'0'+String(passengers[0].phone).replace(/\D/g,'').replace(/^(254|0)/,''),payPhone:'0'+payDigits,amount:totalPrice.toLocaleString()});
 }
-// name of the boarding / dropping stop the customer picked (shown on the booking card)
-function stopLabel(tab) { try { const id = tab === 'boarding' ? currentBoardingStop : currentDroppingStop, st = (window.currentStopsData && window.currentStopsData[tab] || []).find(x => x.id === id); return st ? String(st.name || '') : ''; } catch (e) { return ''; } }
 // opens the live chat and sends the booking (ticket details only, no paybill) so the agent can send payment details
 function openBookingChat(info) {
   info.lang = window.enaLang === 'sw' ? 'sw' : 'en';
   const go = () => window.ENAChat.openBooking(info, () => { showScreen('trip-history'); renderTripHistory('pending', document.querySelector('.th-tab')); });
   if (window.ENAChat) return go();
-  const sc = document.createElement('script'); sc.src = 'https://enacoach-frontend.onrender.com/chat-widget.js?v=20261212-20'; sc.onload = () => setTimeout(() => { if (window.ENAChat) go(); }, 50);
+  const sc = document.createElement('script'); sc.src = 'https://enacoach-frontend.onrender.com/chat-widget.js?v=20261201-1'; sc.onload = () => setTimeout(() => { if (window.ENAChat) go(); }, 50);
   sc.onerror = () => showAlert('Chat could not open. Please check your internet and try again from My Trips.', 'Connection Problem', '⚠️');
   document.head.appendChild(sc);
 }
