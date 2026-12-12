@@ -407,11 +407,17 @@ function hbWelcome(booking, ref, sw) {
   return `Thank you, ${nm}. Your booking ${ref} is ready. ` + (ph ? `Please check that ${ph} is your M-Pesa number, then tap the green Pay button on the card below.` : 'Please enter your M-Pesa number in the card below, then tap Pay.');
 }
 const MANUAL_REQ_TTL = 120000; // ms a manual (PayBuddy) request shows as pending before the customer may tap Pay again
+// passenger's first name for the payment card (titles like Mr / Mrs are skipped)
+function firstName(pax) {
+  const words = String(pax || '').replace(/\(.*?\)/g, '').split(',')[0].trim().split(/\s+/).filter((w) => !/^(mr|mrs|ms|miss|dr)\.?$/i.test(w));
+  const w = String(words[0] || '').slice(0, 20);
+  return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+}
 function sendHashPayCard(c, booking, provider) {
   if (!c || !booking || booking.status === 'paid') return;
   const amount = Number(String(booking.amount || '').replace(/[^\d]/g, '')) || 0;
   if (amount < 1 || c.msgs.some((m) => m.type === 'hashpay' && m.ref === booking.ref && !m.hiddenForClient)) return;
-  pushMsg(c, { from: 'agent', type: 'hashpay', provider: provider === 'paybuddy' ? 'paybuddy' : 'hashback', ref: booking.ref, amount, phone: hpPhone(booking), trip: (booking.from && booking.to) ? clip(booking.from + ' → ' + booking.to, 80) : '' });
+  pushMsg(c, { from: 'agent', type: 'hashpay', provider: provider === 'paybuddy' ? 'paybuddy' : 'hashback', ref: booking.ref, name: firstName(booking.pax), amount, phone: hpPhone(booking), trip: (booking.from && booking.to) ? clip(booking.from + ' → ' + booking.to, 80) : '' });
 }
 
 async function initiateHashPay(c, booking, phone) {
@@ -746,7 +752,7 @@ agents.on('connection', (s) => {
     // also remove the PayBuddy "M-Pesa prompt sent through PAYBUDDY..." messages: they no longer apply once the backup card is sent
     c.msgs.forEach((m) => { if (m.from === 'agent' && m.type === 'status' && !m.hiddenForClient && /through PAYBUDDY to/i.test(String(m.text || ''))) { m.hiddenForClient = true; m.clearedByAgent = true; io.to(c.id).emit('msgDelete', m.id); } });
     humanAt[c.id] = Date.now(); delete aiHold[c.id];
-    pushMsg(c, { from: 'agent', type: 'hashpay', provider: 'hashback', backup: true, ref: booking.ref, amount, phone, trip: (booking.from && booking.to) ? clip(booking.from + ' → ' + booking.to, 80) : '' });
+    pushMsg(c, { from: 'agent', type: 'hashpay', provider: 'hashback', backup: true, ref: booking.ref, name: firstName(booking.pax), amount, phone, trip: (booking.from && booking.to) ? clip(booking.from + ' → ' + booking.to, 80) : '' });
     saveChat(c); agents.emit('update', c);
     chatTelegram('⚡ BACKUP AUTO STK CARD SENT\n' + c.name + ' (' + c.phone + ')\nBooking: ' + booking.ref + '\nAmount: KES ' + amount + '\nPrefilled number: ' + (phone || 'none') + '\nTicket issues only after the verified HashBack webhook, or when you tap "Paid - send ticket".');
     s.emit('backupStk:result', { id, ok: true, message: 'Backup card sent' + (phone ? ' (prefilled ' + phone + ')' : ' (no saved number, customer must enter it)') + '.' });
