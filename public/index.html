@@ -339,19 +339,19 @@
 <link rel="preload" as="script" href="https://enacoach-frontend.onrender.com/enhance.js">
 <link rel="preload" as="image" type="image/webp" href="https://enacoach-frontend.onrender.com/buses/bus1.webp" fetchpriority="high">
 <meta name="description" content="Book ENA Coach bus tickets online across Kenya. Nairobi, Mombasa, Kisumu, Kisii, Busia and more. Pay with M-Pesa.">
-<link rel="canonical" href="https://www.enacoachonlinebooking.co.ke/">
+<link rel="canonical" href="https://enacoachonlinebooking.co.ke/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ENA Coach">
 <meta property="og:title" content="ENA Coach - Exemplary Service">
 <meta property="og:description" content="Book bus tickets online across Kenya and pay with M-Pesa.">
-<meta property="og:url" content="https://www.enacoachonlinebooking.co.ke/">
+<meta property="og:url" content="https://enacoachonlinebooking.co.ke/">
 <meta property="og:image" content="https://res.cloudinary.com/yvzp2mhd/image/upload/v1794348774/images_12.jpg">
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Organization","name":"ENA Coach","legalName":"ENA Investments Limited","url":"https://www.enacoachonlinebooking.co.ke/","logo":"https://res.cloudinary.com/yvzp2mhd/image/upload/v1794348774/images_12.jpg","foundingDate":"2010","email":"info@enacoach.co.ke","areaServed":{"@type":"Country","name":"Kenya"},"sameAs":["https://www.facebook.com/profile.php?id=61591948468710"]}
+{"@context":"https://schema.org","@type":"Organization","name":"ENA Coach","legalName":"ENA Investments Limited","url":"https://enacoachonlinebooking.co.ke/","logo":"https://res.cloudinary.com/yvzp2mhd/image/upload/v1794348774/images_12.jpg","foundingDate":"2010","email":"info@enacoach.co.ke","areaServed":{"@type":"Country","name":"Kenya"},"sameAs":["https://www.facebook.com/profile.php?id=61591948468710"]}
 </script>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebSite","name":"ENA Coach Online Booking","url":"https://www.enacoachonlinebooking.co.ke/"}
+{"@context":"https://schema.org","@type":"WebSite","name":"ENA Coach Online Booking","url":"https://enacoachonlinebooking.co.ke/"}
 </script>
 </head>
 <body>
@@ -869,7 +869,7 @@ function openBookingChat(info) {
   info.lang = window.enaLang === 'sw' ? 'sw' : 'en';
   const go = () => window.ENAChat.openBooking(info, () => { showScreen('trip-history'); renderTripHistory('pending', document.querySelector('.th-tab')); });
   if (window.ENAChat) return go();
-  const sc = document.createElement('script'); sc.src = 'https://enacoach-frontend.onrender.com/chat-widget.js?v=20261201-1'; sc.onload = () => setTimeout(() => { if (window.ENAChat) go(); }, 50);
+  const sc = document.createElement('script'); sc.src = 'https://enacoach-frontend.onrender.com/chat-widget.js?v=20261212-6'; sc.onload = () => setTimeout(() => { if (window.ENAChat) go(); }, 50);
   sc.onerror = () => showAlert('Chat could not open. Please check your internet and try again from My Trips.', 'Connection Problem', '⚠️');
   document.head.appendChild(sc);
 }
