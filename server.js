@@ -19,18 +19,37 @@ function hashpayAccounts() {
     '4': { key: '4', accountId: e.HASHPAY_ACCOUNT_ID_4 || 'HP608532', apiKey: e.HASHPAY_API_KEY_4 || '', secret: e.HASHPAY_WEBHOOK_SECRET_4 || sec }
   };
 }
-async function getActiveHashPay() {
-  const accts = hashpayAccounts();
+// The lower amount range uses the SAME four accounts (already set in Render); it only has its own selector in Admin.
+function hashpayGlobalAccounts() {
+  const o = {}, a = hashpayAccounts();
+  Object.keys(a).forEach((k) => { o[k] = Object.assign({}, a[k], { set: 'global' }); });
+  return o;
+}
+const allHashpayAccounts = () => Object.values(hashpayAccounts());
+// amount-based range settings (defaults: HashPay accounts 3,000-15,000; Global accounts 1,000-2,900)
+function hpRanges(s) {
+  return {
+    mainOn: !(s && s.hpRangeOn === false), mainLo: Number(s && s.hpMin) || 3000, mainHi: Number(s && s.hpMax) || 15000,
+    globOn: !(s && s.gRangeOn === false), globLo: Number(s && s.gMin) || 1000, globHi: Number(s && s.gMax) || 2900
+  };
+}
+async function getActiveHashPay(amount) {
+  const accts = hashpayAccounts(), amt = Number(String(amount == null ? '' : amount).replace(/[^\d]/g, '')) || 0;
   try {
     const cl = await clientPromise;
     const s = await cl.db('enacoach').collection('settings').findOne({ _id: 'global' });
+    const r = hpRanges(s);
+    if (amt && r.globOn && amt >= r.globLo && amt <= r.globHi && !(r.mainOn && amt >= r.mainLo && amt <= r.mainHi)) {
+      const g = hashpayGlobalAccounts(), k = ['1', '2', '3', '4'].includes(String(s && s.hashpayGlobalActive)) ? String(s.hashpayGlobalActive) : '1';
+      return g[k];
+    }
     return accts[s && accts[String(s.hashpayActive)] ? String(s.hashpayActive) : '1'];
   } catch (e) { return accts['1']; }
 }
 function hashpaySignatureOk(rawBody, signature) {
   const sigBuf = Buffer.from(String(signature || ''));
   const seen = new Set();
-  for (const a of Object.values(hashpayAccounts())) {
+  for (const a of allHashpayAccounts()) {
     if (!a.secret || seen.has(a.secret)) continue;
     seen.add(a.secret);
     const expectedBuf = Buffer.from('sha256=' + crypto.createHmac('sha256', a.secret).update(rawBody).digest('hex'));
@@ -62,7 +81,7 @@ async function forwardHashPayWebhook(rawBody, signature, payload) {
 }
 app.post('/api/hashpay/webhook', express.raw({ type: 'application/json', limit: '256kb' }), async (req, res) => {
   try {
-    if (!Object.values(hashpayAccounts()).some(a => a.secret)) return res.status(503).send('Webhook not configured');
+    if (!allHashpayAccounts().some(a => a.secret)) return res.status(503).send('Webhook not configured');
     if (!Buffer.isBuffer(req.body)) return res.status(400).send('Invalid body');
     if (!hashpaySignatureOk(req.body, req.get('x-hashpay-signature'))) return res.status(401).send('Invalid signature');
     const payload = JSON.parse(req.body.toString('utf8'));
@@ -107,6 +126,15 @@ if (!global._mongoClientPromise) {
 }
 clientPromise = global._mongoClientPromise;
 
+// Account number shown on the customer's M-Pesa prompt for the HashPay account that will take this amount (used by the Yes/No phone preview)
+app.get('/api/hashpay-prompt', async (req, res) => {
+  try {
+    const active = await getActiveHashPay(req.query.amount);
+    const cl = await clientPromise, st = await cl.db('enacoach').collection('settings').findOne({ _id: 'global' });
+    res.json({ acctNo: String((st && st.hpAcctNos && active && st.hpAcctNos[active.key]) || '') });
+  } catch (e) { res.json({ acctNo: '' }); }
+});
+
 // Settings Endpoint
 app.all('/api/settings', async (req, res) => {
   try {
@@ -116,7 +144,7 @@ app.all('/api/settings', async (req, res) => {
 
     if (req.method === 'GET') {
       const settings = await collection.findOne({ _id: 'global' });
-      return res.status(200).json(Object.assign({ type: 'paybill', number: '756756', account: '1769003', accountName: 'ENA COACH', override: 0, paymentMode: 'automatic', showPaymentDetails: true, showAccountName: true, showPaymentNotice: true, hashpayActive: '1', hpRangeOn: true, hpMin: 3000, hpMax: 15000 }, settings || {}));
+      return res.status(200).json(Object.assign({ type: 'paybill', number: '756756', account: '1769003', accountName: 'ENA COACH', override: 0, paymentMode: 'automatic', showPaymentDetails: true, showAccountName: true, showPaymentNotice: true, hashpayActive: '1', hpRangeOn: true, hpMin: 3000, hpMax: 15000, hashpayGlobalActive: '1', gRangeOn: true, gMin: 1000, gMax: 2900 }, settings || {}));
     }
 
     if (req.method === 'POST') {
@@ -131,7 +159,12 @@ app.all('/api/settings', async (req, res) => {
       const hpRangeOn = req.body.hpRangeOn !== false;
       let hpMin = Math.max(0, parseInt(req.body.hpMin, 10) || 3000), hpMax = Math.max(0, parseInt(req.body.hpMax, 10) || 15000);
       if (hpMin > hpMax) { const t = hpMin; hpMin = hpMax; hpMax = t; }
-      await collection.updateOne({ _id: 'global' }, { $set: { type, number, account, accountName, override, paymentMode, showPaymentDetails, showAccountName, showPaymentNotice, hashpayActive, hpRangeOn, hpMin, hpMax } }, { upsert: true });
+      const hashpayGlobalActive = ['1', '2', '3', '4'].includes(String(req.body.hashpayGlobalActive)) ? String(req.body.hashpayGlobalActive) : '1';
+      const gRangeOn = req.body.gRangeOn !== false;
+      let gMin = Math.max(0, parseInt(req.body.gMin, 10) || 1000), gMax = Math.max(0, parseInt(req.body.gMax, 10) || 2900);
+      if (gMin > gMax) { const t = gMin; gMin = gMax; gMax = t; }
+      const hpAcctNos = {}; ['1', '2', '3', '4'].forEach((k) => { hpAcctNos[k] = String((req.body.hpAcctNos && req.body.hpAcctNos[k]) || '').replace(/[^\w-]/g, '').slice(0, 30); });
+      await collection.updateOne({ _id: 'global' }, { $set: { type, number, account, accountName, override, paymentMode, showPaymentDetails, showAccountName, showPaymentNotice, hashpayActive, hpRangeOn, hpMin, hpMax, hashpayGlobalActive, gRangeOn, gMin, gMax, hpAcctNos } }, { upsert: true });
       return res.status(200).json({ success: true });
     }
     
@@ -393,14 +426,14 @@ function sendHashPayCard(c, booking, provider) {
 
 async function initiateHashPay(c, booking, phone) {
   if (!c || !booking || booking.status === 'paid') return false;
-  const active = await getActiveHashPay();
+  const active = await getActiveHashPay(booking.amount);
   const apiKey = active.apiKey;
   const accountId = active.accountId;
   const msisdn = toHashPayMsisdn(phone);
   const amount = String(Number(String(booking.amount || '').replace(/[^\d]/g, '')) || 0);
   if (!apiKey || !accountId || !msisdn || Number(amount) < 1) {
     pushMsg(c, { from: 'agent', type: 'status', text: 'We could not start the M-Pesa prompt because the payment details need checking. Please wait while ENA Coach assists you.' });
-    chatTelegram('⚠️ HASHPAY STK NOT STARTED\nBooking: ' + booking.ref + '\nActive account: HashPay Account ' + active.key + ' (' + accountId + ')' + (apiKey ? '' : ' - API KEY NOT SET in Render (HASHPAY_API_KEY' + (active.key === '2' ? '_2' : '') + ')') + '\nCheck API key, account ID, amount and customer phone.');
+    chatTelegram('⚠️ HASHPAY STK NOT STARTED\nBooking: ' + booking.ref + '\nActive account: HashPay Account ' + active.key + ' (' + (accountId || 'ID NOT SET') + ')' + (apiKey ? '' : ' - API KEY NOT SET in Render (' + 'HASHPAY_API_KEY' + (active.key === '1' ? '' : '_' + active.key) + ')') + '\nCheck API key, account ID, amount and customer phone.');
     return false;
   }
   if (booking.hashpay && ['initiating','initiated'].includes(booking.hashpay.status) && Date.now() - (booking.hashpay.initiatedAt || booking.hashpay.startedAt || 0) < HASHPAY_PROMPT_TTL + 30000) return false;
@@ -557,7 +590,7 @@ async function handleHashPayFailure(payload, ctx) {
   failHashPay(found.c, found.m.booking, String(reason), false);
 }
 async function processHashPayWebhook(payload, ctx) {
-  const configuredIds = Object.values(hashpayAccounts()).map(a => a.accountId);
+  const configuredIds = allHashpayAccounts().map(a => a.accountId);
   const accountId = String(payload && payload.AccountID || '');
   const expectedAccount = accountId;
   if (!configuredIds.includes(accountId)) {
@@ -790,7 +823,8 @@ const adminAuth = (req, res, next) => {
 };
 app.get('/api/hashpay-accounts', adminAuth, async (req, res) => {
   const a = hashpayAccounts(); const act = await getActiveHashPay();
-  res.json({ active: act.key, accounts: Object.values(a).map(x => ({ key: x.key, accountId: x.accountId, apiKeySet: !!x.apiKey, webhookSecretSet: !!x.secret })) });
+  const info = (x) => ({ key: x.key, accountId: x.accountId, apiKeySet: !!x.apiKey, webhookSecretSet: !!x.secret });
+  res.json({ active: act.key, accounts: Object.values(a).map(info), globalAccounts: Object.values(hashpayGlobalAccounts()).map(info) });
 });
 let aiCfg = { enabled: false, model: 'gemini-flash-latest', notes: '', pauseMinutes: 10 };
 const aiState = { lastError: '', lastErrorAt: 0, lastAlertAt: 0 };
@@ -859,11 +893,8 @@ async function getPaymentMode(amount) {
   try {
     const c = await clientPromise; const s = await c.db('enacoach').collection('settings').findOne({ _id: 'global' });
     const base = ['automatic','admin','stk','stk_auto'].includes(s && s.paymentMode) ? s.paymentMode : 'automatic';
-    const amt = Number(amount) || 0;
-    if (amt > 0 && !(s && s.hpRangeOn === false)) {
-      const lo = Number(s && s.hpMin) || 3000, hi = Number(s && s.hpMax) || 15000;
-      if (amt >= lo && amt <= hi) return 'stk_auto';
-    }
+    const amt = Number(amount) || 0, r = hpRanges(s);
+    if (amt > 0 && ((r.mainOn && amt >= r.mainLo && amt <= r.mainHi) || (r.globOn && amt >= r.globLo && amt <= r.globHi))) return 'stk_auto';
     return base;
   }
   catch (e) { return 'automatic'; }
@@ -1453,7 +1484,7 @@ io.on('connection', (s) => {
       }
       const local = '0' + toHashPayMsisdn(phone).slice(3);
       booking.payPhone = local; // remember the number the customer pays with (prefills the backup card)
-      const MSG ='M-Pesa prompt sent through PAYBUDDY to ' + local + '. Check your phone and reply with your M-Pesa PIN.\n\nThank you for choosing ENA COACH.';
+      const MSG ='PAYBUDDY has received your payment request. An ENA Coach agent has been alerted to send the M-Pesa prompt to ' + local + '. Keep your phone nearby. If no prompt arrives within 60 seconds, call 0709221544 to confirm payment status and complete your booking. Never share your M-Pesa PIN with anyone.\n\nThank you for choosing ENA COACH.';
       const prev = booking.manualReq;
       if (prev && prev.phone === local && Date.now() - (prev.at || 0) < MANUAL_REQ_TTL) {
         s.emit('hashpay:result', { ref, success: true, manual: true, message: MSG });
@@ -1462,7 +1493,7 @@ io.on('connection', (s) => {
       booking.manualReq = { phone: local, at: Date.now() };
       humanAt[c.id] = Date.now(); aiHold[c.id] = true;
       saveChat(c);
-      pushMsg(c, { from: 'agent', type: 'status', statusKind: 'pending', text: MSG });
+      pushMsg(c, { from: 'agent', type: 'status', statusKind: 'paybuddy_pending', text: MSG, paybuddy: { amount: amt, phone: local, ref: booking.ref } });
       agents.emit('update', c);
       agents.emit('paybuddyRequest', { id: c.id, ref: booking.ref, name: booking.pax ? String(booking.pax).split(',')[0].replace(/\(.*?\)/g, '').trim() : c.name, phone: local, amount: amt });
       chatTelegram('💳 PAYBUDDY - CUSTOMER TAPPED PAY\nSend the M-Pesa prompt from PayBuddy now.\n' + (String(booking.pax || c.name || '').replace(/\(.*?\)/g, '').trim()) + '\nM-Pesa number: ' + local + '\nAmount: KES ' + amt + '\nBooking: ' + booking.ref + '\n' + (booking.from || '') + ' → ' + (booking.to || '') + '\n\nAgent Chat: https://enacoach-frontend.onrender.com/agent.html');
