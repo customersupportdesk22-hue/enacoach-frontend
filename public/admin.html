@@ -79,6 +79,16 @@
     <small id="hashpayStatus" style="display:block;color:#6B7280;margin-top:6px">Checking account setup...</small>
     <small style="display:block;color:#6B7280;margin-top:6px">Switching only affects NEW payment prompts. A booking whose prompt was already sent stays tied to the account that sent it. API keys are set in Render, never here.</small>
   </div>
+  <div class="form-group" id="hpAcctBox">
+    <label>M-Pesa account number shown on the payment card (one per HashPay account)</label>
+    <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center">
+      <span>Account 1</span><input type="text" id="hpAcct1" maxlength="30" placeholder="e.g. 102021152">
+      <span>Account 2</span><input type="text" id="hpAcct2" maxlength="30" placeholder="account number">
+      <span>Account 3</span><input type="text" id="hpAcct3" maxlength="30" placeholder="account number">
+      <span>Account 4</span><input type="text" id="hpAcct4" maxlength="30" placeholder="account number">
+    </div>
+    <small style="display:block;color:#6B7280;margin-top:6px">The card automatically shows the number of the HashPay account that will take that payment (following your active-account selection and amount ranges). Use the number M-Pesa displays on the prompt. Empty = the account line is hidden.</small>
+  </div>
   <div class="form-group" id="gAccountBox">
     <label>HashPay account for the lower amount range (same 4 accounts)</label>
     <select id="hashpayGlobalActive"><option value="1">HashPay Account 1</option><option value="2">HashPay Account 2</option><option value="3">HashPay Account 3</option><option value="4">HashPay Account 4</option></select>
@@ -145,6 +155,7 @@
       document.getElementById('hpRangeOn').checked = data.hpRangeOn !== false;
       document.getElementById('hpMin').value = data.hpMin || 3000;
       document.getElementById('hpMax').value = data.hpMax || 15000;
+      [1, 2, 3, 4].forEach((k) => { document.getElementById('hpAcct' + k).value = (data.hpAccountNos && data.hpAccountNos[k]) || (k === 1 && data.hpAccountNo) || ''; });
       document.getElementById('hashpayGlobalActive').value = ['1', '2', '3', '4'].includes(String(data.hashpayGlobalActive)) ? String(data.hashpayGlobalActive) : '1';
       document.getElementById('gRangeOn').checked = data.gRangeOn !== false;
       document.getElementById('gMin').value = data.gMin || 1000;
@@ -271,7 +282,8 @@
           gMax: document.getElementById('gMax').value,
           hpRangeOn: document.getElementById('hpRangeOn').checked,
           hpMin: document.getElementById('hpMin').value,
-          hpMax: document.getElementById('hpMax').value
+          hpMax: document.getElementById('hpMax').value,
+          hpAccountNos: { 1: document.getElementById('hpAcct1').value, 2: document.getElementById('hpAcct2').value, 3: document.getElementById('hpAcct3').value, 4: document.getElementById('hpAcct4').value }
         })
       });
       const ai = await adminFetch('/api/ai-settings', { method: 'POST', body: JSON.stringify(aiPayload()) });
