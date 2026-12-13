@@ -526,17 +526,28 @@ function failHashPay(c, booking, reason, isTimeout) {
   const kind = isTimeout ? 'pending' : hashPayReasonKind(reason);
   booking.hashpay = Object.assign({}, h, { status: 'failed', failedAt: Date.now(), failReason: clip(reason || (isTimeout ? 'timeout' : 'failed'), 160) });
   saveChat(c);
+  const sw = customerLang(c) === 'sw'; // English by default, Swahili only if the customer writes Swahili
   let text;
   if (kind === 'pending') {
-    text = 'We have not yet received confirmation of your M-Pesa payment. If the prompt is still on your phone, please complete it, or tap Pay to request a new one. If you have already paid, please wait while ENA Coach verifies it.';
+    text = sw ? 'Bado hatujapokea uthibitisho wa malipo yako ya M-Pesa. Ikiwa ujumbe bado uko kwenye simu yako, ukamilishe, au bonyeza Pay kupata mpya. Kama tayari ulilipa, tafadhali subiri tunathibitisha.'
+      : 'We have not yet received confirmation of your M-Pesa payment. If the prompt is still on your phone, please complete it, or tap Pay to request a new one. If you have already paid, please wait while ENA Coach verifies it.';
   } else if (kind === 'insufficient') {
-    text = 'Your M-Pesa payment was not completed because of insufficient funds. Please top up your M-Pesa account and try again. Your booking has not been confirmed yet.';
+    text = sw ? 'Malipo yako ya M-Pesa hayakukamilika kwa sababu salio halitoshi. Tafadhali weka pesa kwenye M-Pesa kisha ujaribu tena. Booking yako bado haijathibitishwa.'
+      : 'Your M-Pesa payment was not completed because of insufficient funds. Please top up your M-Pesa account and try again. Your booking has not been confirmed yet.';
   } else if (kind === 'wrong-pin') {
-    text = 'Your M-Pesa payment could not be completed because the PIN entered was incorrect. Please check your PIN and try again. Your booking has not been confirmed yet.';
+    text = sw ? 'Malipo yako ya M-Pesa hayakukamilika kwa sababu PIN uliyoweka si sahihi. Tafadhali angalia PIN kisha ujaribu tena. Booking yako bado haijathibitishwa.'
+      : 'Your M-Pesa payment could not be completed because the PIN entered was incorrect. Please check your PIN and try again. Your booking has not been confirmed yet.';
+  } else if (kind === 'cancelled') {
+    text = sw ? 'Umeghairi ombi la malipo la M-Pesa, kwa hiyo booking yako bado haijathibitishwa. Ili kuendelea, bonyeza kitufe cha kijani cha Pay kisha weka PIN yako ya M-Pesa.'
+      : 'The M-Pesa prompt was cancelled, so your booking is not confirmed yet. To continue, tap the green Pay button on the payment card and enter your M-Pesa PIN.';
   } else {
     const why = hashPayReasonText(reason);
-    text = 'Your M-Pesa payment was not completed' + (why ? ' because ' + why : '') + '. Please tap Pay on the payment card to try again, or wait while ENA Coach assists you.';
+    text = sw ? 'Malipo yako ya M-Pesa hayakukamilika. Tafadhali bonyeza Pay kwenye kadi ya malipo kujaribu tena.'
+      : 'Your M-Pesa payment was not completed' + (why ? ' because ' + why : '') + '. Please tap Pay on the payment card to try again.';
   }
+  // always give the customer a way to reach a person
+  text += sw ? '\n\nUnahitaji msaada? Jibu hapa kuzungumza na huduma kwa wateja, au piga ' + SUPPORT_PHONE + '.'
+    : '\n\nNeed help? Reply here to chat with support, or call ' + SUPPORT_PHONE + '.';
   pushMsg(c, { from: 'agent', type: 'status', statusKind: kind, error: kind !== 'pending', text: text });
   io.to(c.id).emit('hashpay:result', { ref: booking.ref, success: false, message: 'Payment not completed. Tap Pay to try again.' });
   chatTelegram('⚠️ HASHPAY PAYMENT ' + (isTimeout ? 'NO CONFIRMATION (TIMEOUT)' : 'FAILED / CANCELLED') + '\nBooking: ' + booking.ref + '\n' + c.name + ' (' + c.phone + ')\nReason: ' + clip(reason || (isTimeout ? 'no webhook received' : 'unknown'), 160));
@@ -1452,6 +1463,35 @@ io.on('connection', (s) => {
         `Tafadhali weka nambari yako ya M-Pesa kwenye kadi ya malipo ya HashPay ili kukamilisha uhifadhi ${ref}, kisha ubonyeze Pay.`), 300000)
     ];
   });
+  // customer tapped Pay and is looking at the Yes/No confirm card: tell the team we are waiting for his YES
+  s.on('hashpay:declined', (data) => {
+    try {
+      const c = chatSessions[s.data.id]; const ref = clip(data && data.ref, 12);
+      if (!c || !/^ENA\d{6}$/.test(ref)) return;
+      const msg = c.msgs.find((m) => m.type === 'booking' && m.booking && m.booking.ref === ref);
+      if (msg && msg.booking) { msg.booking.confirmOpen = false; saveChat(c); }
+    } catch (e) {}
+  });
+  const confirmingAt = {};
+  s.on('hashpay:confirming', (data) => {
+    try {
+      const c = chatSessions[s.data.id];
+      const ref = clip(data && data.ref, 12);
+      if (!c || !/^ENA\d{6}$/.test(ref)) return;
+      const msg = c.msgs.find((m) => m.type === 'booking' && m.booking && m.booking.ref === ref);
+      const booking = msg && msg.booking;
+      if (!booking || booking.status === 'paid' || booking.paidClaimed) return;
+      if (!booking.payTapAt) booking.payTapAt = Date.now(); // customer engaged with the payment card: stop the 'tap Pay' reminders
+      booking.confirmOpen = true; booking.confirmAt = Date.now(); booking.yesNudge = false; saveChat(c); // now waiting for his YES
+      if (confirmingAt[ref] && Date.now() - confirmingAt[ref] < 15000) return; // ignore rapid repeat taps
+      confirmingAt[ref] = Date.now();
+      const phone = clip(data && data.phone, 24);
+      const local = toHashPayMsisdn(phone) ? '0' + toHashPayMsisdn(phone).slice(3) : phone;
+      const who = String(booking.pax || c.name || '').replace(/\(.*?\)/g, '').trim();
+      chatTelegram('⏳ WAITING FOR "YES"\nCustomer tapped Pay and is on the confirm card. STK prompt NOT sent yet.\n' + who + ' (' + (c.phone || '') + ')\nBooking: ' + booking.ref + '\nAmount: KES ' + String(booking.amount || '').replace(/[^\d]/g, '') + '\nM-Pesa number: ' + local);
+    } catch (e) { console.error('hashpay:confirming error:', e.message); }
+  });
+
   s.on('hashpay:request', async (data) => {
     const c = chatSessions[s.data.id];
     const ref = clip(data && data.ref, 12);
@@ -1510,6 +1550,8 @@ io.on('connection', (s) => {
       return;
     }
     booking.payPhone = '0' + toHashPayMsisdn(phone).slice(3); // remember the number the customer pays with
+    if (!booking.payTapAt) booking.payTapAt = Date.now();
+    booking.confirmOpen = false;
     humanAt[c.id] = Date.now();
     aiHold[c.id] = true;
     let ok = false;
@@ -1618,6 +1660,69 @@ io.on('connection', (s) => {
 app.get('/', (req, res) => {
     res.send('🚌 ENA Coach Backend is running perfectly!');
 });
+
+// ---- Payment watcher: customer got the Pay card but has not tapped Pay ----
+// Edit these seconds to change how fast the system reacts.
+const PAY_WATCH = { yesWait: 45, nudge1: 60, nudge2: 180, telegram1: 120, telegram2: 300, giveUp: 1800 };
+const SUPPORT_PHONE = '0709221544'; // shown in the reminders so the customer can chat with support or call
+const NUDGE_TEXT = {
+  en: [
+    'Your booking is not complete yet. Tap the green Pay button on the card above to confirm your seat.\n\nNeed help? Reply here to chat with support, or call ' + SUPPORT_PHONE + '.',
+    'Reminder: your seat is not confirmed until you pay. Tap the green Pay button above, then enter your M-Pesa PIN.\n\nNeed help? Reply here to chat with support, or call ' + SUPPORT_PHONE + '.'
+  ],
+  sw: [
+    'Bado hujalipa, kwa hiyo kiti chako hakijathibitishwa. Bonyeza kitufe cha kijani cha Pay kwenye kadi hapo juu, kisha weka PIN yako ya M-Pesa.\n\nUnahitaji msaada? Jibu hapa kuzungumza na huduma kwa wateja, au piga ' + SUPPORT_PHONE + '.',
+    'Kumbusho: kiti chako hakijathibitishwa hadi ulipe. Bonyeza kitufe cha kijani cha Pay hapo juu, kisha weka PIN ya M-Pesa.\n\nUnahitaji msaada? Jibu hapa kuzungumza na huduma kwa wateja, au piga ' + SUPPORT_PHONE + '.'
+  ]
+};
+const YES_TEXT = {
+  en: 'If you are ready to complete your ticket payment, kindly tap YES to get the M-Pesa prompt from Ena Coach via HashBack.\n\nOr call our ticket agent on ' + SUPPORT_PHONE + '.',
+  sw: 'Kama uko tayari kukamilisha malipo ya tiketi yako, tafadhali bonyeza YES upate ombi la M-Pesa kutoka Ena Coach kupitia HashBack.\n\nAu piga simu kwa wakala wa tiketi kwa ' + SUPPORT_PHONE + '.'
+};
+// English is the default; Swahili only when the customer's own recent messages clearly use Swahili words
+const SW_WORDS = new Set(['nataka','naomba','tafadhali','habari','mambo','niaje','nauliza','kiasi','bei','nauli','safari','kesho','leo','jioni','asubuhi','asante','sawa','ndio','hapana','nipe','niko','mimi','wewe','tiketi','lini','wapi','naenda','naweza','naeza','nakwenda','kwenda','kuenda','nko','sirare','nauliza','naulizia','pole','karibu','hakuna','imekataa','nimelipa','nimetuma','nimejaribu','sijapata','sijapokea','nisaidie','tafadhari','gari','basi','kuja','nikuje','nataka','kiti','nafasi','mapema','jioni','usiku','saa','pesa','malipo','kulipa','nalipa','sasa','bado','tena','kidogo','mnaenda','mnaondoka','inaondoka','inaenda','ngapi','shilingi','bei gani','nikipata','kama','naeza']);
+function customerLang(c) {
+  try {
+    const texts = c.msgs.filter((m) => m.from === 'client' && typeof m.text === 'string').slice(-8).map((m) => m.text.toLowerCase());
+    let hits = 0;
+    texts.forEach((t) => { (t.match(/[a-z']+/g) || []).forEach((w) => { if (SW_WORDS.has(w)) hits++; }); });
+    return hits >= 1 ? 'sw' : 'en';
+  } catch (e) { return 'en'; }
+}
+setInterval(() => {
+  try {
+    const now = Date.now();
+    Object.values(chatSessions).forEach((c) => {
+      if (!c || !Array.isArray(c.msgs)) return;
+      const cards = {};
+      c.msgs.forEach((m) => { if (m.type === 'hashpay' && m.from === 'agent' && !m.hiddenForClient && m.ref) cards[m.ref] = m; }); // latest card per booking
+      Object.keys(cards).forEach((ref) => {
+        const card = cards[ref];
+        const bm = c.msgs.find((m) => m.type === 'booking' && m.booking && m.booking.ref === ref);
+        const b = bm && bm.booking;
+        if (!b || b.status === 'paid' || b.paidClaimed) return;
+        // customer tapped Pay but has not tapped YES after ~45 s: ask him once, in his language, to tap YES or call the ticket agent
+        if (b.confirmOpen && b.confirmAt && !b.yesNudge && now - b.confirmAt >= PAY_WATCH.yesWait * 1000 && now - b.confirmAt < PAY_WATCH.giveUp * 1000 && !(b.hashpay && ['initiating', 'initiated'].includes(b.hashpay.status))) {
+          b.yesNudge = true; saveChat(c);
+          pushMsg(c, { from: 'agent', type: 'status', statusKind: 'pay_nudge', text: YES_TEXT[customerLang(c)] });
+        }
+        if (b.payTapAt || b.manualReq) return;
+        if (b.hashpay && ['initiating', 'initiated', 'paid', 'success'].includes(b.hashpay.status)) return;
+        const age = Math.floor((now - (card.t || now)) / 1000);
+        if (age > PAY_WATCH.giveUp) return;
+        const w = b.payWatch = b.payWatch || {};
+        const who = String(b.pax || c.name || '').replace(/\(.*?\)/g, '').trim();
+        const info = who + ' (' + (c.phone || '') + ')\nBooking: ' + ref + '\nAmount: KES ' + String(b.amount || '').replace(/[^\d]/g, '');
+        let changed = false;
+        if (age >= PAY_WATCH.nudge1 && !w.n1) { w.n1 = now; changed = true; pushMsg(c, { from: 'agent', type: 'status', statusKind: 'pay_nudge', text: NUDGE_TEXT[customerLang(c)][0] }); }
+        if (age >= PAY_WATCH.telegram1 && !w.t1) { w.t1 = now; changed = true; chatTelegram('⏰ NOT TAPPED PAY YET\nThe customer has the payment card but has not tapped Pay (about ' + Math.round(age / 60) + ' min). Call or message them now.\n' + info); }
+        if (age >= PAY_WATCH.nudge2 && !w.n2) { w.n2 = now; changed = true; pushMsg(c, { from: 'agent', type: 'status', statusKind: 'pay_nudge', text: NUDGE_TEXT[customerLang(c)][1] }); }
+        if (age >= PAY_WATCH.telegram2 && !w.t2) { w.t2 = now; changed = true; chatTelegram('🚨 STILL NOT PAID after ' + Math.round(age / 60) + ' min\nCustomer may leave. Please contact them now.\n' + info); }
+        if (changed) saveChat(c);
+      });
+    });
+  } catch (e) { console.error('pay watcher error:', e.message); }
+}, 15000);
 
 // Start Server
 const PORT = process.env.PORT || 10000;
