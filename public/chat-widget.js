@@ -269,6 +269,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
   }
   function hashpayCard(m) {
     var d = document.createElement('div'); d.className = 'enc-m enc-a';
+    d.setAttribute('data-hp-card', String(m.ref || '')); d.setAttribute('data-hp-paid', m.hpState === 'paid' ? '1' : '0');
     d.style.cssText = 'flex:none;width:300px;max-width:92%;padding:0;border:1.5px solid #16803c;border-radius:14px;overflow:hidden;background:#fff;color:#172033';
     var head = document.createElement('div'); head.textContent = 'ENA COACH · SECURE M-PESA PAYMENT';
     head.style.cssText = 'background:#087c45;color:#fff;padding:12px 14px;font:bold 12px Arial,sans-serif;letter-spacing:.35px'; d.appendChild(head);
@@ -321,6 +322,8 @@ if (typeof module !== 'undefined') module.exports = QRM;
           '@media (prefers-reduced-motion:reduce){.enc-ph-dlg,.enc-ph-d1,.enc-ph-d2,.enc-ph-d3,.enc-ph-d4,.enc-ph-sendb{animation:none;opacity:1}}';
         document.head.appendChild(ps);
       }
+      if (payHint && payHint.parentNode) { var ph = payHint; payHint = null; ph.style.opacity = '0'; ph.style.maxHeight = '0'; ph.style.marginTop = '0'; ph.style.paddingTop = '0'; ph.style.paddingBottom = '0'; ph.style.borderWidth = '0'; setTimeout(function () { if (ph.parentNode) ph.parentNode.removeChild(ph); }, 500); }
+      var oldNote = body.querySelector('.enc-hp-note'); if (oldNote && oldNote.parentNode) oldNote.parentNode.removeChild(oldNote);
       if (conf && conf.parentNode) conf.parentNode.removeChild(conf);
       conf = document.createElement('div'); conf.style.cssText = 'background:#fff;color:#172033';
       var hd = document.createElement('div');
@@ -375,7 +378,11 @@ if (typeof module !== 'undefined') module.exports = QRM;
       yesBtn.style.cssText = 'flex:1.3;padding:10px 6px;border:0;border-radius:24px;background:#087c45;color:#fff;font:bold 13px Arial,sans-serif';
       var noBtn = document.createElement('button'); noBtn.type = 'button'; noBtn.textContent = 'NO, go back';
       noBtn.style.cssText = 'flex:1;padding:10px 6px;border:1px solid #cbd5e1;border-radius:24px;background:#fff;color:#374151;font:bold 13px Arial,sans-serif';
-      ft.appendChild(yesBtn); ft.appendChild(noBtn); conf.appendChild(ft);
+      var yesHint = document.createElement('div');
+      yesHint.style.cssText = 'margin:2px 12px 0;padding:9px 11px;border-radius:9px;background:#ecfdf5;border:1px solid #86efac;color:#14532d;font:bold 12.5px/1.45 Arial,sans-serif;opacity:0;transition:opacity .5s ease';
+      yesHint.textContent = 'Ready to complete your booking? Tap YES to get the M-Pesa prompt on your phone.';
+      ft.appendChild(yesBtn); ft.appendChild(noBtn); conf.appendChild(yesHint); conf.appendChild(ft);
+      setTimeout(function () { yesHint.style.opacity = '1'; }, 450);
       function declineNotice() { restoreCard(); declined.style.display = 'block'; toast('No payment was requested.'); try { if (socket && socket.connected) socket.emit('hashpay:declined', { ref: String(m.ref || '') }); } catch (e) {} }
       bk.onclick = declineNotice; noBtn.onclick = declineNotice;
       yesBtn.onclick = function () {
@@ -389,6 +396,14 @@ if (typeof module !== 'undefined') module.exports = QRM;
       try { d.scrollIntoView({ block: 'nearest' }); } catch (e) {}
     }
     body.appendChild(pay);
+    // short instruction under the Pay button; it dissolves as soon as the customer taps Pay
+    var payHint = null;
+    if (m.hpState !== 'paid' && m.hpState !== 'pending') {
+      payHint = document.createElement('div');
+      payHint.style.cssText = 'margin-top:10px;padding:9px 11px;border-radius:9px;background:#ecfdf5;border:1px solid #86efac;color:#14532d;font:bold 12.5px/1.45 Arial,sans-serif;overflow:hidden;max-height:90px;transition:opacity .45s ease,max-height .45s ease,margin .45s ease,padding .45s ease,border-width .45s ease';
+      payHint.textContent = '\u2191 Tap the green Pay button above to continue your booking.';
+      body.appendChild(payHint);
+    }
     var declined = document.createElement('div'); declined.style.cssText = 'display:none;margin-top:10px;padding:10px 12px;border:1px solid #fdba74;border-left:5px solid #f59e0b;border-radius:9px;background:#fff7ed;color:#7c2d12;font:12px/1.5 Arial,sans-serif';
     var dT = document.createElement('strong'); dT.textContent = 'NO PAYMENT WAS REQUESTED'; dT.style.cssText = 'display:block;margin-bottom:3px;font:bold 12px Arial,sans-serif';
     declined.appendChild(dT); declined.appendChild(document.createTextNode('Your seat is only secured once payment is confirmed, and December seats fill fast. Tap Pay again whenever you are ready.'));
@@ -630,7 +645,38 @@ if (typeof module !== 'undefined') module.exports = QRM;
     if (m.caption) { var cp = document.createElement('div'); cp.textContent = m.caption; cp.style.cssText = 'margin:6px 6px 2px'; d.appendChild(cp); }
     return d;
   }
-  function add(m) { msgs.appendChild(build(m)); msgs.scrollTop = msgs.scrollHeight; }
+  // keep the customer on the payment card: it must not get buried under later messages
+  var histLoad = false;
+  function liveCard() { var cs = msgs.querySelectorAll('[data-hp-card]'); for (var i = cs.length - 1; i >= 0; i--) { if (cs[i].getAttribute('data-hp-paid') !== '1') return cs[i]; } return null; }
+  function showPayCard() {
+    var c = liveCard(); if (!c) return false;
+    var b = c.querySelector('button[data-hp-ref]') || c;
+    try { b.scrollIntoView({ block: 'center' }); } catch (e) { msgs.scrollTop = c.offsetTop; }
+    return true;
+  }
+  function showPayCardIfRecent() {
+    var c = liveCard(); if (!c) return false;
+    var kids = Array.prototype.slice.call(msgs.children), idx = kids.indexOf(c);
+    if (idx < 0 || idx < kids.length - 12) return false; // old card, many messages ago: leave the chat at the bottom
+    return showPayCard();
+  }
+  function isPayStatus(m) { return m && m.from === 'agent' && m.type === 'status' && /^(pending|insufficient|wrong-pin|cancelled|failed|pay_nudge)$/.test(String(m.statusKind || '')); }
+  function payNote(m) {
+    var c = liveCard(); if (!c) return false;
+    var btn = c.querySelector('button[data-hp-ref]'); if (!btn) return false;
+    var n = c.querySelector('.enc-hp-note');
+    if (!n) { n = document.createElement('div'); n.className = 'enc-hp-note'; btn.parentNode.insertBefore(n, btn.nextSibling); }
+    var fail = m.statusKind !== 'pay_nudge';
+    n.style.cssText = 'margin-top:10px;padding:9px 11px;border-radius:9px;font:12.5px/1.5 Arial,sans-serif;white-space:pre-line;' + (fail ? 'border:1px solid #fdba74;border-left:5px solid #f59e0b;background:#fff7ed;color:#7c2d12' : 'border:1px solid #bfdbfe;border-left:5px solid #2563eb;background:#eff6ff;color:#1e3a8a');
+    n.textContent = String(m.text || '');
+    return true;
+  }
+  function add(m) {
+    msgs.appendChild(build(m));
+    // a payment reminder / failure message: show it on the payment card itself and keep the card in view, not the last message
+    if (!histLoad && isPayStatus(m) && payNote(m)) { showPayCard(); return; }
+    msgs.scrollTop = msgs.scrollHeight;
+  }
   // ---- payment state: hide quick buttons while a payment is pending, keep "I have paid" buttons in sync ----
   function setPaidBtn(btn, label, on) { btn.textContent = label; btn.disabled = !on; btn.style.opacity = on ? '1' : '.75'; btn.style.background = on ? '#2f9e44' : '#6b7280'; }
   function lastBooking(ref) {
@@ -867,7 +913,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
       socket.on('history', function (h) {
         try { pushInit(); } catch (e) {}
         // Seen status comes only from the agent's explicit read event on the server.
-        msgs.innerHTML = ''; store = {}; closeMenu(); h.forEach(add); updateUI();
+        msgs.innerHTML = ''; store = {}; closeMenu(); histLoad = true; h.forEach(function (x) { add(x); }); histLoad = false; updateUI(); showPayCardIfRecent();
         h.forEach(function (m) { if (m.t > lastT) lastT = m.t; });
         if (!h.length && !awaitingBooking) add({ from: 'agent', text: 'Welcome to ENA Coach. How may we assist you today? Kindly share your departure town, destination and travel date, and we will gladly arrange your booking.' });
         if (box.style.display === 'flex') setSeen(lastT);
@@ -927,6 +973,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
   function removeWaitPanel(b) { var w = b && b.parentNode && b.parentNode.querySelector('.enc-hp-wait'); if (w && w.parentNode) w.parentNode.removeChild(w); }
   function showWaitPanel(b) {
     removeWaitPanel(b);
+    var oldN = b.parentNode && b.parentNode.querySelector('.enc-hp-note'); if (oldN && oldN.parentNode) oldN.parentNode.removeChild(oldN);
     if (!document.getElementById('enc-wait-style')) {
       var st = document.createElement('style'); st.id = 'enc-wait-style';
       st.textContent = '@keyframes enc-wait-bar{from{width:100%}to{width:0}}@keyframes enc-wait-blink{0%,100%{opacity:1}50%{opacity:.55}}';
@@ -956,7 +1003,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
 
   function openChat() {
     box.style.display = 'flex'; btn.style.display = 'none'; lbl.style.display = 'none'; lblGone = true;
-    document.body.classList.add('enc-open'); unread = 0; setBadge(); setSeen(lastT); baseH = 0; fit();
+    document.body.classList.add('enc-open'); unread = 0; setBadge(); setSeen(lastT); baseH = 0; fit(); setTimeout(showPayCardIfRecent, 80); setTimeout(showPayCardIfRecent, 400);
     if (!pushed) { history.pushState({ enc: 1 }, ''); pushed = true; }
     var n = localStorage.getItem('enc_n'); if (n && !socket) connect(n, localStorage.getItem('enc_ph'));
   }
