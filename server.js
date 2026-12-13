@@ -543,25 +543,25 @@ function failHashPay(c, booking, reason, isTimeout) {
   const sw = customerLang(c) === 'sw'; // English by default, Swahili only if the customer writes Swahili
   let text;
   if (kind === 'pending') {
-    text = sw ? 'Bado hatujapokea uthibitisho wa malipo yako ya M-Pesa. Ikiwa ujumbe bado uko kwenye simu yako, ukamilishe, au bonyeza Pay kupata mpya. Kama tayari ulilipa, tafadhali subiri tunathibitisha.'
-      : 'We have not yet received confirmation of your M-Pesa payment. If the prompt is still on your phone, please complete it, or tap Pay to request a new one. If you have already paid, please wait while ENA Coach verifies it.';
+    text = sw ? 'Bado hatujapokea malipo yako. Kamilisha ombi lililo kwenye simu, au bonyeza Pay upate jipya. Kama umelipa, subiri tunathibitisha.'
+      : 'We have not received your payment yet. Complete the prompt on your phone, or tap Pay for a new one. If you have paid, please wait while we verify.';
   } else if (kind === 'insufficient') {
-    text = sw ? 'Malipo yako ya M-Pesa hayakukamilika kwa sababu salio halitoshi. Tafadhali weka pesa kwenye M-Pesa kisha ujaribu tena. Booking yako bado haijathibitishwa.'
-      : 'Your M-Pesa payment was not completed because of insufficient funds. Please top up your M-Pesa account and try again. Your booking has not been confirmed yet.';
+    text = sw ? 'Malipo hayakukamilika: salio halitoshi. Weka pesa kwenye M-Pesa kisha bonyeza Pay tena.'
+      : 'Payment not completed: insufficient M-Pesa balance. Top up, then tap Pay to try again.';
   } else if (kind === 'wrong-pin') {
-    text = sw ? 'Malipo yako ya M-Pesa hayakukamilika kwa sababu PIN uliyoweka si sahihi. Tafadhali angalia PIN kisha ujaribu tena. Booking yako bado haijathibitishwa.'
-      : 'Your M-Pesa payment could not be completed because the PIN entered was incorrect. Please check your PIN and try again. Your booking has not been confirmed yet.';
+    text = sw ? 'Malipo hayakukamilika: PIN si sahihi. Bonyeza Pay ujaribu tena.'
+      : 'Payment not completed: incorrect PIN. Tap Pay to try again.';
   } else if (kind === 'cancelled') {
-    text = sw ? 'Umeghairi ombi la malipo la M-Pesa, kwa hiyo booking yako bado haijathibitishwa. Ili kuendelea, bonyeza kitufe cha kijani cha Pay kisha weka PIN yako ya M-Pesa.'
-      : 'The M-Pesa prompt was cancelled, so your booking is not confirmed yet. To continue, tap the green Pay button on the payment card and enter your M-Pesa PIN.';
+    text = sw ? 'Ombi la malipo limeghairiwa, kiti hakijathibitishwa. Bonyeza Pay kuendelea.'
+      : 'The payment was cancelled, so your seat is not confirmed. Tap Pay to continue.';
   } else {
     const why = hashPayReasonText(reason);
-    text = sw ? 'Malipo yako ya M-Pesa hayakukamilika. Tafadhali bonyeza Pay kwenye kadi ya malipo kujaribu tena.'
-      : 'Your M-Pesa payment was not completed' + (why ? ' because ' + why : '') + '. Please tap Pay on the payment card to try again.';
+    text = sw ? 'Malipo hayakukamilika. Bonyeza Pay ujaribu tena.'
+      : 'Payment not completed' + (why ? ': ' + why : '') + '. Tap Pay to try again.';
   }
   // always give the customer a way to reach a person
-  text += sw ? '\n\nUnahitaji msaada? Jibu hapa kuzungumza na huduma kwa wateja, au piga ' + SUPPORT_PHONE + '.'
-    : '\n\nNeed help? Reply here to chat with support, or call ' + SUPPORT_PHONE + '.';
+  text += sw ? '\n\nMsaada: ' + SUPPORT_PHONE
+    : '\n\nNeed help? Call ' + SUPPORT_PHONE;
   retirePayStatus(c);
   pushMsg(c, { from: 'agent', type: 'status', statusKind: kind, error: kind !== 'pending', text: text });
   io.to(c.id).emit('hashpay:result', { ref: booking.ref, success: false, message: 'Payment not completed. Tap Pay to try again.' });
@@ -1684,17 +1684,17 @@ const PAY_WATCH = { yesWait: 45, nudge1: 60, nudge2: 180, telegram1: 120, telegr
 const SUPPORT_PHONE = '0709221544'; // shown in the reminders so the customer can chat with support or call
 const NUDGE_TEXT = {
   en: [
-    'Your booking is not complete yet. Tap the green Pay button on the card above to confirm your seat.\n\nNeed help? Reply here to chat with support, or call ' + SUPPORT_PHONE + '.',
-    'Reminder: your seat is not confirmed until you pay. Tap the green Pay button above, then enter your M-Pesa PIN.\n\nNeed help? Reply here to chat with support, or call ' + SUPPORT_PHONE + '.'
+    'Your seat is not confirmed yet. Tap Pay on the card above to complete your booking.\n\nNeed help? Call ' + SUPPORT_PHONE,
+    'Reminder: seats are confirmed only after payment. Tap Pay above to book.\n\nNeed help? Call ' + SUPPORT_PHONE
   ],
   sw: [
-    'Bado hujalipa, kwa hiyo kiti chako hakijathibitishwa. Bonyeza kitufe cha kijani cha Pay kwenye kadi hapo juu, kisha weka PIN yako ya M-Pesa.\n\nUnahitaji msaada? Jibu hapa kuzungumza na huduma kwa wateja, au piga ' + SUPPORT_PHONE + '.',
-    'Kumbusho: kiti chako hakijathibitishwa hadi ulipe. Bonyeza kitufe cha kijani cha Pay hapo juu, kisha weka PIN ya M-Pesa.\n\nUnahitaji msaada? Jibu hapa kuzungumza na huduma kwa wateja, au piga ' + SUPPORT_PHONE + '.'
+    'Kiti chako bado hakijathibitishwa. Bonyeza Pay kwenye kadi hapo juu kukamilisha.\n\nMsaada: ' + SUPPORT_PHONE,
+    'Kumbusho: kiti kinathibitishwa baada ya malipo tu. Bonyeza Pay hapo juu.\n\nMsaada: ' + SUPPORT_PHONE
   ]
 };
 const YES_TEXT = {
-  en: 'If you are ready to complete your ticket payment, kindly tap YES to get the M-Pesa prompt from Ena Coach via HashBack.\n\nOr call our ticket agent on ' + SUPPORT_PHONE + '.',
-  sw: 'Kama uko tayari kukamilisha malipo ya tiketi yako, tafadhali bonyeza YES upate ombi la M-Pesa kutoka Ena Coach kupitia HashBack.\n\nAu piga simu kwa wakala wa tiketi kwa ' + SUPPORT_PHONE + '.'
+  en: 'Ready to pay? Tap YES to get the M-Pesa prompt.\n\nNeed help? Call ' + SUPPORT_PHONE,
+  sw: 'Uko tayari kulipa? Bonyeza YES upate ombi la M-Pesa.\n\nMsaada: ' + SUPPORT_PHONE
 };
 // English is the default; Swahili only when the customer's own recent messages clearly use Swahili words
 const SW_WORDS = new Set(['nataka','naomba','tafadhali','habari','mambo','niaje','nauliza','kiasi','bei','nauli','safari','kesho','leo','jioni','asubuhi','asante','sawa','ndio','hapana','nipe','niko','mimi','wewe','tiketi','lini','wapi','naenda','naweza','naeza','nakwenda','kwenda','kuenda','nko','sirare','nauliza','naulizia','pole','karibu','hakuna','imekataa','nimelipa','nimetuma','nimejaribu','sijapata','sijapokea','nisaidie','tafadhari','gari','basi','kuja','nikuje','nataka','kiti','nafasi','mapema','jioni','usiku','saa','pesa','malipo','kulipa','nalipa','sasa','bado','tena','kidogo','mnaenda','mnaondoka','inaondoka','inaenda','ngapi','shilingi','bei gani','nikipata','kama','naeza']);
