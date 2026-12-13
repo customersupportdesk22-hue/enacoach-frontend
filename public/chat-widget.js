@@ -292,10 +292,18 @@ if (typeof module !== 'undefined') module.exports = QRM;
     return api;
   }
   // Step 2 popup, shown after YES: very short "check your phone" reminder
-  var waitModal = null, waitTimer = null;
-  function closeWaitModal() { clearTimeout(waitTimer); if (waitModal) { waitModal.close(); waitModal = null; } }
-  function showWaitModal(phone, waitAmt) {
-    closeWaitModal();
+  var waitModal = null, waitTimer = null, waitStart = 0, waitBtn = null;
+  // put the Pay button back as it was before "Tap here to complete booking payment" took it over
+  function restoreWaitBtn(done) {
+    if (!waitBtn) return; var w = waitBtn; waitBtn = null;
+    w.b.onclick = w.onclick; w.b.textContent = w.text; w.b.disabled = w.disabled; w.b.style.opacity = w.opacity; w.b.classList.remove('enc-hp-go');
+    if (done) w.b.disabled = true;
+  }
+  function closeWaitModal(keepBtn) { clearTimeout(waitTimer); if (waitModal) { waitModal.close(); waitModal = null; } if (!keepBtn) restoreWaitBtn(); }
+  function showWaitModal(phone, waitAmt, btn, reopen) {
+    closeWaitModal(true);
+    if (!reopen) { waitStart = Date.now(); restoreWaitBtn(); }
+    var remain = Math.max(3, 60 - Math.floor((Date.now() - waitStart) / 1000));
     if (!document.getElementById('enc-wait-style')) {
       var st = document.createElement('style'); st.id = 'enc-wait-style';
       st.textContent = '@keyframes enc-wait-bar{from{width:100%}to{width:0}}@keyframes enc-wait-blink{0%,100%{opacity:1}50%{opacity:.5}}@media (prefers-reduced-motion:reduce){.enc-wait-ico{animation:none!important}}';
@@ -303,8 +311,14 @@ if (typeof module !== 'undefined') module.exports = QRM;
     }
     var up = String(phone || ''); if (/^\+?254/.test(up)) up = '0' + up.replace(/^\+?254/, '');
     up = up.replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3');
-    waitModal = hpModal({ title: 'Check your phone' });
-    var c = waitModal.body; c.style.cssText = 'padding:20px 18px 8px;text-align:center';
+    if (!btn || !btn.parentNode) return;
+    // inline panel inside the same payment card (no popup)
+    var c = document.createElement('div'); c.className = 'enc-hp-wait';
+    c.style.cssText = 'margin-top:12px;padding:12px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:12px;text-align:center';
+    btn.parentNode.insertBefore(c, btn.nextSibling);
+    waitModal = { close: function () { if (c.parentNode) c.parentNode.removeChild(c); } };
+    var ttl = document.createElement('div'); ttl.textContent = '\ud83d\udcf2 Check your phone'; ttl.style.cssText = 'margin-bottom:10px;font:bold 14px Arial,sans-serif;color:#14532d;animation:enc-wait-blink 1.4s infinite';
+    c.appendChild(ttl);
     if (!document.getElementById('enc-ph-style')) {
       var ps = document.createElement('style'); ps.id = 'enc-ph-style';
       ps.textContent = '@keyframes enc-ph-dot{0%,30%{opacity:0}34%,100%{opacity:1}}@keyframes enc-ph-send{0%,60%{background:transparent;color:#1d6fe0;transform:none}66%,92%{background:#16a34a;color:#fff;transform:scale(1.08)}100%{background:transparent;transform:none}}' +
@@ -314,7 +328,10 @@ if (typeof module !== 'undefined') module.exports = QRM;
     }
     var ic = document.createElement('div'); ic.style.cssText = 'margin:0 auto;width:150px;border:3px solid #111827;border-radius:16px;background:#374151;padding:8px 0 8px;overflow:hidden';
     var dlg = document.createElement('div'); dlg.style.cssText = 'margin:0 8px;background:#fff;border-radius:9px;padding:7px 8px 2px;color:#374151;font:9.5px/1.35 Arial,sans-serif;text-align:left';
-    var q = document.createElement('div'); q.textContent = 'Pay Kshs. ' + (waitAmt || '') + ' to hashback?'; dlg.appendChild(q);
+    var q = document.createElement('div'); dlg.appendChild(q);
+    function setQ(acct) { q.textContent = 'Do you want to pay Kshs. ' + (waitAmt || '') + ' to hashback' + (acct ? ' Account no. ' + acct : '') + '?'; }
+    setQ('');
+    fetch('/api/hashpay-prompt?amount=' + encodeURIComponent(String(waitAmt || ''))).then(function (r) { return r.json(); }).then(function (j) { if (j && j.acctNo) setQ(j.acctNo); }).catch(function () {});
     var pl = document.createElement('div'); pl.textContent = 'Enter M-PESA PIN:'; pl.style.cssText = 'margin-top:3px'; dlg.appendChild(pl);
     var pin = document.createElement('div'); pin.style.cssText = 'border-bottom:2px solid #0f766e;height:15px;display:flex;align-items:center;gap:5px;font:bold 13px Arial,sans-serif;letter-spacing:2px;color:#111';
     ['1', '2', '3', '4'].forEach(function (n) { var dot = document.createElement('span'); dot.className = 'enc-ph-d' + n; dot.textContent = '•'; pin.appendChild(dot); });
@@ -323,18 +340,13 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var cc = document.createElement('div'); cc.textContent = 'Cancel'; cc.style.cssText = 'flex:1;text-align:center;padding:4px 0;color:#9ca3af';
     var sd = document.createElement('div'); sd.className = 'enc-ph-sendb'; sd.textContent = 'Send'; sd.style.cssText = 'flex:1;text-align:center;padding:4px 0;font-weight:bold;color:#1d6fe0;border-left:1px solid #e5e7eb';
     row.appendChild(cc); row.appendChild(sd); dlg.appendChild(row); ic.appendChild(dlg);
-    var h = document.createElement('div'); h.textContent = up ? 'M-Pesa prompt sent to ' + up : 'M-Pesa prompt sent'; h.style.cssText = 'margin-top:10px;font:bold 15px Arial,sans-serif;color:#123b2b';
-    var s = document.createElement('div'); s.textContent = 'Enter your M-Pesa PIN, then tap Send.'; s.style.cssText = 'margin-top:6px;font:13.5px/1.45 Arial,sans-serif;color:#374151';
-    var w = document.createElement('div'); w.textContent = 'Do not tap Cancel'; w.style.cssText = 'display:inline-block;margin-top:12px;padding:6px 12px;border-radius:20px;background:#fee2e2;color:#991b1b;font:bold 12.5px Arial,sans-serif';
+    var s = document.createElement('div'); s.textContent = 'Enter your M-Pesa PIN, then tap Send.'; s.style.cssText = 'margin-top:10px;font:600 13px/1.45 Arial,sans-serif;color:#374151';
+    var w = document.createElement('div'); w.textContent = 'Do not tap Cancel'; w.style.cssText = 'display:inline-block;margin-top:10px;padding:6px 12px;border-radius:20px;background:#fee2e2;color:#991b1b;font:bold 12.5px Arial,sans-serif';
     var bar = document.createElement('div'); bar.style.cssText = 'margin:16px 0 0;height:4px;border-radius:3px;background:#d1fae5;overflow:hidden';
-    var fill = document.createElement('div'); fill.style.cssText = 'height:100%;background:#16a34a;animation:enc-wait-bar 60s linear forwards'; bar.appendChild(fill);
+    var fill = document.createElement('div'); fill.style.cssText = 'height:100%;background:#16a34a;animation:enc-wait-bar 60s linear forwards;animation-delay:-' + (60 - remain) + 's'; bar.appendChild(fill);
     var hp = document.createElement('div'); hp.textContent = 'Need help? Call 0709221544'; hp.style.cssText = 'margin-top:10px;font:11.5px Arial,sans-serif;color:#6b7280';
-    c.appendChild(ic); c.appendChild(h); c.appendChild(s); c.appendChild(w); c.appendChild(bar); c.appendChild(hp);
-    var ft = document.createElement('div'); ft.style.cssText = 'padding:12px 18px 18px';
-    var ok = document.createElement('button'); ok.type = 'button'; ok.textContent = 'Got it';
-    ok.style.cssText = 'width:100%;padding:12px;border:0;border-radius:24px;background:#087c45;color:#fff;font:bold 14px Arial,sans-serif;cursor:pointer';
-    ok.onclick = closeWaitModal; ft.appendChild(ok); waitModal.card.appendChild(ft);
-    waitTimer = setTimeout(closeWaitModal, 60000);
+    c.appendChild(ic); c.appendChild(s); c.appendChild(w); c.appendChild(bar); c.appendChild(hp);
+    waitTimer = setTimeout(function () { closeWaitModal(); }, remain * 1000);
   }
   function hashpayCard(m) {
     var d = document.createElement('div'); d.className = 'enc-m enc-a';
@@ -375,39 +387,14 @@ if (typeof module !== 'undefined') module.exports = QRM;
         toast('Enter a valid M-Pesa number, for example 0712345678.'); input.focus(); return;
       }
       if (!socket || !socket.connected) return toast('Not connected. Please try again.');
-      showConfirm(phone);
+      sendRequest(phone);
     };
-    // Step 1 popup: short confirmation. YES requests the M-Pesa prompt, NO closes the popup
-    var conf = null;
-    function closeConfirm() { if (conf) { conf.close(); conf = null; } }
-    function showConfirm(phone) {
-      var shown = phone.replace(/[\s-]/g, '').replace(/^\+?254/, '0');
-      var pname = prov === 'paybuddy' ? 'PayBuddy' : 'hashback';
-      closeConfirm();
-      conf = hpModal({ title: 'Confirm payment', onClose: function () { conf = null; declineNotice(); } });
-      var c = conf.body; c.style.cssText = 'padding:18px 18px 6px;text-align:center';
-      var amtEl = document.createElement('div'); amtEl.textContent = 'KES ' + fmt(m.amount); amtEl.style.cssText = 'font:bold 28px Arial,sans-serif;color:#123b2b';
-      var sub = document.createElement('div'); sub.textContent = (m.trip ? String(m.trip) + ' · ' : '') + String(m.ref || ''); sub.style.cssText = 'font:12px Arial,sans-serif;color:#6b7280;margin-top:3px';
-      var ph = document.createElement('div'); ph.style.cssText = 'margin:14px 0 0;padding:10px 12px;border-radius:10px;background:#f3f4f6;font:13px Arial,sans-serif;color:#374151;display:flex;justify-content:space-between;align-items:center';
-      var phl = document.createElement('span'); phl.textContent = 'M-Pesa number'; var phv = document.createElement('b'); phv.textContent = shown; phv.style.color = '#111827';
-      ph.appendChild(phl); ph.appendChild(phv);
-      var tip = document.createElement('div'); tip.textContent = 'You will receive a prompt from “' + pname + '”. Enter your PIN and tap Send.'; tip.style.cssText = 'margin-top:12px;font:12.5px/1.45 Arial,sans-serif;color:#4b5563';
-      c.appendChild(amtEl); c.appendChild(sub); c.appendChild(ph); c.appendChild(tip);
-      var ft = document.createElement('div'); ft.style.cssText = 'display:flex;gap:8px;padding:14px 18px 18px';
-      var yesBtn = document.createElement('button'); yesBtn.type = 'button'; yesBtn.textContent = 'YES, pay KES ' + fmt(m.amount);
-      yesBtn.style.cssText = 'flex:1.4;padding:12px 6px;border:0;border-radius:24px;background:#087c45;color:#fff;font:bold 13.5px Arial,sans-serif;cursor:pointer';
-      var noBtn = document.createElement('button'); noBtn.type = 'button'; noBtn.textContent = 'NO, go back';
-      noBtn.style.cssText = 'flex:1;padding:12px 6px;border:1px solid #cbd5e1;border-radius:24px;background:#fff;color:#374151;font:bold 13.5px Arial,sans-serif;cursor:pointer';
-      ft.appendChild(yesBtn); ft.appendChild(noBtn); conf.card.appendChild(ft);
-      function declineNotice() { declined.style.display = 'block'; toast('No payment was requested.'); try { if (socket && socket.connected) socket.emit('hashpay:declined', { ref: String(m.ref || '') }); } catch (e) {} }
-      noBtn.onclick = function () { closeConfirm(); declineNotice(); };
-      yesBtn.onclick = function () {
-        if (!socket || !socket.connected) { toast('Not connected. Please try again.'); return; }
-        closeConfirm(); declined.style.display = 'none';
-        pay.disabled = true; pay.classList.remove('enc-hp-go'); pay.textContent = prov === 'paybuddy' ? 'Sending request…' : 'Requesting M-Pesa prompt…'; pay.style.opacity = '.7';
-        pay.setAttribute('data-hp-phone', phone.replace(/[\s-]/g, '')); socket.emit('hashpay:request', { ref: String(m.ref || ''), phone: phone }); tone('out');
-      };
-      try { if (socket && socket.connected) socket.emit('hashpay:confirming', { ref: String(m.ref || ''), phone: phone }); } catch (e) {}
+    // One tap: Pay sends the M-Pesa prompt straight away; the "Check your phone" popup opens when the request is accepted
+    function sendRequest(phone) {
+      if (!socket || !socket.connected) { toast('Not connected. Please try again.'); return; }
+      declined.style.display = 'none';
+      pay.disabled = true; pay.classList.remove('enc-hp-go'); pay.textContent = prov === 'paybuddy' ? 'Sending request…' : 'Requesting M-Pesa prompt…'; pay.style.opacity = '.7';
+      pay.setAttribute('data-hp-phone', phone.replace(/[\s-]/g, '')); socket.emit('hashpay:request', { ref: String(m.ref || ''), phone: phone }); tone('out');
     }
     body.appendChild(pay);
     var declined = document.createElement('div'); declined.style.cssText = 'display:none;margin-top:10px;padding:10px 12px;border:1px solid #fdba74;border-left:5px solid #f59e0b;border-radius:9px;background:#fff7ed;color:#7c2d12;font:12px/1.5 Arial,sans-serif';
@@ -967,7 +954,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
   }
   // After YES: the "check your phone" popup (see showWaitModal) replaces the old long inline panel
   function removeWaitPanel(b) { closeWaitModal(); }
-  function showWaitPanel(b) { showWaitModal(b && b.getAttribute('data-hp-phone'), (b && b.getAttribute('data-hp-amt') || '').replace(/,/g, '')); }
+  function showWaitPanel(b) { showWaitModal(b && b.getAttribute('data-hp-phone'), (b && b.getAttribute('data-hp-amt') || '').replace(/,/g, ''), b, false); }
   function applyStartUI() { $('enc-form').style.display = 'none'; $('enc-chips').style.display = 'flex'; $('enc-send').style.display = 'flex'; }
   // actions waiting for the socket to be ready (e.g. booking opened straight after "Proceed to Payment")
   var outbox = [], connecting = false;
