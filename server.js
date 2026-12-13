@@ -384,6 +384,19 @@ async function notifyCustomer(c, m) {
     }));
   } catch (e) { console.error('notifyCustomer failed:', e.message); }
 }
+// Only the message that fits the customer's situation NOW stays visible: older payment errors / reminders disappear from his chat.
+const PAY_STATUS_KINDS = /^(pending|insufficient|wrong-pin|cancelled|failed|pay_nudge)$/;
+function retirePayStatus(c) {
+  if (!c || !Array.isArray(c.msgs)) return;
+  let changed = false;
+  c.msgs.forEach((m) => {
+    if (m.from === 'agent' && m.type === 'status' && PAY_STATUS_KINDS.test(String(m.statusKind || '')) && !m.hiddenForClient) {
+      m.hiddenForClient = true; changed = true; io.to(c.id).emit('msgDelete', m.id);
+    }
+  });
+  if (changed) saveChat(c);
+}
+
 function pushMsg(c, m) {
   m.t = Date.now();
   if (m.from === 'client') m.deliveredAt = m.t; // accepted and stored by the ENA Coach chat server
@@ -484,6 +497,7 @@ function issueBookingTickets(c, m) {
   if (!c || !m || !m.booking || m.booking.status === 'paid') return false;
   const b = m.booking;
   b.status = 'paid';
+  retirePayStatus(c);
   io.to(c.id).emit('msgUpdate', m);
   const names = String(b.pax || '').replace(/\(.*?\)/g, '').split(',').map((x) => x.trim()).filter(Boolean);
   const seats = String(b.seat || '').split(/[,\s]+/).map((x) => x.trim()).filter(Boolean);
@@ -548,6 +562,7 @@ function failHashPay(c, booking, reason, isTimeout) {
   // always give the customer a way to reach a person
   text += sw ? '\n\nUnahitaji msaada? Jibu hapa kuzungumza na huduma kwa wateja, au piga ' + SUPPORT_PHONE + '.'
     : '\n\nNeed help? Reply here to chat with support, or call ' + SUPPORT_PHONE + '.';
+  retirePayStatus(c);
   pushMsg(c, { from: 'agent', type: 'status', statusKind: kind, error: kind !== 'pending', text: text });
   io.to(c.id).emit('hashpay:result', { ref: booking.ref, success: false, message: 'Payment not completed. Tap Pay to try again.' });
   chatTelegram('⚠️ HASHPAY PAYMENT ' + (isTimeout ? 'NO CONFIRMATION (TIMEOUT)' : 'FAILED / CANCELLED') + '\nBooking: ' + booking.ref + '\n' + c.name + ' (' + c.phone + ')\nReason: ' + clip(reason || (isTimeout ? 'no webhook received' : 'unknown'), 160));
@@ -1483,6 +1498,7 @@ io.on('connection', (s) => {
       if (!booking || booking.status === 'paid' || booking.paidClaimed) return;
       if (!booking.payTapAt) booking.payTapAt = Date.now(); // customer engaged with the payment card: stop the 'tap Pay' reminders
       booking.confirmOpen = true; booking.confirmAt = Date.now(); booking.yesNudge = false; saveChat(c); // now waiting for his YES
+      retirePayStatus(c); // he tapped Pay: old errors / reminders are no longer relevant
       if (confirmingAt[ref] && Date.now() - confirmingAt[ref] < 15000) return; // ignore rapid repeat taps
       confirmingAt[ref] = Date.now();
       const phone = clip(data && data.phone, 24);
@@ -1552,6 +1568,7 @@ io.on('connection', (s) => {
     booking.payPhone = '0' + toHashPayMsisdn(phone).slice(3); // remember the number the customer pays with
     if (!booking.payTapAt) booking.payTapAt = Date.now();
     booking.confirmOpen = false;
+    retirePayStatus(c);
     humanAt[c.id] = Date.now();
     aiHold[c.id] = true;
     let ok = false;
@@ -1704,6 +1721,7 @@ setInterval(() => {
         // customer tapped Pay but has not tapped YES after ~45 s: ask him once, in his language, to tap YES or call the ticket agent
         if (b.confirmOpen && b.confirmAt && !b.yesNudge && now - b.confirmAt >= PAY_WATCH.yesWait * 1000 && now - b.confirmAt < PAY_WATCH.giveUp * 1000 && !(b.hashpay && ['initiating', 'initiated'].includes(b.hashpay.status))) {
           b.yesNudge = true; saveChat(c);
+          retirePayStatus(c);
           pushMsg(c, { from: 'agent', type: 'status', statusKind: 'pay_nudge', text: YES_TEXT[customerLang(c)] });
         }
         if (b.payTapAt || b.manualReq) return;
@@ -1714,9 +1732,9 @@ setInterval(() => {
         const who = String(b.pax || c.name || '').replace(/\(.*?\)/g, '').trim();
         const info = who + ' (' + (c.phone || '') + ')\nBooking: ' + ref + '\nAmount: KES ' + String(b.amount || '').replace(/[^\d]/g, '');
         let changed = false;
-        if (age >= PAY_WATCH.nudge1 && !w.n1) { w.n1 = now; changed = true; pushMsg(c, { from: 'agent', type: 'status', statusKind: 'pay_nudge', text: NUDGE_TEXT[customerLang(c)][0] }); }
+        if (age >= PAY_WATCH.nudge1 && !w.n1) { w.n1 = now; changed = true; retirePayStatus(c); pushMsg(c, { from: 'agent', type: 'status', statusKind: 'pay_nudge', text: NUDGE_TEXT[customerLang(c)][0] }); }
         if (age >= PAY_WATCH.telegram1 && !w.t1) { w.t1 = now; changed = true; chatTelegram('⏰ NOT TAPPED PAY YET\nThe customer has the payment card but has not tapped Pay (about ' + Math.round(age / 60) + ' min). Call or message them now.\n' + info); }
-        if (age >= PAY_WATCH.nudge2 && !w.n2) { w.n2 = now; changed = true; pushMsg(c, { from: 'agent', type: 'status', statusKind: 'pay_nudge', text: NUDGE_TEXT[customerLang(c)][1] }); }
+        if (age >= PAY_WATCH.nudge2 && !w.n2) { w.n2 = now; changed = true; retirePayStatus(c); pushMsg(c, { from: 'agent', type: 'status', statusKind: 'pay_nudge', text: NUDGE_TEXT[customerLang(c)][1] }); }
         if (age >= PAY_WATCH.telegram2 && !w.t2) { w.t2 = now; changed = true; chatTelegram('🚨 STILL NOT PAID after ' + Math.round(age / 60) + ' min\nCustomer may leave. Please contact them now.\n' + info); }
         if (changed) saveChat(c);
       });
