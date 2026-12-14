@@ -523,7 +523,8 @@ if (typeof module !== 'undefined') module.exports = QRM;
       v.style.cssText = 'margin:4px 0 6px;border:2px solid #2f9e44;border-radius:8px;padding:8px 6px;font:bold ' + size + 'px Arial,sans-serif;letter-spacing:1px;word-break:break-all;' + (fill ? 'background:#2f9e44;color:#fff' : 'background:#fff;color:#111');
       if (copyAria) {
         v.style.display = 'flex'; v.style.alignItems = 'center'; v.style.gap = '8px'; v.style.padding = '6px 6px 6px 10px';
-        vt.style.cssText = 'flex:1;min-width:0;text-align:center;word-break:break-all';
+        var fs = Math.max(14, Math.min(size, Math.floor((142 - 0.5 * val.length) / (0.6 * val.length))));
+        vt.style.cssText = 'flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:' + fs + 'px;letter-spacing:' + (fs < size ? '.5px' : '1px');
         v.appendChild(copyBtn(val, copyAria));
       }
       r.appendChild(l); r.appendChild(v); return r;
