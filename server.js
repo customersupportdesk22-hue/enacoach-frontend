@@ -97,6 +97,22 @@ app.post('/api/hashpay/webhook', express.raw({ type: 'application/json', limit: 
   }
 });
 app.use(express.json());
+// GiftedPay callback is only a verification trigger. The callback payload is never trusted to issue a ticket;
+// the server independently checks the checkout ID with GiftedPay's verify endpoint first.
+app.post('/api/giftedpay/callback', async (req, res) => {
+  try {
+    const cb = req.body && req.body.Body && req.body.Body.stkCallback;
+    const checkoutId = String((cb && cb.CheckoutRequestID) || req.body.checkout_request_id || req.body.checkoutRequestId || '');
+    if (!checkoutId) return res.status(400).send('Missing checkout request ID');
+    const db = (await clientPromise).db('enacoach');
+    const doc = await db.collection('chats').findOne({ msgs: { $elemMatch: { type: 'booking', 'booking.giftedpay.checkoutId': checkoutId } } });
+    if (!doc) return res.status(200).send('Received');
+    const c = chatSessions[doc._id] || (chatSessions[doc._id] = { id: doc._id, name: doc.name, phone: doc.phone, msgs: doc.msgs || [], unread: doc.unread || 0, last: doc.last || 0 });
+    const m = c.msgs.find(x => x.type === 'booking' && x.booking && x.booking.giftedpay && x.booking.giftedpay.checkoutId === checkoutId);
+    if (m && m.booking && m.booking.status !== 'paid') pollGiftedPay(c, m.booking, checkoutId);
+    return res.status(200).send('Received');
+  } catch (e) { console.error('GiftedPay callback error:', e.message); return res.status(200).send('Received'); }
+});
 app.use(express.static('public', { setHeaders: function (res, p) { if (/\.(webp|png|jpe?g)$/i.test(p)) res.setHeader('Cache-Control', 'public, max-age=604800, immutable'); } })); // serves chat-widget.js and agent.html
 
 // Global error handlers to prevent crashes
@@ -144,7 +160,7 @@ app.all('/api/settings', async (req, res) => {
 
     if (req.method === 'GET') {
       const settings = await collection.findOne({ _id: 'global' });
-      return res.status(200).json(Object.assign({ type: 'paybill', number: '756756', account: '394694#58727', accountName: 'ENA COACH', override: 0, paymentMode: 'automatic', showPaymentDetails: true, showAccountName: true, showPaymentNotice: true, hashpayActive: '1', hpRangeOn: true, hpMin: 3000, hpMax: 15000, hashpayGlobalActive: '1', gRangeOn: true, gMin: 1000, gMax: 2900 }, settings || {}));
+      return res.status(200).json(Object.assign({ type: 'paybill', number: '756756', account: '394694#58727', accountName: 'ENA COACH', override: 0, paymentMode: 'automatic', showPaymentDetails: true, showAccountName: true, showPaymentNotice: true, hashpayActive: '1', stkProvider: 'hashpay', hpRangeOn: true, hpMin: 3000, hpMax: 15000, hashpayGlobalActive: '1', gRangeOn: true, gMin: 1000, gMax: 2900 }, settings || {}));
     }
 
     if (req.method === 'POST') {
@@ -156,6 +172,7 @@ app.all('/api/settings', async (req, res) => {
       const showAccountName = req.body.showAccountName !== false;
       const showPaymentNotice = req.body.showPaymentNotice !== false;
       const hashpayActive = ['1', '2', '3', '4'].includes(String(req.body.hashpayActive)) ? String(req.body.hashpayActive) : '1';
+      const stkProvider = req.body.stkProvider === 'giftedpay' ? 'giftedpay' : 'hashpay';
       const hpRangeOn = req.body.hpRangeOn !== false;
       let hpMin = Math.max(0, parseInt(req.body.hpMin, 10) || 3000), hpMax = Math.max(0, parseInt(req.body.hpMax, 10) || 15000);
       if (hpMin > hpMax) { const t = hpMin; hpMin = hpMax; hpMax = t; }
@@ -164,7 +181,7 @@ app.all('/api/settings', async (req, res) => {
       let gMin = Math.max(0, parseInt(req.body.gMin, 10) || 1000), gMax = Math.max(0, parseInt(req.body.gMax, 10) || 2900);
       if (gMin > gMax) { const t = gMin; gMin = gMax; gMax = t; }
       const hpAcctNos = {}; ['1', '2', '3', '4'].forEach((k) => { hpAcctNos[k] = String((req.body.hpAcctNos && req.body.hpAcctNos[k]) || '').replace(/[^\w-]/g, '').slice(0, 30); });
-      await collection.updateOne({ _id: 'global' }, { $set: { type, number, account, accountName, override, paymentMode, showPaymentDetails, showAccountName, showPaymentNotice, hashpayActive, hpRangeOn, hpMin, hpMax, hashpayGlobalActive, gRangeOn, gMin, gMax, hpAcctNos } }, { upsert: true });
+      await collection.updateOne({ _id: 'global' }, { $set: { type, number, account, accountName, override, paymentMode, showPaymentDetails, showAccountName, showPaymentNotice, hashpayActive, stkProvider, hpRangeOn, hpMin, hpMax, hashpayGlobalActive, gRangeOn, gMin, gMax, hpAcctNos } }, { upsert: true });
       return res.status(200).json({ success: true });
     }
     
@@ -272,7 +289,7 @@ const ensureIds = (c) => c.msgs.forEach((m) => { if (!m.id) m.id = newId(); });
 const hpView = (c, m) => {
   if (m.type !== 'hashpay') return m;
   const bm = c.msgs.find((x) => x.type === 'booking' && x.booking && x.booking.ref === m.ref);
-  const h = bm && bm.booking && bm.booking.hashpay;
+  const h = bm && bm.booking && (bm.booking.giftedpay || bm.booking.hashpay);
   const paid = !!(bm && bm.booking && bm.booking.status === 'paid');
   const mr = bm && bm.booking && bm.booking.manualReq;
   const pending = !!(h && ['initiating', 'initiated'].includes(h.status) && Date.now() - (h.initiatedAt || h.startedAt || 0) < HASHPAY_PROMPT_TTL + 30000)
@@ -430,11 +447,13 @@ function hbWelcome(booking, ref, sw) {
   return `Thank you, ${nm}. Your booking ${ref} is ready. ` + (ph ? `Please check that ${ph} is your M-Pesa number, then tap the green Pay button on the card below.` : 'Please enter your M-Pesa number in the card below, then tap Pay.');
 }
 const MANUAL_REQ_TTL = 120000; // ms a manual (PayBuddy) request shows as pending before the customer may tap Pay again
-function sendHashPayCard(c, booking, provider) {
+async function sendHashPayCard(c, booking, provider) {
   if (!c || !booking || booking.status === 'paid') return;
   const amount = Number(String(booking.amount || '').replace(/[^\d]/g, '')) || 0;
   if (amount < 1 || c.msgs.some((m) => m.type === 'hashpay' && m.ref === booking.ref && !m.hiddenForClient)) return;
-  pushMsg(c, { from: 'agent', type: 'hashpay', provider: provider === 'paybuddy' ? 'paybuddy' : 'hashback', ref: booking.ref, amount, phone: hpPhone(booking), trip: (booking.from && booking.to) ? clip(booking.from + ' → ' + booking.to, 80) : '' });
+  let selected = provider === 'paybuddy' ? 'paybuddy' : 'hashback';
+  if (selected !== 'paybuddy') { try { const db = (await clientPromise).db('enacoach'); const st = await db.collection('settings').findOne({ _id: 'global' }); if (st && st.stkProvider === 'giftedpay') selected = 'giftedpay'; } catch (_) {} }
+  pushMsg(c, { from: 'agent', type: 'hashpay', provider: selected, ref: booking.ref, amount, phone: hpPhone(booking), trip: (booking.from && booking.to) ? clip(booking.from + ' → ' + booking.to, 80) : '' });
 }
 
 async function initiateHashPay(c, booking, phone) {
@@ -490,6 +509,94 @@ async function initiateHashPay(c, booking, phone) {
     pushMsg(c, { from: 'agent', type: 'status', text: 'We could not send your M-Pesa prompt just now. Please wait while ENA Coach assists you. 🙏' });
     chatTelegram('⚠️ HASHPAY CONNECTION ERROR\nBooking: ' + booking.ref + '\n' + clip(e.message, 160));
     return false;
+  }
+}
+
+// ---- GiftedPay automatic STK. API key is stored only in Render as GIFTEDPAY_API_KEY. ----
+async function initiateGiftedPay(c, booking, phone) {
+  if (!c || !booking || booking.status === 'paid') return false;
+  const apiKey = process.env.GIFTEDPAY_API_KEY || '';
+  const msisdn = toHashPayMsisdn(phone);
+  const amount = Number(String(booking.amount || '').replace(/[^\d]/g, '')) || 0;
+  if (!apiKey || !msisdn || amount < 1) {
+    pushMsg(c, { from: 'agent', type: 'status', text: 'GiftedPay is not ready yet. Please wait while ENA Coach checks the payment setup.' });
+    chatTelegram('⚠️ GIFTEDPAY STK NOT STARTED\nBooking: ' + booking.ref + '\nCheck GIFTEDPAY_API_KEY in Render and customer phone.');
+    return false;
+  }
+  if (booking.giftedpay && ['initiating','initiated'].includes(booking.giftedpay.status) && Date.now() - (booking.giftedpay.initiatedAt || booking.giftedpay.startedAt || 0) < HASHPAY_PROMPT_TTL + 30000) return false;
+  const startedRef = 'ENA' + booking.ref;
+  booking.giftedpay = { status: 'initiating', msisdn, amount, accountReference: booking.ref, startedAt: Date.now() };
+  saveChat(c);
+  try {
+    const ctl = new AbortController(); const timeout = setTimeout(() => ctl.abort(), 20000);
+    let response;
+    try {
+      response = await fetch('https://mpesa.gifted.co.ke/api/payments/process', {
+        method: 'POST', signal: ctl.signal,
+        headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone_number: msisdn, amount, account_reference: booking.ref, transaction_desc: 'ENA Coach ticket', callback_url: (process.env.PUBLIC_BASE_URL || 'https://enacoach-frontend.onrender.com') + '/api/giftedpay/callback' })
+      });
+    } finally { clearTimeout(timeout); }
+    const data = await response.json().catch(() => ({}));
+    const checkoutId = data.checkout_request_id || data.checkoutRequestId || data.CheckoutRequestID;
+    if (!response.ok || data.success !== true || !checkoutId) {
+      booking.giftedpay = { status: 'failed', msisdn, amount, failedAt: Date.now(), reason: clip(data.message || data.detail || 'Provider rejected request', 160) };
+      saveChat(c);
+      pushMsg(c, { from: 'agent', type: 'status', text: 'We could not send your M-Pesa prompt just now. Please check your number or wait for ENA Coach assistance.' });
+      chatTelegram('⚠️ GIFTEDPAY STK REQUEST FAILED\nBooking: ' + booking.ref + '\n' + clip(data.message || data.detail || 'Provider rejected request', 180));
+      return false;
+    }
+    booking.giftedpay = { status: 'initiated', msisdn, amount, accountReference: booking.ref, checkoutId: String(checkoutId), merchantRequestId: String(data.merchant_request_id || ''), initiatedAt: Date.now() };
+    saveChat(c);
+    chatTelegram('📲 GIFTEDPAY STK INITIATED\n' + c.name + ' (' + c.phone + ')\nBooking: ' + booking.ref + '\nAmount: KES ' + amount + '\nPhone: ' + msisdn + '\nAwaiting server-side payment verification.');
+    pollGiftedPay(c, booking, String(checkoutId));
+    return true;
+  } catch (e) {
+    booking.giftedpay = { status: 'failed', msisdn, amount, failedAt: Date.now(), reason: clip(e.message, 160) };
+    saveChat(c);
+    chatTelegram('⚠️ GIFTEDPAY CONNECTION ERROR\nBooking: ' + booking.ref + '\n' + clip(e.message, 160));
+    return false;
+  }
+}
+async function pollGiftedPay(c, booking, checkoutId) {
+  const apiKey = process.env.GIFTEDPAY_API_KEY || '';
+  for (let attempt = 0; attempt < 24; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    if (booking.status === 'paid' || !booking.giftedpay || booking.giftedpay.checkoutId !== checkoutId || booking.giftedpay.status !== 'initiated') return;
+    try {
+      const r = await fetch('https://mpesa.gifted.co.ke/api/payments/verify', { method: 'POST', headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ checkoutRequestId: checkoutId }) });
+      const result = await r.json().catch(() => ({}));
+      const status = String(result.status || '').toLowerCase();
+      if (status === 'pending' || !status) continue;
+      if (status !== 'completed') {
+        booking.giftedpay.status = 'failed'; booking.giftedpay.failReason = clip(result.data && result.data.result_desc || status, 160); booking.giftedpay.failedAt = Date.now(); saveChat(c);
+        pushMsg(c, { from: 'agent', type: 'status', text: 'GiftedPay did not confirm the payment. If you completed payment, please wait while ENA Coach verifies it.' });
+        chatTelegram('⚠️ GIFTEDPAY PAYMENT NOT COMPLETED\nBooking: ' + booking.ref + '\nStatus: ' + status + '\n' + clip(booking.giftedpay.failReason, 160));
+        return;
+      }
+      const d = result.data || {};
+      const paidAmount = Number(d.amount || 0), paidPhone = toHashPayMsisdn(d.phone_number || '');
+      const expectedPhone = booking.giftedpay.msisdn, expectedAmount = Number(booking.giftedpay.amount);
+      const paidRef = String(d.account_reference || '');
+      if (paidAmount !== expectedAmount || paidPhone !== expectedPhone || (paidRef && paidRef !== String(booking.ref))) {
+        chatTelegram('⚠️ GIFTEDPAY PAYMENT MISMATCH — MANUAL REVIEW REQUIRED\nBooking: ' + booking.ref + '\nCheckout: ' + checkoutId + '\nAmount: ' + paidAmount + ' / expected ' + expectedAmount + '\nPhone: ' + paidPhone + ' / expected ' + expectedPhone + '\nReference: ' + paidRef);
+        booking.giftedpay.status = 'review'; saveChat(c); return;
+      }
+      const txId = String(d.id || d.mpesa_receipt_number || checkoutId);
+      const db = (await clientPromise).db('enacoach');
+      try { await db.collection('giftedpayTransactions').insertOne({ _id: txId, bookingRef: booking.ref, checkoutId, amount: paidAmount, msisdn: paidPhone, receipt: d.mpesa_receipt_number || '', receivedAt: Date.now(), data: d }); }
+      catch (e) { if (e && e.code === 11000) return; throw e; }
+      booking.giftedpay.status = 'paid'; booking.giftedpay.transactionId = txId; booking.giftedpay.receipt = clip(d.mpesa_receipt_number || txId, 80); booking.giftedpay.paidAt = Date.now(); booking.paymentProvider = 'GiftedPay';
+      const m = c.msgs.find(x => x.type === 'booking' && x.booking === booking);
+      saveChat(c);
+      if (m && issueBookingTickets(c, m)) { saveChat(c); chatTelegram('✅ GIFTEDPAY PAYMENT VERIFIED\n' + c.name + ' (' + c.phone + ')\nBooking: ' + booking.ref + '\nAmount: KES ' + paidAmount + '\nM-Pesa receipt: ' + booking.giftedpay.receipt + '\nTickets issued automatically.'); }
+      return;
+    } catch (e) { console.error('GiftedPay verification error:', e.message); }
+  }
+  if (booking.giftedpay && booking.giftedpay.checkoutId === checkoutId && booking.giftedpay.status === 'initiated' && booking.status !== 'paid') {
+    booking.giftedpay.status = 'timeout'; booking.giftedpay.failedAt = Date.now(); saveChat(c);
+    pushMsg(c, { from: 'agent', type: 'status', text: 'We have not received payment confirmation yet. If you paid, please wait while ENA Coach checks it before trying again.' });
+    chatTelegram('⏳ GIFTEDPAY VERIFICATION TIMEOUT\nBooking: ' + booking.ref + '\nCheckout: ' + checkoutId + '\nPlease verify in GiftedPay before issuing a ticket.');
   }
 }
 
@@ -1653,7 +1760,7 @@ io.on('connection', (s) => {
     humanAt[c.id] = Date.now();
     aiHold[c.id] = true;
     let ok = false;
-    try { ok = await initiateHashPay(c, booking, phone); } catch (e) { console.error('hashpay:request error:', e.message); }
+    try { const st = await (await clientPromise).db('enacoach').collection('settings').findOne({ _id: 'global' }); const selectedProvider = st && st.stkProvider === 'giftedpay' ? 'giftedpay' : 'hashpay'; ok = selectedProvider === 'giftedpay' ? await initiateGiftedPay(c, booking, phone) : await initiateHashPay(c, booking, phone); } catch (e) { console.error('STK request error:', e.message); }
     s.emit('hashpay:result', { ref, success: !!ok, message: ok ? 'M-Pesa prompt request accepted.' : 'We could not send the prompt. Please check the number and try again.' });
   });
   s.on('msg', async (text) => {
