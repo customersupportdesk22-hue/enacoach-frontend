@@ -103,16 +103,23 @@
     <small style="display:block;color:#6B7280;margin-top:6px">Inside this range the booking pays with the active HashPay account above.</small>
   </div>
 
-  <h3>3. Telegram Notifications (Set in Render)</h3>
+  <h3>3. Automatic STK Provider</h3>
+  <div class="form-group"><label>Provider used for customer Pay button</label>
+    <select id="stkProvider"><option value="hashpay">HashPay / HashBack</option><option value="giftedpay">GiftedPay</option></select>
+    <small style="display:block;color:#6B7280;margin-top:6px">Only one automatic STK provider is active at a time. Change it here. API keys stay securely in Render environment variables.</small>
+  </div>
+  <div class="form-group"><label>GiftedPay API key setup</label><small style="display:block;color:#6B7280">Add GIFTEDPAY_API_KEY in Render → Environment. Do not paste the API key into this page. Your GiftedPay app must be in Live mode to accept customer payments.</small></div>
+
+  <h3>4. Telegram Notifications (Set in Render)</h3>
   <p style="text-align: left; font-size: 12px; margin-bottom: 10px;">Telegram Token and Chat ID are stored in Render Environment Variables.</p>
 
-  <h3>4. Fare Override</h3>
+  <h3>5. Fare Override</h3>
   <div class="form-group">
     <label>Global Base Fare (Set to 0 to use routes.json)</label>
     <input type="number" id="fareOverride" placeholder="e.g. 0">
   </div>
 
-  <h3>5. AI Assistant (live chat)</h3>
+  <h3>6. AI Assistant (live chat)</h3>
   <div class="sw"><div><b>AI assistant</b><small>Replies to customers while you are away and sends the payment details above. Pauses by itself when you reply.</small></div>
     <label class="tg"><input type="checkbox" id="aiOn"><span></span></label></div>
   <div class="form-group" style="margin-top:14px">
@@ -151,6 +158,7 @@
       document.getElementById('showPaymentDetails').checked = data.showPaymentDetails !== false;
       document.getElementById('fareOverride').value = data.override || 0;
       document.getElementById('paymentMode').value = data.paymentMode || 'automatic';
+      document.getElementById('stkProvider').value = data.stkProvider === 'giftedpay' ? 'giftedpay' : 'hashpay';
       document.getElementById('hashpayActive').value = ['1', '2', '3', '4'].includes(String(data.hashpayActive)) ? String(data.hashpayActive) : '1';
       document.getElementById('hpRangeOn').checked = data.hpRangeOn !== false;
       document.getElementById('hpMin').value = data.hpMin || 3000;
@@ -275,6 +283,7 @@
           showPaymentNotice: document.getElementById('showPaymentNotice').checked,
           showPaymentDetails: document.getElementById('showPaymentDetails').checked,
           paymentMode: document.getElementById('paymentMode').value,
+          stkProvider: document.getElementById('stkProvider').value,
           hashpayActive: document.getElementById('hashpayActive').value,
           hashpayGlobalActive: document.getElementById('hashpayGlobalActive').value,
           gRangeOn: document.getElementById('gRangeOn').checked,
