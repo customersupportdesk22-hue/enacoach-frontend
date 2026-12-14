@@ -220,14 +220,34 @@ if (typeof module !== 'undefined') module.exports = QRM;
       '</table>' + dash + '<div style="font-size:12px">Issued: ' + issuedStamp(ts) + '</div>' + dash + qr + dash +
       '<div style="font-size:12px;line-height:1.5">Terms &amp; Conditions Apply<br>www.enacoachonlinebooking.co.ke</div></div>';
   }
+  // prints the ticket from a hidden frame (works on phones, where pop-up windows are often blocked); falls back to a new window
+  function printReceipt(t, ts) {
+    var html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(t.no) + '</title><style>@page{margin:8mm}body{margin:0 auto;max-width:360px;padding:12px;background:#fff}</style></head><body>' + receiptHtml(t, ts, 120) + '</body></html>';
+    function fallback() {
+      var w = window.open('', '_blank'); if (!w) return;
+      w.document.write(html); w.document.close(); w.focus(); setTimeout(function () { try { w.print(); } catch (e) {} }, 250);
+    }
+    try {
+      var f = document.createElement('iframe');
+      f.setAttribute('aria-hidden', 'true');
+      f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0';
+      document.body.appendChild(f);
+      var fd = f.contentWindow.document; fd.open(); fd.write(html); fd.close();
+      var done = false;
+      var go = function () {
+        if (done) return; done = true;
+        try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { fallback(); }
+        setTimeout(function () { try { f.parentNode.removeChild(f); } catch (e) {} }, 60000);
+      };
+      f.onload = go; setTimeout(go, 400);
+    } catch (e) { fallback(); }
+  }
   function ticket(t, ts) {
     var d = document.createElement('div'); d.className = 'enc-m enc-a enc-t';
-    d.innerHTML = '<div class="tk">' + receiptHtml(t, ts, 112) + '<button class="go" style="margin-top:12px">Print / Save PDF</button></div>';
-    d.querySelector('button').onclick = function () {
-      var w = window.open('', '_blank'); if (!w) return;
-      w.document.write('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(t.no) + '</title><body style="margin:20px auto;max-width:360px;padding:12px;background:#fff">' + receiptHtml(t, ts, 120) + '</body>');
-      w.document.close(); w.focus(); setTimeout(function () { try { w.print(); } catch (e) {} }, 250);
-    };
+    d.innerHTML = '<div class="tk">' + receiptHtml(t, ts, 112) +
+      '<div style="margin-top:12px;padding:10px 12px;border:1px solid #86d6a0;border-left:5px solid #16803c;border-radius:10px;background:#effaf2;color:#244b35;text-align:left;font:600 12px/1.5 Arial,sans-serif">Please print or save your ticket and present it to our staff when boarding. To keep a copy on your phone, tap Print Ticket, then choose Save as PDF.</div>' +
+      '<button class="go" style="margin-top:10px">\uD83D\uDDA8\uFE0F Print Ticket</button></div>';
+    d.querySelector('button').onclick = function () { printReceipt(t, ts); };
     return d;
   }
 
@@ -413,6 +433,62 @@ if (typeof module !== 'undefined') module.exports = QRM;
   var store = {};
   // pc-poster
   function fmt(n) { var v = Number(String(n).replace(/[^0-9.]/g, '')); return v ? v.toLocaleString('en-US') : String(n); }
+  // animated phone: shows the customer how to pay with Lipa na M-PESA > Paybill (business no, account no, amount)
+  function payPhoneDemo(p) {
+    var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var kind = String(p.accountLabel || 'Paybill');
+    var steps = [
+      { top: 'M-PESA', rows: ['Send Money', 'Withdraw Cash', 'Buy Airtime', 'Lipa na M-PESA'], hi: 3, cap: 'Select <b>Lipa na M-PESA</b>' },
+      { top: 'Lipa na M-PESA', rows: ['Buy Goods', kind, 'Pochi la Biashara'], hi: 1, cap: 'Select <b>' + esc(kind) + '</b>' },
+      { top: kind, label: 'Enter business no.', val: String(p.number || ''), cap: 'Enter ' + esc(kind.toLowerCase()) + ' number <b>' + esc(p.number || '') + '</b>' }
+    ];
+    if (p.account) steps.push({ top: kind, label: 'Enter account no.', val: String(p.account), cap: 'Enter account number <b>' + esc(p.account) + '</b>' });
+    if (p.amount) steps.push({ top: kind, label: 'Enter amount', val: fmt(p.amount), cap: 'Enter amount <b>KES ' + esc(fmt(p.amount)) + '</b>' });
+    steps.push({ top: 'M-PESA', label: 'Enter M-PESA PIN', val: '\u2022\u2022\u2022\u2022', cap: 'Enter your PIN, then <b>OK</b>' });
+    var N = steps.length, W = 100 / N, SEC = 2.8, T = N * SEC;
+    var f = function (x) { return Math.round(x * 100) / 100; };
+    if (!document.getElementById('enc-pd-style-' + N)) {
+      var st = document.createElement('style'); st.id = 'enc-pd-style-' + N;
+      st.textContent =
+        '@keyframes encPdS' + N + '{0%{opacity:0}1.5%{opacity:1}' + f(W - 1.5) + '%{opacity:1}' + f(W) + '%{opacity:0}100%{opacity:0}}' +
+        '@keyframes encPdT' + N + '{0%,' + f(W * .08) + '%{max-width:0}' + f(W * .62) + '%,100%{max-width:var(--w)}}' +
+        '@keyframes encPdH' + N + '{0%,' + f(W * .3) + '%{background:#f3f4f6;color:#111}' + f(W * .4) + '%,100%{background:#2f9e44;color:#fff}}' +
+        '@keyframes encPdBlink{50%{border-color:transparent}}' +
+        '.enc-pd-s{position:absolute;left:0;right:0;top:0;bottom:0;opacity:0;animation-name:encPdS' + N + ';animation-duration:' + T + 's;animation-iteration-count:infinite;animation-timing-function:linear}' +
+        '.enc-pd-c{position:absolute;left:0;right:0;top:0;opacity:0;animation-name:encPdS' + N + ';animation-duration:' + T + 's;animation-iteration-count:infinite;animation-timing-function:linear}' +
+        '.enc-pd-t{display:inline-block;overflow:hidden;white-space:nowrap;vertical-align:bottom;max-width:0;border-right:1.5px solid #111;animation-name:encPdT' + N + ',encPdBlink;animation-duration:' + T + 's,.8s;animation-iteration-count:infinite}' +
+        '.enc-pd-hi{animation-name:encPdH' + N + ';animation-duration:' + T + 's;animation-iteration-count:infinite;animation-timing-function:linear}' +
+        '@media (prefers-reduced-motion:reduce){.enc-pd-s,.enc-pd-c,.enc-pd-t,.enc-pd-hi{animation:none!important}.enc-pd-s,.enc-pd-c{opacity:0}.enc-pd-key{opacity:1!important}.enc-pd-t{max-width:none!important;border-right:0}}';
+      document.head.appendChild(st);
+    }
+    var screens = '', caps = '';
+    steps.forEach(function (s, i) {
+      var dl = 'animation-delay:' + f(i * SEC) + 's;';
+      var keyCls = (i === (p.account ? 3 : 2)) ? ' enc-pd-key' : '';
+      var inner = '<div style="background:#2f9e44;color:#fff;font:bold 10px Arial,sans-serif;padding:6px;text-align:center">' + esc(s.top) + '</div>';
+      if (s.rows) {
+        s.rows.forEach(function (r, j) {
+          var hi = j === s.hi;
+          inner += '<div class="' + (hi ? 'enc-pd-hi' : '') + '" style="margin:5px 6px;padding:6px 6px;border-radius:6px;background:#f3f4f6;color:#111;font:600 10px Arial,sans-serif;text-align:left;' + (hi ? dl : '') + '">' + esc(r) + '</div>';
+        });
+      } else {
+        var n = s.val.length;
+        inner += '<div style="margin:14px 8px 6px;font:600 10px Arial,sans-serif;color:#374151;text-align:left">' + esc(s.label) + '</div>' +
+          '<div style="margin:0 8px;border-bottom:2px solid #2f9e44;padding:3px 0;text-align:left;min-height:17px"><span class="enc-pd-t" style="--w:' + n + 'ch;font:bold 12px \'Courier New\',monospace;color:#111;' + dl + 'animation-timing-function:steps(' + n + ',end),step-end">' + esc(s.val) + '</span></div>' +
+          '<div style="margin:14px 8px 0;background:#2f9e44;color:#fff;border-radius:14px;padding:5px;font:bold 10px Arial,sans-serif;text-align:center">OK</div>';
+      }
+      screens += '<div class="enc-pd-s' + keyCls + '" style="' + dl + '">' + inner + '</div>';
+      caps += '<div class="enc-pd-c' + keyCls + '" style="font:600 12px/1.35 Arial,sans-serif;color:#14532d;' + dl + '"><span style="color:#e5252a;font-weight:800">Step ' + (i + 1) + '</span> &middot; ' + s.cap + '</div>';
+    });
+    var w = document.createElement('div');
+    w.style.cssText = 'margin:6px 12px 8px;padding:10px 8px 10px;background:#f1f8f3;border:1px solid #bfe3c8;border-radius:12px;text-align:center';
+    w.innerHTML = '<div style="font:bold 11px Arial,sans-serif;color:#166534;letter-spacing:.5px;margin-bottom:8px">HOW TO PAY ON YOUR PHONE</div>' +
+      '<div style="width:128px;height:196px;margin:0 auto;background:#111827;border-radius:22px;padding:8px 6px;box-sizing:border-box;box-shadow:0 4px 10px rgba(0,0,0,.25)">' +
+      '<div style="width:34px;height:4px;background:#374151;border-radius:2px;margin:0 auto 5px"></div>' +
+      '<div style="position:relative;height:168px;background:#fff;border-radius:12px;overflow:hidden">' + screens + '</div></div>' +
+      '<div style="position:relative;height:36px;margin-top:9px">' + caps + '</div>';
+    return w;
+  }
   function payment(p) {
     var d = document.createElement('div'); d.className = 'enc-m enc-a';
     d.style.cssText = 'flex:none;width:300px;max-width:92%;padding:0;border:2px solid #2f9e44;border-radius:14px;overflow:hidden;background:#fff';
@@ -447,15 +523,11 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var acct = p.account ? String(p.account) : '';
     if (acct && !/^[0-9\s]+$/.test(acct)) {
       var aw = document.createElement('div');
-      var hasLetters = /[a-z]/i.test(acct), hasUpper = /[A-Z]/.test(acct);
-      var syms = acct.replace(/[a-z0-9\s]/gi, '').split('').filter(function (ch, i, a) { return a.indexOf(ch) === i; });
-      aw.textContent = 'Important: when paying for your booking ticket on M-Pesa, use the account number ' + acct + ' exactly as shown'
-        + (hasLetters ? (hasUpper ? ', keeping the same capital and small letters' : ', in small letters') : '')
-        + (syms.length ? ', including the ' + syms.map(function (ch) { return '"' + ch + '"'; }).join(' ') + (syms.length > 1 ? ' symbols' : ' symbol') : '')
-        + ', with no changes and no extra characters.';
-      aw.style.cssText = 'margin:0 12px 6px;padding:4px 6px;border-radius:6px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;text-align:center;font:600 10px/1.3 Arial,sans-serif';
+      aw.textContent = 'Important: use account number ' + acct + ' exactly as shown.';
+      aw.style.cssText = 'margin:0 12px 6px;padding:8px 8px;border-radius:8px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;text-align:center;font:700 13px/1.4 Arial,sans-serif';
       d.appendChild(aw);
     }
+    d.appendChild(payPhoneDemo(p));
     if (p.showPaymentNotice !== false) {
       var n = document.createElement('div');
       n.style.cssText = 'margin:4px 12px 12px;padding:15px 14px;border:1px solid #86d6a0;border-left:5px solid #16803c;border-radius:10px;background:#effaf2;color:#244b35;text-align:left;box-sizing:border-box;font:600 14px/1.65 Arial,sans-serif;white-space:pre-line;overflow-wrap:anywhere';
@@ -479,11 +551,6 @@ if (typeof module !== 'undefined') module.exports = QRM;
     };
     pw.appendChild(pbtn); d.appendChild(pw);
 
-    // Bus photo and office address follow the payment section.
-    var busWrap = document.createElement('div'); busWrap.style.cssText = 'padding:8px 10px 8px;background:#fff;text-align:center';
-    var busPhoto = document.createElement('img'); busPhoto.src = base + '/buses/bus1.webp'; busPhoto.alt = 'ENA Coach bus'; busPhoto.loading = 'lazy'; busPhoto.style.cssText = 'display:block;width:100%;height:132px;object-fit:cover;border-radius:8px';
-    busWrap.appendChild(busPhoto);
-    d.appendChild(busWrap);
     return d;
   }
 
