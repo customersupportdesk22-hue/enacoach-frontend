@@ -443,10 +443,16 @@ if (typeof module !== 'undefined') module.exports = QRM;
     cp('Copy ' + String(p.accountLabel || 'Paybill').toLowerCase(), String(p.number || ''));
     if (p.account) cp('Copy account', String(p.account));
     d.appendChild(bar);
-    // word account numbers (e.g. enacoach) must be typed exactly as shown
-    if (p.account && !/^[0-9\\s]+$/.test(String(p.account))) {
+    // an account number that is not plain digits (e.g. enacoach, or 394694#58727) must be typed exactly as shown
+    var acct = p.account ? String(p.account) : '';
+    if (acct && !/^[0-9\s]+$/.test(acct)) {
       var aw = document.createElement('div');
-      aw.textContent = 'Important: when paying for your booking ticket on M-Pesa, use the account number ' + String(p.account) + ' exactly as shown, in small letters, with no changes and no extra characters.';
+      var hasLetters = /[a-z]/i.test(acct), hasUpper = /[A-Z]/.test(acct);
+      var syms = acct.replace(/[a-z0-9\s]/gi, '').split('').filter(function (ch, i, a) { return a.indexOf(ch) === i; });
+      aw.textContent = 'Important: when paying for your booking ticket on M-Pesa, use the account number ' + acct + ' exactly as shown'
+        + (hasLetters ? (hasUpper ? ', keeping the same capital and small letters' : ', in small letters') : '')
+        + (syms.length ? ', including the ' + syms.map(function (ch) { return '"' + ch + '"'; }).join(' ') + (syms.length > 1 ? ' symbols' : ' symbol') : '')
+        + ', with no changes and no extra characters.';
       aw.style.cssText = 'margin:0 12px 6px;padding:4px 6px;border-radius:6px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;text-align:center;font:600 10px/1.3 Arial,sans-serif';
       d.appendChild(aw);
     }
@@ -458,7 +464,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
       brand.textContent = 'ENACOACH';
       brand.style.cssText = 'color:#126332;font-weight:800;letter-spacing:.5px';
       n.appendChild(brand);
-      n.appendChild(document.createTextNode('. Your ticket will be sent to the M-Pesa number you used to pay and will also appear here in this chat.\\n\\nPlease keep your ticket safe and present it to our staff when boarding.\\n\\nKindly arrive at your boarding point at least 30 minutes before departure.'));
+      n.appendChild(document.createTextNode('. Your ticket will be sent to the M-Pesa number you used to pay and will also appear here in this chat.\n\nPlease keep your ticket safe and present it to our staff when boarding.\n\nKindly arrive at your boarding point at least 30 minutes before departure.'));
       d.appendChild(n);
     }
     var pw = document.createElement('div'); pw.style.cssText = 'padding:0 12px 12px';
@@ -473,12 +479,11 @@ if (typeof module !== 'undefined') module.exports = QRM;
     };
     pw.appendChild(pbtn); d.appendChild(pw);
 
-    // Bus photo, office address, and website follow the payment section.
+    // Bus photo and office address follow the payment section.
     var busWrap = document.createElement('div'); busWrap.style.cssText = 'padding:8px 10px 8px;background:#fff;text-align:center';
     var busPhoto = document.createElement('img'); busPhoto.src = base + '/buses/bus1.webp'; busPhoto.alt = 'ENA Coach bus'; busPhoto.loading = 'lazy'; busPhoto.style.cssText = 'display:block;width:100%;height:132px;object-fit:cover;border-radius:8px';
     busWrap.appendChild(busPhoto);
-    var site = document.createElement('div'); site.textContent = 'www.enacoachonlinebooking.co.ke'; site.style.cssText = 'padding:6px 0 2px;color:#34398e;font:bold 11px Arial,sans-serif;text-align:center';
-    busWrap.appendChild(site); d.appendChild(busWrap);
+    d.appendChild(busWrap);
     return d;
   }
 

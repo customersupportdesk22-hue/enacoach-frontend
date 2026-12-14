@@ -189,6 +189,26 @@
   .payment-row:last-child { border-bottom: none; }
   .payment-row strong { font-size: 16px; color: var(--text-main); font-weight: 800; }
   .copy-btn { background: var(--primary-light); color: var(--primary); border: none; padding: 6px 12px; border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer; }
+
+  /* M-Pesa payment card: important notice + professional copy buttons */
+  .pay-important { display:flex; gap:12px; align-items:flex-start; background:#FFFBEB; border:1.5px solid #F59E0B; border-radius:12px; padding:14px; margin:14px 0 0; }
+  .pay-important .pi-icon { flex:none; width:28px; height:28px; border-radius:50%; background:#F59E0B; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:16px; }
+  .pay-important .pi-title { font-size:12px; font-weight:800; letter-spacing:.6px; color:#92400E; margin-bottom:4px; }
+  .pay-important p { font-size:13px; line-height:1.5; color:#78350F; margin:0; }
+  .pay-important .pi-acc { display:inline-block; margin-top:6px; padding:4px 10px; background:#fff; border:1.5px dashed #F59E0B; border-radius:8px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:16px; font-weight:800; letter-spacing:.5px; color:#111827; user-select:all; -webkit-user-select:all; }
+  .pay-field { padding:14px 0; border-bottom:1px solid var(--border); }
+  .pay-field:last-child { border-bottom:none; padding-bottom:4px; }
+  .pay-field .pf-label { font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px; }
+  .pay-field .pf-line { display:flex; align-items:center; gap:10px; }
+  .pay-field .pf-value { flex:1; min-width:0; background:#fff; border:1.5px solid var(--border); border-radius:10px; padding:11px 12px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:19px; font-weight:800; letter-spacing:.6px; color:var(--text-main); word-break:break-all; user-select:all; -webkit-user-select:all; }
+  .pay-field .pf-value.pf-amount { font-family:inherit; color:var(--primary); font-size:20px; letter-spacing:0; }
+  .pay-copy { flex:none; display:inline-flex; align-items:center; gap:7px; background:var(--primary); color:#fff; border:none; border-radius:10px; padding:12px 16px; font-size:14px; font-weight:800; cursor:pointer; box-shadow:0 2px 6px rgba(255,94,0,.35); transition:background .2s, transform .1s; -webkit-tap-highlight-color:transparent; animation:payCopyPulse 2.2s ease-in-out infinite; }
+  .pay-copy svg { width:17px; height:17px; flex:none; }
+  .pay-copy:active { transform:scale(.96); }
+  .pay-copy.copied { background:#16A34A; box-shadow:0 2px 6px rgba(22,163,74,.35); animation:none; }
+  @keyframes payCopyPulse { 0%,100% { box-shadow:0 2px 6px rgba(255,94,0,.35), 0 0 0 0 rgba(255,94,0,.45); } 50% { box-shadow:0 2px 6px rgba(255,94,0,.35), 0 0 0 8px rgba(255,94,0,0); } }
+  @media (prefers-reduced-motion: reduce) { .pay-copy { animation:none; } }
+  @media (max-width:380px) { .pay-field .pf-value { font-size:16px; } .pay-copy { padding:11px 12px; } }
   .strict-notice { background: #FEF2F2; border: 1px solid #F87171; border-left: 4px solid #EF4444; padding: 12px; border-radius: 8px; margin: 16px 0; }
   .strict-notice h4 { color: #991B1B; font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
   .strict-notice p { color: #7F1D1D; font-size: 12px; line-height: 1.4; }
@@ -552,7 +572,7 @@
     <div class="eticket-row"><div><div class="label">Passenger(s)</div><div class="value" id="ticketPax">John Doe</div></div></div><div class="eticket-divider"></div><div class="qr-container"><img id="ticketQR" src="" alt="QR Code"><p style="font-size:10px;color:var(--text-muted);margin-top:4px;">Valid only after payment is confirmed</p></div>
   </div></div>
   <div style="padding:20px;background:white;border-radius:0 0 20px 20px;"><div class="strict-notice" style="margin-top:0;"><h4><span>⚠️</span> STRICT NOTICE</h4><p>This ticket is <b>NOT VALID</b> until payment is made. Please pay via M-Pesa below, then click the WhatsApp button to confirm your booking.</p></div>
-    <div class="payment-details-box" style="margin-top:0;border-color:var(--primary);"><div class="payment-row"><span id="payMethodLabel">Paybill Number</span><strong id="payMethodValue">756756</strong><button class="copy-btn" onclick="copyText(document.getElementById('payMethodValue').innerText)">Copy</button></div><div class="payment-row" id="payAccountRow"><span>Account Number</span><strong id="payAccountValue">1769003</strong><button class="copy-btn" onclick="copyText(document.getElementById('payAccountValue').innerText)">Copy</button></div><div class="payment-row"><span>Amount to Pay</span><strong id="displayAmount" style="color:var(--primary);font-size:18px;">KES 0</strong></div></div>
+    <div class="pay-important"><div class="pi-icon">!</div><div><div class="pi-title">IMPORTANT</div><p>When paying for your booking ticket via M-Pesa, use the account number below <b>exactly as shown</b>.</p><span class="pi-acc">394694#58727</span></div></div><div class="payment-details-box" style="margin-top:14px;border-color:var(--primary);"><div class="pay-field"><div class="pf-label" id="payMethodLabel">Paybill Number</div><div class="pf-line"><div class="pf-value" id="payMethodValue">756756</div><button type="button" class="pay-copy" data-copy-from="payMethodValue" onclick="copyPayField(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span>Copy</span></button></div></div><div class="pay-field" id="payAccountRow"><div class="pf-label">Account Number</div><div class="pf-line"><div class="pf-value" id="payAccountValue">394694#58727</div><button type="button" class="pay-copy" data-copy-from="payAccountValue" onclick="copyPayField(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span>Copy</span></button></div></div><div class="pay-field"><div class="pf-label">Amount to Pay</div><div class="pf-line"><div class="pf-value pf-amount" id="displayAmount">KES 0</div></div></div></div>
     <div class="p-input-group" style="margin-top:16px;text-align:left;"><label style="color:var(--text-main);font-weight:800;font-size:13px;">M-Pesa Transaction Code</label><div class="p-input-box" style="border-color:var(--primary);"><input type="text" id="mpesaTxnCode" placeholder="e.g. QAB123456X" style="text-transform:uppercase;font-weight:700;letter-spacing:1px;"></div><p style="font-size:11px;color:var(--text-muted);margin-top:4px;">Enter the code from your M-Pesa SMS to verify payment.</p></div>
     <button class="auth-btn" style="margin-top:20px;background:#25D366;box-shadow:0 4px 10px rgba(37,211,102,0.3);" onclick="executeWhatsAppPayment()">I have paid - Send Confirmation</button><button type="button" style="width:100%;background:none;border:none;color:var(--text-muted);font-size:13px;margin-top:12px;cursor:pointer;" onclick="closeCheckoutModal()">Cancel Booking</button>
   </div>
@@ -595,6 +615,26 @@ function showConfirm(message, title = 'Confirm', onConfirm, icon = '❓') {
   document.getElementById('customModal').style.display = 'flex';
 }
 function closeCustomModal() { document.getElementById('customModal').style.display = 'none'; }
+
+const ENA_PAY_ACCOUNT = '394694#58727';
+function copyPayField(btn) {
+  const el = document.getElementById(btn.getAttribute('data-copy-from'));
+  const text = (el ? el.innerText : '').trim();
+  const done = () => {
+    const label = btn.querySelector('span'); if (!label) return;
+    if (!btn.dataset.orig) btn.dataset.orig = label.innerText;
+    label.innerText = 'Copied'; btn.classList.add('copied');
+    clearTimeout(btn._t); btn._t = setTimeout(() => { label.innerText = btn.dataset.orig; btn.classList.remove('copied'); }, 2000);
+  };
+  const fallback = () => {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy') ? done() : showAlert('Unable to copy automatically. Please copy: ' + text, 'Copy failed', '⚠️'); }
+    catch (e) { showAlert('Unable to copy automatically. Please copy: ' + text, 'Copy failed', '⚠️'); }
+    ta.remove();
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done).catch(fallback); else fallback();
+}
 function copyText(text) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(() => showAlert(text + " copied to clipboard!", "Copied", "📋")).catch(() => fallbackCopy(text));
@@ -618,7 +658,7 @@ async function loadPaymentSettings() {
     const settings = await response.json(); globalPaymentSettings = settings;
     const label = document.getElementById('payMethodLabel'), value = document.getElementById('payMethodValue');
     const accountRow = document.getElementById('payAccountRow'), accountValue = document.getElementById('payAccountValue');
-    if (settings.type === 'paybill') { label.innerText = 'Paybill Number'; value.innerText = settings.number; accountRow.style.display = 'flex'; accountValue.innerText = settings.account; }
+    if (settings.type === 'paybill') { label.innerText = 'Paybill Number'; value.innerText = settings.number; accountRow.style.display = 'flex'; accountValue.innerText = ENA_PAY_ACCOUNT; }
     else if (settings.type === 'till') { label.innerText = 'Till Number'; value.innerText = settings.number; accountRow.style.display = 'none'; }
     else { label.innerText = 'Phone Number'; value.innerText = settings.number; accountRow.style.display = 'none'; }
   } catch (error) { console.error("Failed to load settings", error); }
@@ -869,7 +909,7 @@ function openBookingChat(info) {
   info.lang = window.enaLang === 'sw' ? 'sw' : 'en';
   const go = () => window.ENAChat.openBooking(info, () => { showScreen('trip-history'); renderTripHistory('pending', document.querySelector('.th-tab')); });
   if (window.ENAChat) return go();
-  const sc = document.createElement('script'); sc.src = 'https://enacoach-frontend.onrender.com/chat-widget.js?v=20261201-1'; sc.onload = () => setTimeout(() => { if (window.ENAChat) go(); }, 50);
+  const sc = document.createElement('script'); sc.src = 'https://enacoach-frontend.onrender.com/chat-widget.js?v=20261214-1'; sc.onload = () => setTimeout(() => { if (window.ENAChat) go(); }, 50);
   sc.onerror = () => showAlert('Chat could not open. Please check your internet and try again from My Trips.', 'Connection Problem', '⚠️');
   document.head.appendChild(sc);
 }
@@ -889,9 +929,9 @@ function executeWhatsAppPayment() {
     const fname=document.getElementById(`p${i}_fname`)?.value.trim()||'', lname=document.getElementById(`p${i}_lname`)?.value.trim()||'', phone=document.getElementById(`p${i}_phone`)?.value.trim()||'', id=document.getElementById(`p${i}_id`)?.value.trim()||'', seatLabel=selectedSeats[i-1].label;
     passengerDetailsText+=`\n👤 *Passenger ${i}*\nName: ${fname} ${lname}\nPhone: +254 ${phone}\nID: ${id||'N/A'}\nSeat: ${seatLabel}\n`;
   }
-  const settings=globalPaymentSettings||{type:'paybill',number:'756756',account:'1769003'};
+  const settings=globalPaymentSettings||{type:'paybill',number:'756756',account:ENA_PAY_ACCOUNT};
   let paymentText='';
-  if(settings.type==='paybill') paymentText=`*PAYMENT MADE VIA M-PESA PAYBILL*\nPaybill: ${settings.number}\nAccount: ${settings.account}`;
+  if(settings.type==='paybill') paymentText=`*PAYMENT MADE VIA M-PESA PAYBILL*\nPaybill: ${settings.number}\nAccount: ${ENA_PAY_ACCOUNT}`;
   else if(settings.type==='till') paymentText=`*PAYMENT MADE VIA M-PESA TILL*\nTill Number: ${settings.number}`;
   else paymentText=`*PAYMENT MADE VIA M-PESA SEND MONEY*\nPhone: ${settings.number}`;
   const waText='*ENA COACH - PAYMENT CONFIRMATION*\nRef: *'+currentBookingRef+'*\n-----------------------------------\n\n*TRAVEL DETAILS*\nFrom: '+currentRoute.from+'\nTo: '+currentRoute.to+'\nDate: '+(formatDateString(currentRoute.date)||currentRoute.date)+'\nTime: '+(selectedBus?.departure||'See booking')+'\n\n*PASSENGERS*\n'+passengerDetailsText+'\n*TOTAL PAID*\nKSh '+totalPrice.toLocaleString()+'\n\nM-Pesa Code: *'+txnCode+'*\n'+paymentText+'\n\n-----------------------------------\nI have completed the payment. Here is my confirmation.';
@@ -1153,6 +1193,10 @@ const SW = {
  "Till Number": "Nambari ya Till",
  "Phone Number": "Nambari ya Simu",
  "Copy": "Nakili",
+ "Copied": "Imenakiliwa",
+ "IMPORTANT": "MUHIMU",
+ "When paying for your booking ticket via M-Pesa, use the account number below": "Unapolipia tiketi yako kupitia M-Pesa, tumia nambari ya akaunti iliyo hapa chini",
+ "exactly as shown": "kama inavyoonekana",
  "Account Number": "Nambari ya Akaunti",
  "Amount to Pay": "Kiasi cha Kulipa",
  "M-Pesa Transaction Code": "Msimbo wa Muamala wa M-Pesa",
