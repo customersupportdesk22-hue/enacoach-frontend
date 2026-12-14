@@ -492,11 +492,40 @@ if (typeof module !== 'undefined') module.exports = QRM;
   function payment(p) {
     var d = document.createElement('div'); d.className = 'enc-m enc-a';
     d.style.cssText = 'flex:none;width:300px;max-width:92%;padding:0;border:2px solid #2f9e44;border-radius:14px;overflow:hidden;background:#fff';
-    function row(label, val, size, fill) {
+    // professional copy control that sits inside the value box
+    function copyBtn(value, aria) {
+      var ic = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+      var ok = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', aria);
+      var idle = function () { b.innerHTML = ic + '<span>Copy</span>'; b.style.background = '#ecfdf3'; b.style.color = '#166534'; b.style.borderColor = '#86d6a0'; };
+      b.style.cssText = 'flex:none;display:inline-flex;align-items:center;gap:5px;border:1px solid #86d6a0;border-radius:7px;padding:7px 10px;font:700 12px Arial,sans-serif;letter-spacing:0;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s';
+      idle();
+      b.onclick = function (e) {
+        if (e) e.stopPropagation();
+        var done = function () {
+          b.innerHTML = ok + '<span>Copied</span>'; b.style.background = '#2f9e44'; b.style.color = '#fff'; b.style.borderColor = '#2f9e44';
+          clearTimeout(b._t); b._t = setTimeout(idle, 1800);
+        };
+        var fb = function () {
+          var ta = document.createElement('textarea'); ta.value = value; ta.style.cssText = 'position:fixed;opacity:0;left:0;top:0';
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); done(); } catch (er) {}
+          document.body.removeChild(ta);
+        };
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(value).then(done).catch(fb); else fb();
+      };
+      return b;
+    }
+    function row(label, val, size, fill, copyAria) {
       var r = document.createElement('div'); r.style.cssText = 'padding:8px 12px 0;text-align:center';
       var l = document.createElement('div'); l.textContent = label; l.style.cssText = 'color:#e5252a;font:bold 12px Arial,sans-serif;letter-spacing:.5px';
-      var v = document.createElement('div'); v.textContent = val;
+      var v = document.createElement('div'); var vt = document.createElement('span'); vt.textContent = val; v.appendChild(vt);
       v.style.cssText = 'margin:4px 0 6px;border:2px solid #2f9e44;border-radius:8px;padding:8px 6px;font:bold ' + size + 'px Arial,sans-serif;letter-spacing:1px;word-break:break-all;' + (fill ? 'background:#2f9e44;color:#fff' : 'background:#fff;color:#111');
+      if (copyAria) {
+        v.style.display = 'flex'; v.style.alignItems = 'center'; v.style.gap = '8px'; v.style.padding = '6px 6px 6px 10px';
+        vt.style.cssText = 'flex:1;min-width:0;text-align:center;word-break:break-all';
+        v.appendChild(copyBtn(val, copyAria));
+      }
       r.appendChild(l); r.appendChild(v); return r;
     }
     var h = document.createElement('div'); h.style.cssText = 'background:#2f9e44;color:#fff;padding:10px 12px;display:flex;align-items:center;gap:10px';
@@ -505,20 +534,10 @@ if (typeof module !== 'undefined') module.exports = QRM;
     h.appendChild(lg); h.appendChild(t); d.appendChild(h);
 
     // Payment information stays at the top of the card.
-    d.appendChild(row(String(p.accountLabel || 'Paybill').toUpperCase() + ' NUMBER', String(p.number || ''), 26));
-    if (p.account) d.appendChild(row('ACCOUNT NUMBER', String(p.account), 22));
+    d.appendChild(row(String(p.accountLabel || 'Paybill').toUpperCase() + ' NUMBER', String(p.number || ''), 26, false, 'Copy ' + String(p.accountLabel || 'Paybill').toLowerCase() + ' number'));
+    if (p.account) d.appendChild(row('ACCOUNT NUMBER', String(p.account), 22, false, 'Copy account number'));
     if (p.showAccountName !== false) d.appendChild(row('ACCOUNT NAME', String(p.name || 'ENA COACH'), 20));
     if (p.amount) d.appendChild(row('AMOUNT TO PAY', 'KES ' + fmt(p.amount), 24, true));
-    var bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;padding:6px 12px 4px';
-    function cp(label, v) {
-      var b = document.createElement('button'); b.type = 'button'; b.textContent = label;
-      b.style.cssText = 'background:#e7fbe9;color:#075E54;border:1px solid #25D366;border-radius:12px;padding:5px 12px;font:13px system-ui,sans-serif';
-      b.onclick = function () { if (navigator.clipboard) navigator.clipboard.writeText(v); b.textContent = 'Copied'; setTimeout(function () { b.textContent = label; }, 1500); };
-      bar.appendChild(b);
-    }
-    cp('Copy ' + String(p.accountLabel || 'Paybill').toLowerCase(), String(p.number || ''));
-    if (p.account) cp('Copy account', String(p.account));
-    d.appendChild(bar);
     // an account number that is not plain digits (e.g. enacoach, or 394694#58727) must be typed exactly as shown
     var acct = p.account ? String(p.account) : '';
     if (acct && !/^[0-9\s]+$/.test(acct)) {
@@ -540,16 +559,19 @@ if (typeof module !== 'undefined') module.exports = QRM;
       d.appendChild(n);
     }
     var pw = document.createElement('div'); pw.style.cssText = 'padding:0 12px 12px';
+    var hint = document.createElement('div');
+    hint.textContent = 'After you pay, share your M-Pesa confirmation message here in this chat so we can verify your payment and issue your ticket.';
+    hint.style.cssText = 'margin:0 0 8px;font:600 12px/1.5 Arial,sans-serif;color:#244b35;text-align:center';
     var pbtn = document.createElement('button'); pbtn.type = 'button'; pbtn.className = 'enc-paid-btn'; pbtn.setAttribute('data-ref', String(p.ref || ''));
-    pbtn.style.cssText = 'width:100%;border:0;border-radius:22px;padding:11px 14px;color:#fff;font:bold 15px system-ui,sans-serif';
-    setPaidBtn(pbtn, '✅ I have paid', true);
+    pbtn.style.cssText = 'width:100%;border:0;border-radius:14px;padding:12px 14px;color:#fff;font:bold 14px/1.3 system-ui,sans-serif';
+    setPaidBtn(pbtn, SHARE_LABEL, true);
+    // it no longer tells staff "I have paid": it only takes the customer to the message box to paste the M-Pesa confirmation
     pbtn.onclick = function () {
       if (pbtn.disabled) return;
-      if (!socket || !socket.connected) return toast('Not connected. Please try again.');
-      socket.emit('iPaid', { ref: String(p.ref || '') }); tone('out');
-      setPaidBtn(pbtn, 'Sent ✓ We are verifying your payment', false);
+      var ta = $('enc-t'); if (ta) { try { ta.focus(); } catch (e) {} }
+      toast('Paste your M-Pesa confirmation message below, then tap Send.');
     };
-    pw.appendChild(pbtn); d.appendChild(pw);
+    pw.appendChild(hint); pw.appendChild(pbtn); d.appendChild(pw);
 
     return d;
   }
@@ -733,6 +755,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     msgs.scrollTop = msgs.scrollHeight;
   }
   // ---- payment state: hide quick buttons while a payment is pending, keep "I have paid" buttons in sync ----
+  var SHARE_LABEL = '\uD83D\uDCE9 Share M-Pesa confirmation message here';
   function setPaidBtn(btn, label, on) { btn.textContent = label; btn.disabled = !on; btn.style.opacity = on ? '1' : '.75'; btn.style.background = on ? '#2f9e44' : '#6b7280'; }
   function lastBooking(ref) {
     var best = null;
@@ -759,8 +782,8 @@ if (typeof module !== 'undefined') module.exports = QRM;
     Array.prototype.forEach.call(msgs.querySelectorAll('.enc-paid-btn'), function (btn) {
       var bm = lastBooking(btn.getAttribute('data-ref')), b = bm && bm.booking; if (!b) return;
       if (b.status === 'paid') setPaidBtn(btn, 'Payment confirmed ✓', false);
-      else if (b.paidClaimed) setPaidBtn(btn, 'Sent ✓ We are verifying your payment', false);
-      else setPaidBtn(btn, '✅ I have paid', true);
+      else if (b.paidClaimed) setPaidBtn(btn, 'We are verifying your payment ✓', false);
+      else setPaidBtn(btn, SHARE_LABEL, true);
     });
   }
   // last agent message the customer has actually seen (kept on this phone, used for the red badge)
