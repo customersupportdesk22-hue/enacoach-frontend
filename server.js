@@ -1006,6 +1006,38 @@ function routeFacts(c, override) {
 }
 
 // one payment card per booking (same ref + same amount), whether the AI or the agent sends it
+// Official Paybill/Till card (Automatic mode). Sent by the AI, and straight after "Proceed to Payment" on the website.
+// Returns true when a card was sent. It stays silent if a card for this booking and amount already went out, and tells the
+// owner on Telegram when "Payment details ON/OFF" is switched off, so a customer is never left waiting without anyone knowing.
+async function sendPayDetailsCard(c, b, amount, opts) {
+  const amt = String(amount || (b && b.amount) || '').replace(/[^\d]/g, '');
+  if (!c || !amt) return false;
+  const ref = b ? b.ref : '';
+  const key = (ref || c.id) + ':' + amt;
+  if (Date.now() - (aiPaySent[key] || 0) <= 60000 || hasPayCard(c, ref, amt)) return false;
+  const s = await getPay();
+  if (hasPayCard(c, ref, amt)) return false; // an agent sent it while we were waiting
+  aiPaySent[key] = Date.now();
+  if (s.showPaymentDetails === false) {
+    chatTelegram(`⚠️ PAYMENT DETAILS NOT SENT - "Payment details ON/OFF" is OFF in admin\n${c.name} (${c.phone})\nBooking: ${ref || 'n/a'}  Amount: KES ${amt}\nSend the details yourself: https://enacoach-frontend.onrender.com/agent.html`);
+    return false;
+  }
+  const payment = {
+    method: 'M-Pesa', accountLabel: s.type === 'till' ? 'Till' : s.type === 'phone' ? 'Phone' : 'Paybill',
+    number: clip(s.number, 30), account: s.type === 'paybill' ? clip(s.account, 40) : '',
+    name: clip(s.accountName, 60).trim() || 'ENA COACH',
+    showAccountName: s.showAccountName !== false,
+    showPaymentNotice: s.showPaymentNotice !== false,
+    amount: clip(amt, 12),
+    ref,
+    note: (ref ? 'Booking ' + ref + '. ' : '') + 'Kindly complete your payment, then tap "I have paid" or reply here with the M-Pesa confirmation message.'
+  };
+  const msg = { from: 'agent', type: 'payment', payment, text: 'Payment details' + (payment.amount ? ': KES ' + payment.amount : '') };
+  if (opts && opts.auto) msg.auto = true; else msg.ai = true;
+  pushMsg(c, msg);
+  return true;
+}
+
 function hasPayCard(c, ref, amount) {
   const amt = String(amount || '').replace(/[^\d]/g, ''), now = Date.now();
   return c.msgs.some((m) => m.type === 'payment' && m.payment && !m.hiddenForClient
@@ -1327,26 +1359,8 @@ async function aiReply(c) {
   if (paymentMode === 'stk' && payNow && !newBook) { const pbS = pendingBooking(c); if (pbS) sendHashPayCard(c, pbS, 'paybuddy'); }
   if (wantPay && paymentMode === 'automatic') {
     const b = pendingBooking(c);
-    const amt = b ? b.amount : (payM[1] || '');
-    const key = (b ? b.ref : c.id) + ':' + amt;
-    if (Date.now() - (aiPaySent[key] || 0) > 60000 && !hasPayCard(c, b ? b.ref : '', amt)) {
-      const s = await getPay();
-      if (!hasPayCard(c, b ? b.ref : '', amt) && s.showPaymentDetails !== false) { // skip when an agent sent it while we were waiting
-      aiPaySent[key] = Date.now();
-      const payment = {
-        method: 'M-Pesa', accountLabel: s.type === 'till' ? 'Till' : s.type === 'phone' ? 'Phone' : 'Paybill',
-        number: clip(s.number, 30), account: s.type === 'paybill' ? clip(s.account, 40) : '',
-        name: clip(s.accountName, 60).trim() || 'ENA COACH',
-        showAccountName: s.showAccountName !== false,
-        showPaymentNotice: s.showPaymentNotice !== false,
-        amount: clip(amt, 12),
-        ref: b ? b.ref : '',
-        note: (b ? 'Booking ' + b.ref + '. ' : '') + 'Kindly complete your payment, then tap "I have paid" or reply here with the M-Pesa confirmation message.'
-      };
-      pushMsg(c, { from: 'agent', ai: true, type: 'payment', payment, text: 'Payment details' + (payment.amount ? ': KES ' + payment.amount : '') });
-      }
-      }
-    }
+    await sendPayDetailsCard(c, b, b ? b.amount : (payM[1] || ''));
+  }
   if (payNow && paymentMode === 'admin') {
     aiHold[c.id] = true;
     const b = pendingBooking(c);
@@ -1441,7 +1455,7 @@ io.on('connection', (s) => {
     if (!/^ENA\d{6}$/.test(ref)) return;
     const existingBookingMsg = c.msgs.find((m) => m.type === 'booking' && m.booking && m.booking.ref === ref);
     if (existingBookingMsg) {
-      { const em = await getEffectiveMode(c, existingBookingMsg.booking.amount); if (em === 'stk_auto' || em === 'stk') sendHashPayCard(c, existingBookingMsg.booking, cardProvider(em)); }
+      { const em = await getEffectiveMode(c, existingBookingMsg.booking.amount); if (em === 'stk_auto' || em === 'stk') sendHashPayCard(c, existingBookingMsg.booking, cardProvider(em)); else if (em === 'automatic' && existingBookingMsg.booking.status === 'pending') sendPayDetailsCard(c, existingBookingMsg.booking, existingBookingMsg.booking.amount, { auto: true }).catch(() => {}); }
       return;
     }
     const now = Date.now();
@@ -1460,7 +1474,9 @@ io.on('connection', (s) => {
     const autoStk = paymentMode === 'stk_auto' || paymentMode === 'stk';
     // no greeting message: after "Proceed to Payment" the customer sees only the booking card, then the payment card
     if (autoStk) setTimeout(() => { sendHashPayCard(c, booking, cardProvider(paymentMode)); }, 600);
-    // if the customer is slow to send the M-Pesa number, follow up politely (2 min, then 5 min)
+    // Automatic mode: send the official Paybill/Till details right away (before, nothing was sent here and the customer waited)
+    else if (paymentMode === 'automatic') setTimeout(() => { sendPayDetailsCard(c, booking, booking.amount, { auto: true }).catch((e) => console.error('Payment details card failed:', e.message)); }, 600);
+    // if the customer is slow to pay, follow up politely (2 min, then 5 min). Admin mode: the agent sends the details, so no reminders.
     clearFollow(c.id);
     const nm = clip(booking.pax.split(',')[0], 40);
     const awaiting = () => {
@@ -1469,13 +1485,21 @@ io.on('connection', (s) => {
       return !c.msgs.slice(i + 1).some((m) => (m.from === 'client' && m.type !== 'booking') || (m.from === 'agent' && !m.auto));
     };
     const remind = (en, swt) => () => { if (awaiting()) pushMsg(c, { from: 'agent', auto: true, text: sw ? swt : en }); };
-    followT[c.id] = [
+    if (autoStk) followT[c.id] = [
       setTimeout(remind(
         `Hello ${nm}, your booking ${ref} is still waiting for payment. Please enter your M-Pesa number in the phone-number field on the HashPay payment card and tap Pay. 🙏`,
         `Habari ${nm}, uhifadhi wako ${ref} bado unasubiri malipo. Tafadhali weka nambari yako ya M-Pesa kwenye sehemu ya nambari ya simu ya kadi ya malipo ya HashPay, kisha ubonyeze Pay. 🙏`), 120000),
       setTimeout(remind(
         `Kindly enter your M-Pesa number in the HashPay payment card to complete booking ${ref}, then tap Pay.`,
         `Tafadhali weka nambari yako ya M-Pesa kwenye kadi ya malipo ya HashPay ili kukamilisha uhifadhi ${ref}, kisha ubonyeze Pay.`), 300000)
+    ];
+    else if (paymentMode === 'automatic') followT[c.id] = [
+      setTimeout(remind(
+        `Hello ${nm}, your booking ${ref} is still waiting for payment. Please pay using the payment details above, then tap "I have paid". 🙏`,
+        `Habari ${nm}, uhifadhi wako ${ref} bado unasubiri malipo. Tafadhali lipa kwa kutumia maelezo ya malipo yaliyo hapo juu, kisha bonyeza "I have paid". 🙏`), 120000),
+      setTimeout(remind(
+        `Kindly pay using the payment details above to complete booking ${ref}, then tap "I have paid".`,
+        `Tafadhali lipa kwa kutumia maelezo ya malipo yaliyo hapo juu ili kukamilisha uhifadhi ${ref}, kisha bonyeza "I have paid".`), 300000)
     ];
   });
   // customer tapped Pay and is looking at the Yes/No confirm card: tell the team we are waiting for his YES
