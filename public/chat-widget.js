@@ -433,7 +433,6 @@ if (typeof module !== 'undefined') module.exports = QRM;
     if (m.hpState !== 'paid' && m.hpState !== 'pending') pay.classList.add('enc-hp-go');
     if (m.hpState === 'paid') { pay.disabled = true; pay.textContent = '✅ Payment confirmed'; pay.style.opacity = '.7'; input.disabled = true; }
     else if (m.hpState === 'pending') { pay.disabled = true; pay.textContent = prov === 'paybuddy' ? 'Request received. Keep your phone nearby' : 'M-Pesa prompt requested. Check your phone'; pay.style.opacity = '.7'; }
-    if (m.paymentError && m.hpState !== 'paid' && m.hpState !== 'pending') setPayError(d, m.paymentError);
     // "Check Your Phone" panel: replaces the Pay button + number field while the M-Pesa prompt is pending
     var waitEl = null;
     d.encWait = {
@@ -441,7 +440,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
         setPayError(d, '');
         clearTimeout(d._wt); d._wt = setTimeout(function () {
           if (!waitEl) return; d.encWait.hide();
-          setPayError(d, 'We have not received your payment confirmation yet. If M-Pesa already deducted your money, please wait while we verify. Otherwise tap Pay to try again.', { title: 'Payment not confirmed yet' });
+          setPayError(d, 'We have not received your payment confirmation yet. If M-Pesa already deducted your money, please wait while we verify. Otherwise use Tap to Pay to try again.', { title: 'Payment not confirmed yet' });
         }, 150000);
         if (!waitEl) { waitEl = buildWaitPanel(prov, txId); pay.parentNode.insertBefore(waitEl, pay.nextSibling); }
         else waitEl.setTxId(txId);
@@ -460,7 +459,10 @@ if (typeof module !== 'undefined') module.exports = QRM;
     note.textContent = '🔒 Secure payment via ' + (prov === 'paybuddy' ? 'PayBuddy' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : 'HashBack'))) + ' · Ticket sent by SMS after payment';
     note.className = 'enc-hp-note';
     note.style.cssText = 'margin-top:12px;font:11px/1.45 Arial,sans-serif;color:#64748b;text-align:center'; body.appendChild(note);
-    d.appendChild(body); return d;
+    d.appendChild(body);
+    // Saved error (card rebuilt after a failed GiftedPay / LipaWin / HashBack payment): added only now that the Pay button and note are in the card, so it lands BELOW the button
+    if (m.paymentError && m.hpState !== 'paid' && m.hpState !== 'pending') setPayError(d, m.paymentError, m.paymentTitle ? { title: m.paymentTitle } : null);
+    return d;
   }
 
   var store = {};
@@ -1069,7 +1071,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
           var b = card.querySelector('button[data-hp-ref]'); if (!b) return;
           if (r.success && r.manual) { b.classList.remove('enc-hp-go'); b.textContent = 'Request received. Keep your phone nearby'; b.disabled = true; }
           else if (r.success) { setPayError(card, ''); waitShow(card, r.transactionId); }
-          else { waitHide(card); if (!r.silent) setPayError(card, r.message || 'Payment not completed. Tap Pay to try again.'); }
+          else { waitHide(card); if (!r.silent) setPayError(card, r.message || 'Payment not completed. Use Tap to Pay to try again.'); }
         });
       });
       socket.on('fileError', function (t) { toast(t); });
