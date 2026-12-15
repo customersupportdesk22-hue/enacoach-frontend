@@ -564,7 +564,7 @@ async function pollGiftedPay(c, booking, checkoutId) {
   const apiKey = process.env.GIFTEDPAY_API_KEY || '';
   for (let attempt = 0; attempt < 24; attempt++) {
     await new Promise(resolve => setTimeout(resolve, 5000));
-    if (booking.status === 'paid' || !booking.giftedpay || booking.giftedpay.checkoutId !== checkoutId || booking.giftedpay.status !== 'initiated') return;
+    if (booking.status === 'paid' || !booking.giftedpay || booking.giftedpay.checkoutId !== checkoutId || !['initiated', 'review'].includes(booking.giftedpay.status)) return;
     try {
       const r = await fetch('https://mpesa.gifted.co.ke/api/payments/verify', { method: 'POST', headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ checkoutRequestId: checkoutId }) });
       const result = await r.json().catch(() => ({}));
@@ -580,14 +580,22 @@ async function pollGiftedPay(c, booking, checkoutId) {
       const paidAmount = Number(d.amount || 0), paidPhone = toHashPayMsisdn(d.phone_number || '');
       const expectedPhone = booking.giftedpay.msisdn, expectedAmount = Number(booking.giftedpay.amount);
       const paidRef = String(d.account_reference || '');
-      if (paidAmount !== expectedAmount || paidPhone !== expectedPhone || (paidRef && paidRef !== String(booking.ref))) {
+      // GiftedPay may return the M-Pesa account number entered on the prompt as account_reference,
+      // not the ENA Coach booking ID. Checkout ID already maps this verified payment to this booking.
+      if (paidAmount !== expectedAmount || paidPhone !== expectedPhone) {
         chatTelegram('⚠️ GIFTEDPAY PAYMENT MISMATCH — MANUAL REVIEW REQUIRED\nBooking: ' + booking.ref + '\nCheckout: ' + checkoutId + '\nAmount: ' + paidAmount + ' / expected ' + expectedAmount + '\nPhone: ' + paidPhone + ' / expected ' + expectedPhone + '\nReference: ' + paidRef);
         booking.giftedpay.status = 'review'; saveChat(c); return;
       }
       const txId = String(d.id || d.mpesa_receipt_number || checkoutId);
       const db = (await clientPromise).db('enacoach');
       try { await db.collection('giftedpayTransactions').insertOne({ _id: txId, bookingRef: booking.ref, checkoutId, amount: paidAmount, msisdn: paidPhone, receipt: d.mpesa_receipt_number || '', receivedAt: Date.now(), data: d }); }
-      catch (e) { if (e && e.code === 11000) return; throw e; }
+      catch (e) {
+        if (e && e.code === 11000) {
+          const existing = await db.collection('giftedpayTransactions').findOne({ _id: txId });
+          if (!existing || existing.bookingRef !== booking.ref || existing.checkoutId !== checkoutId) throw e;
+          // Same verified transaction was already recorded; continue so a missed ticket issuance can recover.
+        } else throw e;
+      }
       booking.giftedpay.status = 'paid'; booking.giftedpay.transactionId = txId; booking.giftedpay.receipt = clip(d.mpesa_receipt_number || txId, 80); booking.giftedpay.paidAt = Date.now(); booking.paymentProvider = 'GiftedPay';
       const m = c.msgs.find(x => x.type === 'booking' && x.booking === booking);
       saveChat(c);
