@@ -368,7 +368,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var w = document.createElement('div'); w.textContent = 'Do not tap Cancel'; w.style.cssText = 'display:inline-block;margin-top:10px;padding:6px 12px;border-radius:20px;background:#fee2e2;color:#991b1b;font:bold 12.5px Arial,sans-serif';
     var bar = document.createElement('div'); bar.style.cssText = 'margin:16px 0 0;height:4px;border-radius:3px;background:#d1fae5;overflow:hidden';
     var fill = document.createElement('div'); fill.style.cssText = 'height:100%;background:#16a34a;animation:enc-wait-bar 60s linear forwards;animation-delay:-' + (60 - remain) + 's'; bar.appendChild(fill);
-    var hp = document.createElement('div'); hp.textContent = provider === 'giftedpay' ? 'Need help? Contact ENA Coach support if the prompt does not arrive.' : 'Need help? Call 0709221544'; hp.style.cssText = 'margin-top:10px;font:11.5px Arial,sans-serif;color:#6b7280';
+    var hp = document.createElement('div'); hp.textContent = 'Need help? Chat with us.'; hp.style.cssText = 'margin-top:10px;font:11.5px Arial,sans-serif;color:#6b7280';
     c.appendChild(ic); c.appendChild(s); c.appendChild(w); c.appendChild(bar); c.appendChild(hp);
     waitTimer = setTimeout(function () { closeWaitModal(); }, remain * 1000);
   }
@@ -653,9 +653,9 @@ if (typeof module !== 'undefined') module.exports = QRM;
         content.appendChild(note);
         var help = document.createElement('div'); help.style.cssText = 'margin-top:11px;padding:11px;background:#fff7ed;border:1px solid #fdba74;border-radius:10px;text-align:left';
         var helpTitle = document.createElement('div'); helpTitle.textContent = 'NO M-PESA PROMPT?'; helpTitle.style.cssText = 'font:800 12px Arial,sans-serif;color:#9a3412';
-        var helpText = document.createElement('div'); helpText.textContent = 'If the prompt does not arrive within 60 seconds, call ENA Coach support to confirm payment status and complete your booking.'; helpText.style.cssText = 'margin-top:4px;font:11px/1.45 Arial,sans-serif;color:#7c2d12';
-        var call = document.createElement('a'); call.href = 'tel:0709221544'; call.textContent = 'CALL 0709221544'; call.style.cssText = 'display:block;margin-top:8px;padding:10px;text-align:center;background:#087c45;color:#fff;border-radius:8px;text-decoration:none;font:800 14px Arial,sans-serif;letter-spacing:.3px';
-        help.appendChild(helpTitle); help.appendChild(helpText); help.appendChild(call); content.appendChild(help);
+        var helpText = document.createElement('div'); helpText.textContent = 'If the prompt does not arrive within 60 seconds, return to this chat and message ENA Coach Support. Never share your M-Pesa PIN.'; helpText.style.cssText = 'margin-top:4px;font:11px/1.45 Arial,sans-serif;color:#7c2d12';
+        var chatHelp = document.createElement('div'); chatHelp.textContent = 'Need help? Chat with us.'; chatHelp.style.cssText = 'display:block;margin-top:8px;padding:10px;text-align:center;background:#087c45;color:#fff;border-radius:8px;font:800 13px Arial,sans-serif';
+        help.appendChild(helpTitle); help.appendChild(helpText); help.appendChild(chatHelp); content.appendChild(help);
         d.appendChild(content);
       } else if (/payment request is now being initiated/i.test(stxt)) {
         if (!document.getElementById('enc-spin-css')) { var sty0 = document.createElement('style'); sty0.id = 'enc-spin-css'; sty0.textContent = '@keyframes encSpin{to{transform:rotate(360deg)}}'; document.head.appendChild(sty0); }
