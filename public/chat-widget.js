@@ -560,29 +560,8 @@ if (typeof module !== 'undefined') module.exports = QRM;
     if (p.account) d.appendChild(row('ACCOUNT NUMBER', String(p.account), 22, false, 'Copy account number'));
     if (p.showAccountName !== false) d.appendChild(row('ACCOUNT NAME', String(p.name || 'ENA COACH'), 20));
     if (p.amount) d.appendChild(row('AMOUNT TO PAY', 'KES ' + fmt(p.amount), 24, true));
-    // an account number that is not plain digits (e.g. enacoach, or 394694#58727) must be typed exactly as shown
-    var acct = p.account ? String(p.account) : '';
-    if (acct && !/^[0-9\s]+$/.test(acct)) {
-      var aw = document.createElement('div');
-      aw.textContent = 'Important: use account number ' + acct + ' exactly as shown.';
-      aw.style.cssText = 'margin:0 12px 6px;padding:8px 8px;border-radius:8px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;text-align:center;font:700 13px/1.4 Arial,sans-serif';
-      d.appendChild(aw);
-    }
-    if (p.showPaymentNotice !== false) {
-      var n = document.createElement('div');
-      n.style.cssText = 'margin:4px 12px 12px;padding:15px 14px;border:1px solid #86d6a0;border-left:5px solid #16803c;border-radius:10px;background:#effaf2;color:#244b35;text-align:left;box-sizing:border-box;font:600 14px/1.65 Arial,sans-serif;white-space:pre-line;overflow-wrap:anywhere';
-      n.appendChild(document.createTextNode('After payment, you will receive an M-Pesa confirmation message from '));
-      var brand = document.createElement('strong');
-      brand.textContent = 'ENACOACH';
-      brand.style.cssText = 'color:#126332;font-weight:800;letter-spacing:.5px';
-      n.appendChild(brand);
-      n.appendChild(document.createTextNode('. Your ticket will be sent to the M-Pesa number you used to pay and will also appear here in this chat.\n\nPlease keep your ticket safe and present it to our staff when boarding.\n\nKindly arrive at your boarding point at least 30 minutes before departure.'));
-      d.appendChild(n);
-    }
+    // Keep the Share M-Pesa confirmation button only; remove the Important and After payment notices.
     var pw = document.createElement('div'); pw.style.cssText = 'padding:0 12px 12px';
-    var hint = document.createElement('div');
-    hint.textContent = 'After you pay, share your M-Pesa confirmation message here in this chat so we can verify your payment and issue your ticket.';
-    hint.style.cssText = 'margin:0 0 8px;font:600 12px/1.5 Arial,sans-serif;color:#244b35;text-align:center';
     var pbtn = document.createElement('button'); pbtn.type = 'button'; pbtn.className = 'enc-paid-btn'; pbtn.setAttribute('data-ref', String(p.ref || ''));
     pbtn.style.cssText = 'width:100%;border:0;border-radius:14px;padding:12px 14px;color:#fff;font:bold 14px/1.3 system-ui,sans-serif';
     setPaidBtn(pbtn, SHARE_LABEL, true);
@@ -592,7 +571,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
       var ta = $('enc-t'); if (ta) { try { ta.focus(); } catch (e) {} }
       toast('Paste your M-Pesa confirmation message below, then tap Send.');
     };
-    pw.appendChild(hint); pw.appendChild(pbtn); d.appendChild(pw);
+    pw.appendChild(pbtn); d.appendChild(pw);
 
     return d;
   }
