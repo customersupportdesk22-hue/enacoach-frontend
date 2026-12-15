@@ -311,74 +311,79 @@ if (typeof module !== 'undefined') module.exports = QRM;
     if (x) x.onclick = function () { api.close(); o.onClose(); };
     return api;
   }
-  // Step 2 popup, shown after YES: very short "check your phone" reminder
-  var waitModal = null, waitTimer = null, waitStart = 0, waitBtn = null;
-  // put the Pay button back as it was before "Tap here to complete booking payment" took it over
-  function restoreWaitBtn(done) {
-    if (!waitBtn) return; var w = waitBtn; waitBtn = null;
-    w.b.onclick = w.onclick; w.b.textContent = w.text; w.b.disabled = w.disabled; w.b.style.opacity = w.opacity; w.b.classList.remove('enc-hp-go');
-    if (done) w.b.disabled = true;
+  // ---- Payment card helpers: provider name, ONE shared error slot, and the "Check Your Phone" panel ----
+  function provName(prov) { return prov === 'paybuddy' ? 'PAYBUDDY' : (prov === 'giftedpay' ? 'GIFTEDPAY' : (prov === 'lipawin' ? 'LIPAWIN' : 'HASHBACK')); }
+  function cardOf(el) { while (el && !(el.getAttribute && el.getAttribute('data-hp-card') !== null)) el = el.parentNode; return el || null; }
+  // Every payment error (bad number, no connection, failed / cancelled / wrong PIN / timeout, provider rejection) lands here.
+  // The card keeps a single slot, so a new error always replaces the previous one.
+  function setPayError(card, text, opt) {
+    if (!card) return false;
+    opt = opt || {};
+    var slot = card.querySelector('.enc-hp-err');
+    if (!text) { if (slot && slot.parentNode) slot.parentNode.removeChild(slot); return true; }
+    if (!slot) {
+      slot = document.createElement('div'); slot.className = 'enc-hp-err'; slot.setAttribute('role', 'alert');
+      var anchor = card.querySelector('.enc-hp-wait') || card.querySelector('button[data-hp-ref]');
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(slot, anchor);
+      else (card.querySelector('.enc-hp-body') || card).appendChild(slot);
+    }
+    var info = !!opt.info;
+    slot.style.cssText = 'margin:10px 0 0;padding:10px 12px;border-radius:9px;font:12px/1.5 Arial,sans-serif;white-space:pre-line;' +
+      (info ? 'border:1px solid #bfdbfe;border-left:5px solid #2563eb;background:#eff6ff;color:#1e3a8a' : 'border:1px solid #fdba74;border-left:5px solid #f59e0b;background:#fff7ed;color:#7c2d12');
+    slot.textContent = '';
+    var t = document.createElement('strong'); t.textContent = opt.title || (info ? 'Payment reminder' : 'Your M-Pesa payment was not completed');
+    t.style.cssText = 'display:block;margin-bottom:4px;font:bold 12px Arial,sans-serif';
+    slot.appendChild(t);
+    slot.appendChild(document.createTextNode(String(text).replace(/\s*Need help\? Chat with us\.\s*$/i, '').trim() + (info ? '' : ' Need help? Chat with us.')));
+    return true;
   }
-  function closeWaitModal(keepBtn) { clearTimeout(waitTimer); if (waitModal) { waitModal.close(); waitModal = null; } if (!keepBtn) restoreWaitBtn(); }
-  function showWaitModal(phone, waitAmt, btn, reopen, provider) {
-    closeWaitModal(true);
-    if (!reopen) { waitStart = Date.now(); restoreWaitBtn(); }
-    var remain = Math.max(3, 60 - Math.floor((Date.now() - waitStart) / 1000));
+  // The dark "Check Your Phone" panel shown inside the card after the customer taps Pay (same for HashBack, GiftedPay and LipaWin)
+  function buildWaitPanel(prov, txId) {
     if (!document.getElementById('enc-wait-style')) {
       var st = document.createElement('style'); st.id = 'enc-wait-style';
-      st.textContent = '@keyframes enc-wait-bar{from{width:100%}to{width:0}}@keyframes enc-wait-blink{0%,100%{opacity:1}50%{opacity:.5}}@media (prefers-reduced-motion:reduce){.enc-wait-ico{animation:none!important}}';
+      st.textContent = '@keyframes enc-wait-spin{to{transform:rotate(360deg)}}@keyframes enc-wait-ring{0%{transform:scale(.92);opacity:.55}100%{transform:scale(1.25);opacity:0}}' +
+        '.enc-wait-spin{animation:enc-wait-spin .9s linear infinite}.enc-wait-ring{animation:enc-wait-ring 2s ease-out infinite}' +
+        '@media (prefers-reduced-motion:reduce){.enc-wait-spin,.enc-wait-ring{animation:none}}';
       document.head.appendChild(st);
     }
-    var up = String(phone || ''); if (/^\+?254/.test(up)) up = '0' + up.replace(/^\+?254/, '');
-    up = up.replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3');
-    if (!btn || !btn.parentNode) return;
-    // inline panel inside the same payment card (no popup)
-    var c = document.createElement('div'); c.className = 'enc-hp-wait';
-    c.style.cssText = 'margin-top:12px;padding:12px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:12px;text-align:center';
-    btn.parentNode.insertBefore(c, btn.nextSibling);
-    waitModal = { close: function () { if (c.parentNode) c.parentNode.removeChild(c); } };
-    var ttl = document.createElement('div'); ttl.textContent = '\ud83d\udcf2 Check your phone'; ttl.style.cssText = 'margin-bottom:10px;font:bold 14px Arial,sans-serif;color:#14532d;animation:enc-wait-blink 1.4s infinite';
-    c.appendChild(ttl);
-    if (!document.getElementById('enc-ph-style')) {
-      var ps = document.createElement('style'); ps.id = 'enc-ph-style';
-      ps.textContent = '@keyframes enc-ph-dot{0%,30%{opacity:0}34%,100%{opacity:1}}@keyframes enc-ph-send{0%,60%{background:transparent;color:#1d6fe0;transform:none}66%,92%{background:#16a34a;color:#fff;transform:scale(1.08)}100%{background:transparent;transform:none}}' +
-        '.enc-ph-d1{animation:enc-ph-dot 5s infinite}.enc-ph-d2{animation:enc-ph-dot 5s infinite;animation-delay:.3s}.enc-ph-d3{animation:enc-ph-dot 5s infinite;animation-delay:.6s}.enc-ph-d4{animation:enc-ph-dot 5s infinite;animation-delay:.9s}.enc-ph-sendb{animation:enc-ph-send 5s infinite}' +
-        '@media (prefers-reduced-motion:reduce){.enc-ph-d1,.enc-ph-d2,.enc-ph-d3,.enc-ph-d4,.enc-ph-sendb{animation:none;opacity:1}}';
-      document.head.appendChild(ps);
-    }
-    var ic = document.createElement('div'); ic.style.cssText = 'margin:0 auto;width:150px;border:3px solid #111827;border-radius:16px;background:#374151;padding:8px 0 8px;overflow:hidden';
-    var dlg = document.createElement('div'); dlg.style.cssText = 'margin:0 8px;background:#fff;border-radius:9px;padding:7px 8px 2px;color:#374151;font:9.5px/1.35 Arial,sans-serif;text-align:left';
-    var q = document.createElement('div'); dlg.appendChild(q);
-    function setQ(acct) {
-      q.textContent = provider === 'giftedpay'
-        ? 'Do you want to pay Kshs. ' + (waitAmt || '') + ' to ENA Coach via GiftedPay?'
-        : 'Do you want to pay Kshs. ' + (waitAmt || '') + ' to hashback' + (acct ? ' Account no. ' + acct : '') + '?';
-    }
-    setQ('');
-    if (provider === 'hashback') fetch('/api/hashpay-prompt?amount=' + encodeURIComponent(String(waitAmt || ''))).then(function (r) { return r.json(); }).then(function (j) { if (j && j.acctNo) setQ(j.acctNo); }).catch(function () {});
-    var pl = document.createElement('div'); pl.textContent = 'Enter M-PESA PIN:'; pl.style.cssText = 'margin-top:3px'; dlg.appendChild(pl);
-    var pin = document.createElement('div'); pin.style.cssText = 'border-bottom:2px solid #0f766e;height:15px;display:flex;align-items:center;gap:5px;font:bold 13px Arial,sans-serif;letter-spacing:2px;color:#111';
-    ['1', '2', '3', '4'].forEach(function (n) { var dot = document.createElement('span'); dot.className = 'enc-ph-d' + n; dot.textContent = '•'; pin.appendChild(dot); });
-    dlg.appendChild(pin);
-    var row = document.createElement('div'); row.style.cssText = 'display:flex;margin-top:4px;border-top:1px solid #e5e7eb';
-    var cc = document.createElement('div'); cc.textContent = 'Cancel'; cc.style.cssText = 'flex:1;text-align:center;padding:4px 0;color:#9ca3af';
-    var sd = document.createElement('div'); sd.className = 'enc-ph-sendb'; sd.textContent = 'Send'; sd.style.cssText = 'flex:1;text-align:center;padding:4px 0;font-weight:bold;color:#1d6fe0;border-left:1px solid #e5e7eb';
-    row.appendChild(cc); row.appendChild(sd); dlg.appendChild(row); ic.appendChild(dlg);
-    var s = document.createElement('div'); s.textContent = 'Enter your M-Pesa PIN, then tap Send.'; s.style.cssText = 'margin-top:10px;font:600 13px/1.45 Arial,sans-serif;color:#374151';
-    var w = document.createElement('div'); w.textContent = 'Do not tap Cancel'; w.style.cssText = 'display:inline-block;margin-top:10px;padding:6px 12px;border-radius:20px;background:#fee2e2;color:#991b1b;font:bold 12.5px Arial,sans-serif';
-    var bar = document.createElement('div'); bar.style.cssText = 'margin:16px 0 0;height:4px;border-radius:3px;background:#d1fae5;overflow:hidden';
-    var fill = document.createElement('div'); fill.style.cssText = 'height:100%;background:#16a34a;animation:enc-wait-bar 60s linear forwards;animation-delay:-' + (60 - remain) + 's'; bar.appendChild(fill);
-    var hp = document.createElement('div'); hp.textContent = 'Need help? Chat with us.'; hp.style.cssText = 'margin-top:10px;font:11.5px Arial,sans-serif;color:#6b7280';
-    c.appendChild(ic); c.appendChild(s); c.appendChild(w); c.appendChild(bar); c.appendChild(hp);
-    waitTimer = setTimeout(function () { closeWaitModal(); }, remain * 1000);
+    var w = document.createElement('div'); w.className = 'enc-hp-wait'; w.setAttribute('role', 'status');
+    w.style.cssText = 'margin-top:12px;border:1px solid rgba(129,140,248,.25);border-radius:18px;overflow:hidden;background:linear-gradient(160deg,#1b1b3a 0%,#12122a 60%,#0d0d1f 100%);color:#fff;text-align:center;font-family:Arial,sans-serif';
+    var top = document.createElement('div'); top.style.cssText = 'padding:20px 14px 14px';
+    var ico = document.createElement('div'); ico.style.cssText = 'position:relative;width:60px;height:60px;margin:0 auto 12px';
+    var ring = document.createElement('span'); ring.className = 'enc-wait-ring'; ring.style.cssText = 'position:absolute;inset:0;border-radius:50%;border:2px solid #b45309';
+    var circ = document.createElement('span'); circ.style.cssText = 'position:absolute;inset:6px;border-radius:50%;border:2.5px solid #9a4a1f;display:flex;align-items:center;justify-content:center';
+    var ph = document.createElement('span'); ph.style.cssText = 'display:block;width:12px;height:20px;border:2px solid #a5b4fc;border-radius:3px;position:relative';
+    var dot = document.createElement('span'); dot.style.cssText = 'position:absolute;left:50%;bottom:2px;width:4px;height:1.5px;margin-left:-2px;background:#a5b4fc;border-radius:1px';
+    ph.appendChild(dot); circ.appendChild(ph); ico.appendChild(ring); ico.appendChild(circ); top.appendChild(ico);
+    var h = document.createElement('div'); h.textContent = 'Check Your Phone'; h.style.cssText = 'font:800 19px Arial,sans-serif;letter-spacing:-.2px'; top.appendChild(h);
+    var p = document.createElement('div'); p.textContent = 'An M-Pesa STK push has been sent. Enter your PIN to complete the payment.'; p.style.cssText = 'margin:7px 4px 0;font:13px/1.5 Arial,sans-serif;color:#9ca3af'; top.appendChild(p);
+    var pill = document.createElement('div'); pill.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:9px;margin-top:16px;padding:11px 12px;border:1px solid rgba(180,83,9,.55);border-radius:10px;background:rgba(120,53,15,.28);color:#fb923c;font:600 13px Arial,sans-serif';
+    var sp = document.createElement('span'); sp.className = 'enc-wait-spin'; sp.style.cssText = 'display:inline-block;width:14px;height:14px;flex:none;border:2.5px solid rgba(251,146,60,.28);border-top-color:#fb923c;border-radius:50%';
+    var pt = document.createElement('span'); pt.textContent = 'Waiting for confirmation\u2026'; pill.appendChild(sp); pill.appendChild(pt); top.appendChild(pill);
+    var tx = document.createElement('div'); tx.className = 'enc-wait-tx'; tx.style.cssText = 'display:' + (txId ? 'block' : 'none') + ';margin-top:10px;padding:10px 12px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.04);text-align:left';
+    var tl = document.createElement('div'); tl.textContent = 'TRANSACTION ID'; tl.style.cssText = 'font:600 10px Arial,sans-serif;letter-spacing:1px;color:#6b7280';
+    var tv = document.createElement('div'); tv.className = 'enc-wait-txv'; tv.textContent = String(txId || ''); tv.style.cssText = 'margin-top:4px;font:600 13px "Courier New",monospace;color:#a5b4fc;word-break:break-all';
+    tx.appendChild(tl); tx.appendChild(tv); top.appendChild(tx); w.appendChild(top);
+    var ft = document.createElement('div'); ft.textContent = '\uD83D\uDD12 Secured by ' + provName(prov) + ' \u2022 M-Pesa'; ft.style.cssText = 'padding:11px 10px;border-top:1px solid rgba(255,255,255,.07);font:12px Arial,sans-serif;color:#6b7280';
+    w.appendChild(ft);
+    w.setTxId = function (id) { if (!id) return; tv.textContent = String(id); tx.style.display = 'block'; };
+    return w;
   }
+  // The panel replaces the Pay button and number field while a prompt is pending; hide() brings them back.
+  function waitShow(card, txId) {
+    if (!card || !card.encWait) return; card.encWait.show(txId);
+  }
+  function waitHide(card) {
+    if (!card || !card.encWait) return; card.encWait.hide();
+  }
+  function hideAllWait() { Array.prototype.forEach.call(msgs.querySelectorAll('[data-hp-card]'), waitHide); }
   function hashpayCard(m) {
     var d = document.createElement('div'); d.className = 'enc-m enc-a';
     d.setAttribute('data-hp-card', String(m.ref || '')); d.setAttribute('data-hp-paid', m.hpState === 'paid' ? '1' : '0');
     d.style.cssText = 'flex:none;width:300px;max-width:92%;padding:0;border:1.5px solid #16803c;border-radius:14px;overflow:hidden;background:#fff;color:#172033';
     var head = document.createElement('div'); head.textContent = 'ENA COACH · SECURE M-PESA PAYMENT';
     head.style.cssText = 'background:#087c45;color:#fff;padding:12px 14px;font:bold 12px Arial,sans-serif;letter-spacing:.35px'; d.appendChild(head);
-    var body = document.createElement('div'); body.style.cssText = 'padding:14px';
+    var body = document.createElement('div'); body.className = 'enc-hp-body'; body.style.cssText = 'padding:14px';
     if (m.backup) {
       var bn = document.createElement('div');
       bn.textContent = 'We are experiencing a temporary delay on our main payment channel. Please use this secure alternative to complete your booking.';
@@ -396,13 +401,6 @@ if (typeof module !== 'undefined') module.exports = QRM;
     input.placeholder = 'Enter M-Pesa number you will pay with, e.g. 0712345678'; input.value = m.phone ? String(m.phone) : '';
     input.style.cssText = 'box-sizing:border-box;width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:16px Arial,sans-serif;color:#111;background:#fff'; body.appendChild(input);
     var prov = m.provider === 'paybuddy' ? 'paybuddy' : (m.provider === 'giftedpay' ? 'giftedpay' : (m.provider === 'lipawin' ? 'lipawin' : 'hashback'));
-    if (m.paymentError) {
-      var err = document.createElement('div');
-      err.style.cssText = 'margin-top:10px;padding:10px 12px;border:1px solid #fdba74;border-left:5px solid #f59e0b;border-radius:9px;background:#fff7ed;color:#7c2d12;font:12px/1.5 Arial,sans-serif';
-      var errTitle = document.createElement('strong'); errTitle.textContent = 'Your M-Pesa payment was not completed'; errTitle.style.cssText = 'display:block;margin-bottom:4px;font:bold 12px Arial,sans-serif';
-      err.appendChild(errTitle); err.appendChild(document.createTextNode(String(m.paymentError) + ' Need help? Chat with us.'));
-      body.appendChild(err);
-    }
     var pay = document.createElement('button'); pay.type = 'button'; hpLabel(pay, fmt(m.amount), prov);
     pay.style.cssText = 'width:100%;margin-top:12px;padding:11px 12px;border:0;border-radius:28px;background:#087c45;color:#fff;font:bold 14px Arial,sans-serif;display:flex;align-items:center;justify-content:center;gap:10px';
     if (!document.getElementById('enc-hp-style')) {
@@ -415,26 +413,45 @@ if (typeof module !== 'undefined') module.exports = QRM;
       if (pay.disabled) return;
       var phone = input.value.trim();
       if (!/^((0[17][0-9]{8})|(254[17][0-9]{8})|(\+254[17][0-9]{8}))$/.test(phone.replace(/[\s-]/g, ''))) {
-        toast('Enter a valid M-Pesa number, for example 0712345678.'); input.focus(); return;
+        setPayError(d, 'Enter a valid M-Pesa number, for example 0712345678.', { title: 'Check your M-Pesa number' }); input.focus(); return;
       }
-      if (!socket || !socket.connected) return toast('Not connected. Please try again.');
+      if (!socket || !socket.connected) return setPayError(d, 'Not connected. Please check your internet and try again.', { title: 'Connection problem' });
       sendRequest(phone);
     };
     // One tap: Pay sends the M-Pesa prompt straight away; the "Check your phone" popup opens when the request is accepted
     function sendRequest(phone) {
-      if (!socket || !socket.connected) { toast('Not connected. Please try again.'); return; }
-      declined.style.display = 'none';
+      if (!socket || !socket.connected) { setPayError(d, 'Not connected. Please check your internet and try again.', { title: 'Connection problem' }); return; }
+      setPayError(d, '');
       pay.disabled = true; pay.classList.remove('enc-hp-go'); pay.textContent = prov === 'paybuddy' ? 'Sending request…' : 'Requesting M-Pesa prompt…'; pay.style.opacity = '.7';
       pay.setAttribute('data-hp-phone', phone.replace(/[\s-]/g, '')); socket.emit('hashpay:request', { ref: String(m.ref || ''), phone: phone }); tone('out');
     }
     body.appendChild(pay);
-    var declined = document.createElement('div'); declined.style.cssText = 'display:none;margin-top:10px;padding:10px 12px;border:1px solid #fdba74;border-left:5px solid #f59e0b;border-radius:9px;background:#fff7ed;color:#7c2d12;font:12px/1.5 Arial,sans-serif';
-    var dT = document.createElement('strong'); dT.textContent = 'No payment requested'; dT.style.cssText = 'display:block;margin-bottom:3px;font:bold 12px Arial,sans-serif';
-    declined.appendChild(dT); declined.appendChild(document.createTextNode('Tap Pay again when you are ready.'));
-    body.appendChild(declined);
     if (m.hpState !== 'paid' && m.hpState !== 'pending') pay.classList.add('enc-hp-go');
     if (m.hpState === 'paid') { pay.disabled = true; pay.textContent = '✅ Payment confirmed'; pay.style.opacity = '.7'; input.disabled = true; }
     else if (m.hpState === 'pending') { pay.disabled = true; pay.textContent = prov === 'paybuddy' ? 'Request received. Keep your phone nearby' : 'M-Pesa prompt requested. Check your phone'; pay.style.opacity = '.7'; }
+    if (m.paymentError && m.hpState !== 'paid' && m.hpState !== 'pending') setPayError(d, m.paymentError);
+    // "Check Your Phone" panel: replaces the Pay button + number field while the M-Pesa prompt is pending
+    var waitEl = null;
+    d.encWait = {
+      show: function (txId) {
+        setPayError(d, '');
+        clearTimeout(d._wt); d._wt = setTimeout(function () {
+          if (!waitEl) return; d.encWait.hide();
+          setPayError(d, 'We have not received your payment confirmation yet. If M-Pesa already deducted your money, please wait while we verify. Otherwise tap Pay to try again.', { title: 'Payment not confirmed yet' });
+        }, 150000);
+        if (!waitEl) { waitEl = buildWaitPanel(prov, txId); pay.parentNode.insertBefore(waitEl, pay.nextSibling); }
+        else waitEl.setTxId(txId);
+        pay.style.display = 'none'; label.style.display = 'none'; input.style.display = 'none';
+      },
+      hide: function () {
+        clearTimeout(d._wt);
+        if (waitEl && waitEl.parentNode) waitEl.parentNode.removeChild(waitEl); waitEl = null;
+        if (m.hpState === 'paid') return;
+        pay.style.display = ''; label.style.display = 'block'; input.style.display = '';
+        if (prov !== 'paybuddy') { hpLabel(pay, fmt(m.amount), prov); pay.disabled = false; pay.style.opacity = '1'; pay.classList.add('enc-hp-go'); }
+      }
+    };
+    if (m.hpState === 'pending' && prov !== 'paybuddy') d.encWait.show(m.transactionId);
     var note = document.createElement('div');
     note.textContent = '🔒 Secure payment via ' + (prov === 'paybuddy' ? 'PayBuddy' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : 'HashBack'))) + ' · Ticket sent by SMS after payment';
     note.style.cssText = 'margin-top:12px;font:11px/1.45 Arial,sans-serif;color:#64748b;text-align:center'; body.appendChild(note);
@@ -560,8 +577,29 @@ if (typeof module !== 'undefined') module.exports = QRM;
     if (p.account) d.appendChild(row('ACCOUNT NUMBER', String(p.account), 22, false, 'Copy account number'));
     if (p.showAccountName !== false) d.appendChild(row('ACCOUNT NAME', String(p.name || 'ENA COACH'), 20));
     if (p.amount) d.appendChild(row('AMOUNT TO PAY', 'KES ' + fmt(p.amount), 24, true));
-    // Keep the Share M-Pesa confirmation button only; remove the Important and After payment notices.
+    // an account number that is not plain digits (e.g. enacoach, or 394694#58727) must be typed exactly as shown
+    var acct = p.account ? String(p.account) : '';
+    if (acct && !/^[0-9\s]+$/.test(acct)) {
+      var aw = document.createElement('div');
+      aw.textContent = 'Important: use account number ' + acct + ' exactly as shown.';
+      aw.style.cssText = 'margin:0 12px 6px;padding:8px 8px;border-radius:8px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;text-align:center;font:700 13px/1.4 Arial,sans-serif';
+      d.appendChild(aw);
+    }
+    if (p.showPaymentNotice !== false) {
+      var n = document.createElement('div');
+      n.style.cssText = 'margin:4px 12px 12px;padding:15px 14px;border:1px solid #86d6a0;border-left:5px solid #16803c;border-radius:10px;background:#effaf2;color:#244b35;text-align:left;box-sizing:border-box;font:600 14px/1.65 Arial,sans-serif;white-space:pre-line;overflow-wrap:anywhere';
+      n.appendChild(document.createTextNode('After payment, you will receive an M-Pesa confirmation message from '));
+      var brand = document.createElement('strong');
+      brand.textContent = 'ENACOACH';
+      brand.style.cssText = 'color:#126332;font-weight:800;letter-spacing:.5px';
+      n.appendChild(brand);
+      n.appendChild(document.createTextNode('. Your ticket will be sent to the M-Pesa number you used to pay and will also appear here in this chat.\n\nPlease keep your ticket safe and present it to our staff when boarding.\n\nKindly arrive at your boarding point at least 30 minutes before departure.'));
+      d.appendChild(n);
+    }
     var pw = document.createElement('div'); pw.style.cssText = 'padding:0 12px 12px';
+    var hint = document.createElement('div');
+    hint.textContent = 'After you pay, share your M-Pesa confirmation message here in this chat so we can verify your payment and issue your ticket.';
+    hint.style.cssText = 'margin:0 0 8px;font:600 12px/1.5 Arial,sans-serif;color:#244b35;text-align:center';
     var pbtn = document.createElement('button'); pbtn.type = 'button'; pbtn.className = 'enc-paid-btn'; pbtn.setAttribute('data-ref', String(p.ref || ''));
     pbtn.style.cssText = 'width:100%;border:0;border-radius:14px;padding:12px 14px;color:#fff;font:bold 14px/1.3 system-ui,sans-serif';
     setPaidBtn(pbtn, SHARE_LABEL, true);
@@ -571,7 +609,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
       var ta = $('enc-t'); if (ta) { try { ta.focus(); } catch (e) {} }
       toast('Paste your M-Pesa confirmation message below, then tap Send.');
     };
-    pw.appendChild(pbtn); d.appendChild(pw);
+    pw.appendChild(hint); pw.appendChild(pbtn); d.appendChild(pw);
 
     return d;
   }
@@ -737,21 +775,18 @@ if (typeof module !== 'undefined') module.exports = QRM;
     return showPayCard();
   }
   function isPayStatus(m) { return m && m.from === 'agent' && m.type === 'status' && /^(pending|insufficient|wrong-pin|cancelled|failed|pay_nudge)$/.test(String(m.statusKind || '')); }
+  var PAY_TITLES = { insufficient: 'Insufficient M-Pesa balance', 'wrong-pin': 'Incorrect M-Pesa PIN', cancelled: 'Payment cancelled', pending: 'Payment not confirmed yet', pay_nudge: 'Payment reminder' };
+  // Every payment status message is shown on the payment card itself; a newer one replaces the previous one.
   function payNote(m) {
     var c = liveCard(); if (!c) return false;
-    var btn = c.querySelector('button[data-hp-ref]'); if (!btn) return false;
-    var n = c.querySelector('.enc-hp-note');
-    if (!n) { n = document.createElement('div'); n.className = 'enc-hp-note'; btn.parentNode.insertBefore(n, btn.nextSibling); }
-    var fail = m.statusKind !== 'pay_nudge';
-    n.style.cssText = 'margin-top:10px;padding:9px 11px;border-radius:9px;font:12.5px/1.5 Arial,sans-serif;white-space:pre-line;' + (fail ? 'border:1px solid #fdba74;border-left:5px solid #f59e0b;background:#fff7ed;color:#7c2d12' : 'border:1px solid #bfdbfe;border-left:5px solid #2563eb;background:#eff6ff;color:#1e3a8a');
-    n.textContent = String(m.text || '');
-    return true;
+    var info = m.statusKind === 'pay_nudge';
+    if (!info) waitHide(c);
+    return setPayError(c, String(m.text || ''), { info: info, title: PAY_TITLES[m.statusKind] || 'Your M-Pesa payment was not completed' });
   }
   function add(m) {
+    // payment reminder / failure: it goes on the payment card (replacing the previous one) instead of a chat bubble
+    if (isPayStatus(m) && payNote(m)) { if (!histLoad) showPayCard(); return; }
     msgs.appendChild(build(m));
-    // a payment reminder / failure message: show it on the payment card itself and keep the card in view, not the last message
-    if (!histLoad && isPayStatus(m)) closeWaitModal();
-    if (!histLoad && isPayStatus(m) && payNote(m)) { showPayCard(); return; }
     msgs.scrollTop = msgs.scrollHeight;
   }
   // ---- payment state: hide quick buttons while a payment is pending, keep "I have paid" buttons in sync ----
@@ -1024,13 +1059,12 @@ if (typeof module !== 'undefined') module.exports = QRM;
       socket.on('hashpay:result', function (r) {
         if (!r || !r.ref) return;
         if (!r.success) stopSpin();
-        var cards = msgs.querySelectorAll('button[data-hp-ref]');
-        Array.prototype.forEach.call(cards, function (b) {
-          if (b.getAttribute('data-hp-ref') !== String(r.ref)) return;
-          if (r.success && !r.manual) showWaitPanel(b); else removeWaitPanel(b);
+        Array.prototype.forEach.call(msgs.querySelectorAll('[data-hp-card]'), function (card) {
+          if (card.getAttribute('data-hp-card') !== String(r.ref)) return;
+          var b = card.querySelector('button[data-hp-ref]'); if (!b) return;
           if (r.success && r.manual) { b.classList.remove('enc-hp-go'); b.textContent = 'Request received. Keep your phone nearby'; b.disabled = true; }
-          else if (r.success) { b.classList.remove('enc-hp-go'); var up = b.getAttribute('data-hp-phone') || ''; if (/^\+?254/.test(up)) up = '0' + up.replace(/^\+?254/, ''); b.textContent = 'M-Pesa prompt sent' + (up ? ' to ' + up.replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3') : '') + '. Enter your PIN'; b.disabled = true; }
-          else { b.disabled = false; b.classList.add('enc-hp-go'); hpLabel(b, b.getAttribute('data-hp-amt') || '', b.getAttribute('data-hp-prov') || ''); b.style.opacity = '1'; if (r.message) toast(r.message); }
+          else if (r.success) { setPayError(card, ''); waitShow(card, r.transactionId); }
+          else { waitHide(card); if (!r.silent) setPayError(card, r.message || 'Payment not completed. Tap Pay to try again.'); }
         });
       });
       socket.on('fileError', function (t) { toast(t); });
@@ -1047,9 +1081,6 @@ if (typeof module !== 'undefined') module.exports = QRM;
     document.head.appendChild(s);
     applyStartUI();
   }
-  // After YES: the "check your phone" popup (see showWaitModal) replaces the old long inline panel
-  function removeWaitPanel(b) { closeWaitModal(); }
-  function showWaitPanel(b) { showWaitModal(b && b.getAttribute('data-hp-phone'), (b && b.getAttribute('data-hp-amt') || '').replace(/,/g, ''), b, false, b && b.getAttribute('data-hp-prov')); }
   function applyStartUI() { $('enc-form').style.display = 'none'; $('enc-chips').style.display = 'flex'; $('enc-send').style.display = 'flex'; }
   // actions waiting for the socket to be ready (e.g. booking opened straight after "Proceed to Payment")
   var outbox = [], connecting = false;
