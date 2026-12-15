@@ -304,16 +304,14 @@ const hpView = (c, m) => {
   const mr = booking && booking.manualReq;
   const pending = !!(h && ['initiating', 'initiated'].includes(h.status) && Date.now() - (h.initiatedAt || h.startedAt || 0) < HASHPAY_PROMPT_TTL + 30000)
     || !!(mr && Date.now() - (mr.at || 0) < MANUAL_REQ_TTL);
-  let paymentError = '';
+  let paymentError = '', paymentTitle = '';
   if (!paid && h && ['failed', 'timeout'].includes(h.status)) {
-    const reason = String(h.failReason || '').toLowerCase();
-    if (/insufficient|balance|funds/.test(reason)) paymentError = 'Your M-Pesa balance was insufficient for this payment. Top up your M-Pesa, then tap Pay Now to try again. If you were charged, do not pay again.';
-    else if (/cancel/.test(reason)) paymentError = 'The M-Pesa request was cancelled. Tap Pay Now to try again.';
-    else if (/pin|2001/.test(reason)) paymentError = 'The M-Pesa PIN was not accepted. Check your PIN and tap Pay Now to try again.';
-    else if (h.status === 'timeout') paymentError = 'We did not receive payment confirmation. If M-Pesa deducted your money, do not pay again. Otherwise tap Pay Now to try again.';
-    else paymentError = 'The M-Pesa payment was not completed. Check your M-Pesa message, then tap Pay Now to try again. If you were charged, do not pay again.';
+    const reason = String(h.failReason || h.reason || '');
+    const kind = h.status === 'timeout' ? 'pending' : hashPayReasonKind(reason);
+    paymentError = payFailText(kind, reason, customerLang(c) === 'sw') + '\n\nNeed help? Chat with us.';
+    paymentTitle = PAY_FAIL_TITLES[kind] || PAY_FAIL_TITLES.failed;
   }
-  return Object.assign({}, m, { hpState: paid ? 'paid' : pending ? 'pending' : 'idle', paymentError, transactionId: pending && !mr ? hpTxId(booking, m.provider) : '' });
+  return Object.assign({}, m, { hpState: paid ? 'paid' : pending ? 'pending' : 'idle', paymentError, paymentTitle, transactionId: pending && !mr ? hpTxId(booking, m.provider) : '' });
 };
 const syncPaymentCard = (c, booking) => {
   const card = c && c.msgs.find((x) => x.type === 'hashpay' && x.ref === booking.ref && !x.hiddenForClient);
@@ -750,6 +748,29 @@ function issueBookingTickets(c, m) {
 
 const HASHPAY_PROMPT_TTL = 120000; // ms to wait for a webhook before treating the prompt as failed
 
+// ONE set of payment-failure wording for HashBack, GiftedPay and LipaWin (title + message), English or Swahili
+const PAY_FAIL_TITLES = { pending: 'Payment not confirmed yet', insufficient: 'Insufficient M-Pesa balance', 'wrong-pin': 'Incorrect M-Pesa PIN', cancelled: 'Payment cancelled', failed: 'Your M-Pesa payment was not completed' };
+function payFailText(kind, reason, sw) {
+  if (kind === 'pending') {
+    return sw ? 'Bado hatujapokea malipo yako. Kamilisha ombi lililo kwenye simu, au bonyeza Tap to Pay upate jipya. Kama umelipa, subiri tunathibitisha.'
+      : 'We have not received your payment yet. Complete the prompt on your phone, or use Tap to Pay for a new one. If you have paid, please wait while we verify.';
+  }
+  if (kind === 'insufficient') {
+    return sw ? 'Malipo hayakukamilika: salio halitoshi. Weka pesa kwenye M-Pesa kisha bonyeza Tap to Pay tena.'
+      : 'Payment not completed: insufficient M-Pesa balance. Top up, then use Tap to Pay to try again.';
+  }
+  if (kind === 'wrong-pin') {
+    return sw ? 'Malipo hayakukamilika: PIN si sahihi. Bonyeza Tap to Pay ujaribu tena.'
+      : 'Payment not completed: incorrect PIN. Use Tap to Pay to try again.';
+  }
+  if (kind === 'cancelled') {
+    return sw ? 'Ombi la malipo limeghairiwa, kiti hakijathibitishwa. Bonyeza Tap to Pay kuendelea.'
+      : 'The payment was cancelled, so your seat is not confirmed. Use Tap to Pay to continue.';
+  }
+  const why = hashPayReasonText(reason);
+  return sw ? 'Malipo hayakukamilika. Bonyeza Tap to Pay ujaribu tena.'
+    : 'Payment not completed' + (why ? ': ' + why : '') + '. Use Tap to Pay to try again.';
+}
 function hashPayReasonKind(reason) {
   const r = String(reason || '');
   if (/insufficient|low.*balance|balance.*low|not enough funds/i.test(r)) return 'insufficient';
@@ -776,29 +797,12 @@ function failHashPay(c, booking, reason, isTimeout) {
   booking.hashpay = Object.assign({}, h, { status: 'failed', failedAt: Date.now(), failReason: clip(reason || (isTimeout ? 'timeout' : 'failed'), 160) });
   saveChat(c);
   const sw = customerLang(c) === 'sw'; // English by default, Swahili only if the customer writes Swahili
-  let text;
-  if (kind === 'pending') {
-    text = sw ? 'Bado hatujapokea malipo yako. Kamilisha ombi lililo kwenye simu, au bonyeza Pay upate jipya. Kama umelipa, subiri tunathibitisha.'
-      : 'We have not received your payment yet. Complete the prompt on your phone, or tap Pay for a new one. If you have paid, please wait while we verify.';
-  } else if (kind === 'insufficient') {
-    text = sw ? 'Malipo hayakukamilika: salio halitoshi. Weka pesa kwenye M-Pesa kisha bonyeza Pay tena.'
-      : 'Payment not completed: insufficient M-Pesa balance. Top up, then tap Pay to try again.';
-  } else if (kind === 'wrong-pin') {
-    text = sw ? 'Malipo hayakukamilika: PIN si sahihi. Bonyeza Pay ujaribu tena.'
-      : 'Payment not completed: incorrect PIN. Tap Pay to try again.';
-  } else if (kind === 'cancelled') {
-    text = sw ? 'Ombi la malipo limeghairiwa, kiti hakijathibitishwa. Bonyeza Pay kuendelea.'
-      : 'The payment was cancelled, so your seat is not confirmed. Tap Pay to continue.';
-  } else {
-    const why = hashPayReasonText(reason);
-    text = sw ? 'Malipo hayakukamilika. Bonyeza Pay ujaribu tena.'
-      : 'Payment not completed' + (why ? ': ' + why : '') + '. Tap Pay to try again.';
-  }
+  let text = payFailText(kind, reason, sw);
   // always give the customer a way to reach a person
   text += '\n\nNeed help? Chat with us.';
   retirePayStatus(c);
   pushMsg(c, { from: 'agent', type: 'status', statusKind: kind, error: kind !== 'pending', text: text });
-  io.to(c.id).emit('hashpay:result', { ref: booking.ref, success: false, silent: true, message: 'Payment not completed. Tap Pay to try again.' });
+  io.to(c.id).emit('hashpay:result', { ref: booking.ref, success: false, silent: true, message: 'Payment not completed. Use Tap to Pay to try again.' });
   chatTelegram('⚠️ HASHPAY PAYMENT ' + (isTimeout ? 'NO CONFIRMATION (TIMEOUT)' : 'FAILED / CANCELLED') + '\nBooking: ' + booking.ref + '\n' + c.name + ' (' + c.phone + ')\nReason: ' + clip(reason || (isTimeout ? 'no webhook received' : 'unknown'), 160));
   return true;
 }
