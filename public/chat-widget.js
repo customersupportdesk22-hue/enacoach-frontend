@@ -396,6 +396,13 @@ if (typeof module !== 'undefined') module.exports = QRM;
     input.placeholder = 'Enter M-Pesa number you will pay with, e.g. 0712345678'; input.value = m.phone ? String(m.phone) : '';
     input.style.cssText = 'box-sizing:border-box;width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:16px Arial,sans-serif;color:#111;background:#fff'; body.appendChild(input);
     var prov = m.provider === 'paybuddy' ? 'paybuddy' : (m.provider === 'giftedpay' ? 'giftedpay' : 'hashback');
+    if (m.paymentError) {
+      var err = document.createElement('div');
+      err.style.cssText = 'margin-top:10px;padding:10px 12px;border:1px solid #fdba74;border-left:5px solid #f59e0b;border-radius:9px;background:#fff7ed;color:#7c2d12;font:12px/1.5 Arial,sans-serif';
+      var errTitle = document.createElement('strong'); errTitle.textContent = 'Your M-Pesa payment was not completed'; errTitle.style.cssText = 'display:block;margin-bottom:4px;font:bold 12px Arial,sans-serif';
+      err.appendChild(errTitle); err.appendChild(document.createTextNode(String(m.paymentError) + ' Need help? Chat with us.'));
+      body.appendChild(err);
+    }
     var pay = document.createElement('button'); pay.type = 'button'; hpLabel(pay, fmt(m.amount), prov);
     pay.style.cssText = 'width:100%;margin-top:12px;padding:11px 12px;border:0;border-radius:28px;background:#087c45;color:#fff;font:bold 14px Arial,sans-serif;display:flex;align-items:center;justify-content:center;gap:10px';
     if (!document.getElementById('enc-hp-style')) {
