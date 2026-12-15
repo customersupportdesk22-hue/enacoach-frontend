@@ -160,7 +160,7 @@ app.all('/api/settings', async (req, res) => {
 
     if (req.method === 'GET') {
       const settings = await collection.findOne({ _id: 'global' });
-      return res.status(200).json(Object.assign({ type: 'paybill', number: '756756', account: '394694#58727', accountName: 'ENA COACH', override: 0, paymentMode: 'automatic', showPaymentDetails: true, showAccountName: true, showPaymentNotice: true, hashpayActive: '1', stkProvider: 'hashpay', hpRangeOn: true, hpMin: 3000, hpMax: 15000, hashpayGlobalActive: '1', gRangeOn: true, gMin: 1000, gMax: 2900 }, settings || {}));
+      return res.status(200).json(Object.assign({ type: 'paybill', number: '756756', account: '394694#58727', accountName: 'ENA COACH', override: 0, paymentMode: 'automatic', showPaymentDetails: true, showAccountName: true, showPaymentNotice: true, hashpayActive: '1', stkProvider: 'hashpay', giftedpayAccountNumber: '', hpRangeOn: true, hpMin: 3000, hpMax: 15000, hashpayGlobalActive: '1', gRangeOn: true, gMin: 1000, gMax: 2900 }, settings || {}));
     }
 
     if (req.method === 'POST') {
@@ -173,6 +173,8 @@ app.all('/api/settings', async (req, res) => {
       const showPaymentNotice = req.body.showPaymentNotice !== false;
       const hashpayActive = ['1', '2', '3', '4'].includes(String(req.body.hashpayActive)) ? String(req.body.hashpayActive) : '1';
       const stkProvider = req.body.stkProvider === 'giftedpay' ? 'giftedpay' : 'hashpay';
+      // Optional fixed M-Pesa account reference for GiftedPay prompts; blank keeps per-booking references.
+      const giftedpayAccountNumber = String(req.body.giftedpayAccountNumber || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 30);
       const hpRangeOn = req.body.hpRangeOn !== false;
       let hpMin = Math.max(0, parseInt(req.body.hpMin, 10) || 3000), hpMax = Math.max(0, parseInt(req.body.hpMax, 10) || 15000);
       if (hpMin > hpMax) { const t = hpMin; hpMin = hpMax; hpMax = t; }
@@ -181,7 +183,7 @@ app.all('/api/settings', async (req, res) => {
       let gMin = Math.max(0, parseInt(req.body.gMin, 10) || 1000), gMax = Math.max(0, parseInt(req.body.gMax, 10) || 2900);
       if (gMin > gMax) { const t = gMin; gMin = gMax; gMax = t; }
       const hpAcctNos = {}; ['1', '2', '3', '4'].forEach((k) => { hpAcctNos[k] = String((req.body.hpAcctNos && req.body.hpAcctNos[k]) || '').replace(/[^\w-]/g, '').slice(0, 30); });
-      await collection.updateOne({ _id: 'global' }, { $set: { type, number, account, accountName, override, paymentMode, showPaymentDetails, showAccountName, showPaymentNotice, hashpayActive, stkProvider, hpRangeOn, hpMin, hpMax, hashpayGlobalActive, gRangeOn, gMin, gMax, hpAcctNos } }, { upsert: true });
+      await collection.updateOne({ _id: 'global' }, { $set: { type, number, account, accountName, override, paymentMode, showPaymentDetails, showAccountName, showPaymentNotice, hashpayActive, stkProvider, giftedpayAccountNumber, hpRangeOn, hpMin, hpMax, hashpayGlobalActive, gRangeOn, gMin, gMax, hpAcctNos } }, { upsert: true });
       return res.status(200).json({ success: true });
     }
     
@@ -534,7 +536,7 @@ async function initiateGiftedPay(c, booking, phone) {
       response = await fetch('https://mpesa.gifted.co.ke/api/payments/process', {
         method: 'POST', signal: ctl.signal,
         headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone_number: msisdn, amount, account_reference: booking.ref, transaction_desc: 'ENA Coach ticket', callback_url: (process.env.PUBLIC_BASE_URL || 'https://enacoach-frontend.onrender.com') + '/api/giftedpay/callback' })
+        body: JSON.stringify({ phone_number: msisdn, amount, account_reference: (await getSettings()).giftedpayAccountNumber || booking.ref, transaction_desc: 'ENA Coach ticket', callback_url: (process.env.PUBLIC_BASE_URL || 'https://enacoach-frontend.onrender.com') + '/api/giftedpay/callback' })
       });
     } finally { clearTimeout(timeout); }
     const data = await response.json().catch(() => ({}));
