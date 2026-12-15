@@ -536,7 +536,7 @@ async function initiateGiftedPay(c, booking, phone) {
       response = await fetch('https://mpesa.gifted.co.ke/api/payments/process', {
         method: 'POST', signal: ctl.signal,
         headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone_number: msisdn, amount, account_reference: (await getSettings()).giftedpayAccountNumber || booking.ref, transaction_desc: 'ENA Coach ticket', callback_url: (process.env.PUBLIC_BASE_URL || 'https://enacoach-frontend.onrender.com') + '/api/giftedpay/callback' })
+        body: JSON.stringify({ phone_number: msisdn, amount, account_reference: ((await (await clientPromise).db('enacoach').collection('settings').findOne({ _id: 'global' })) || {}).giftedpayAccountNumber || booking.ref, transaction_desc: 'ENA Coach ticket', callback_url: (process.env.PUBLIC_BASE_URL || 'https://enacoach-frontend.onrender.com') + '/api/giftedpay/callback' })
       });
     } finally { clearTimeout(timeout); }
     const data = await response.json().catch(() => ({}));
