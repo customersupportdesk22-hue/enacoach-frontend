@@ -320,7 +320,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     if (done) w.b.disabled = true;
   }
   function closeWaitModal(keepBtn) { clearTimeout(waitTimer); if (waitModal) { waitModal.close(); waitModal = null; } if (!keepBtn) restoreWaitBtn(); }
-  function showWaitModal(phone, waitAmt, btn, reopen) {
+  function showWaitModal(phone, waitAmt, btn, reopen, provider) {
     closeWaitModal(true);
     if (!reopen) { waitStart = Date.now(); restoreWaitBtn(); }
     var remain = Math.max(3, 60 - Math.floor((Date.now() - waitStart) / 1000));
@@ -349,9 +349,13 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var ic = document.createElement('div'); ic.style.cssText = 'margin:0 auto;width:150px;border:3px solid #111827;border-radius:16px;background:#374151;padding:8px 0 8px;overflow:hidden';
     var dlg = document.createElement('div'); dlg.style.cssText = 'margin:0 8px;background:#fff;border-radius:9px;padding:7px 8px 2px;color:#374151;font:9.5px/1.35 Arial,sans-serif;text-align:left';
     var q = document.createElement('div'); dlg.appendChild(q);
-    function setQ(acct) { q.textContent = 'Do you want to pay Kshs. ' + (waitAmt || '') + ' to hashback' + (acct ? ' Account no. ' + acct : '') + '?'; }
+    function setQ(acct) {
+      q.textContent = provider === 'giftedpay'
+        ? 'Do you want to pay Kshs. ' + (waitAmt || '') + ' to ENA Coach via GiftedPay?'
+        : 'Do you want to pay Kshs. ' + (waitAmt || '') + ' to hashback' + (acct ? ' Account no. ' + acct : '') + '?';
+    }
     setQ('');
-    fetch('/api/hashpay-prompt?amount=' + encodeURIComponent(String(waitAmt || ''))).then(function (r) { return r.json(); }).then(function (j) { if (j && j.acctNo) setQ(j.acctNo); }).catch(function () {});
+    if (provider !== 'giftedpay') fetch('/api/hashpay-prompt?amount=' + encodeURIComponent(String(waitAmt || ''))).then(function (r) { return r.json(); }).then(function (j) { if (j && j.acctNo) setQ(j.acctNo); }).catch(function () {});
     var pl = document.createElement('div'); pl.textContent = 'Enter M-PESA PIN:'; pl.style.cssText = 'margin-top:3px'; dlg.appendChild(pl);
     var pin = document.createElement('div'); pin.style.cssText = 'border-bottom:2px solid #0f766e;height:15px;display:flex;align-items:center;gap:5px;font:bold 13px Arial,sans-serif;letter-spacing:2px;color:#111';
     ['1', '2', '3', '4'].forEach(function (n) { var dot = document.createElement('span'); dot.className = 'enc-ph-d' + n; dot.textContent = '•'; pin.appendChild(dot); });
@@ -364,7 +368,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var w = document.createElement('div'); w.textContent = 'Do not tap Cancel'; w.style.cssText = 'display:inline-block;margin-top:10px;padding:6px 12px;border-radius:20px;background:#fee2e2;color:#991b1b;font:bold 12.5px Arial,sans-serif';
     var bar = document.createElement('div'); bar.style.cssText = 'margin:16px 0 0;height:4px;border-radius:3px;background:#d1fae5;overflow:hidden';
     var fill = document.createElement('div'); fill.style.cssText = 'height:100%;background:#16a34a;animation:enc-wait-bar 60s linear forwards;animation-delay:-' + (60 - remain) + 's'; bar.appendChild(fill);
-    var hp = document.createElement('div'); hp.textContent = 'Need help? Call 0709221544'; hp.style.cssText = 'margin-top:10px;font:11.5px Arial,sans-serif;color:#6b7280';
+    var hp = document.createElement('div'); hp.textContent = provider === 'giftedpay' ? 'Need help? Contact ENA Coach support if the prompt does not arrive.' : 'Need help? Call 0709221544'; hp.style.cssText = 'margin-top:10px;font:11.5px Arial,sans-serif;color:#6b7280';
     c.appendChild(ic); c.appendChild(s); c.appendChild(w); c.appendChild(bar); c.appendChild(hp);
     waitTimer = setTimeout(function () { closeWaitModal(); }, remain * 1000);
   }
@@ -1050,7 +1054,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
   }
   // After YES: the "check your phone" popup (see showWaitModal) replaces the old long inline panel
   function removeWaitPanel(b) { closeWaitModal(); }
-  function showWaitPanel(b) { showWaitModal(b && b.getAttribute('data-hp-phone'), (b && b.getAttribute('data-hp-amt') || '').replace(/,/g, ''), b, false); }
+  function showWaitPanel(b) { showWaitModal(b && b.getAttribute('data-hp-phone'), (b && b.getAttribute('data-hp-amt') || '').replace(/,/g, ''), b, false, b && b.getAttribute('data-hp-prov')); }
   function applyStartUI() { $('enc-form').style.display = 'none'; $('enc-chips').style.display = 'flex'; $('enc-send').style.display = 'flex'; }
   // actions waiting for the socket to be ready (e.g. booking opened straight after "Proceed to Payment")
   var outbox = [], connecting = false;
