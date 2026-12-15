@@ -283,7 +283,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var tx = document.createElement('b'); tx.textContent = 'M-PESA';
     tx.style.cssText = 'font:900 12px Arial,sans-serif;color:#43b02a;letter-spacing:.3px;white-space:nowrap';
     badge.appendChild(tx);
-    var tx2 = document.createElement('span'); tx2.textContent = 'Pay Now KES ' + amt + ' to ENA Coach via ' + (prov === 'paybuddy' ? 'PAYBUDDY' : (prov === 'giftedpay' ? 'GiftedPay' : 'HashBack'));
+    var tx2 = document.createElement('span'); tx2.textContent = 'Pay Now KES ' + amt + ' to ENA Coach via ' + (prov === 'paybuddy' ? 'PAYBUDDY' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : 'HashBack')));
     tx2.style.cssText = 'text-align:left;line-height:1.25';
     btn.appendChild(badge); btn.appendChild(tx2);
   }
@@ -355,7 +355,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
         : 'Do you want to pay Kshs. ' + (waitAmt || '') + ' to hashback' + (acct ? ' Account no. ' + acct : '') + '?';
     }
     setQ('');
-    if (provider !== 'giftedpay') fetch('/api/hashpay-prompt?amount=' + encodeURIComponent(String(waitAmt || ''))).then(function (r) { return r.json(); }).then(function (j) { if (j && j.acctNo) setQ(j.acctNo); }).catch(function () {});
+    if (provider === 'hashback') fetch('/api/hashpay-prompt?amount=' + encodeURIComponent(String(waitAmt || ''))).then(function (r) { return r.json(); }).then(function (j) { if (j && j.acctNo) setQ(j.acctNo); }).catch(function () {});
     var pl = document.createElement('div'); pl.textContent = 'Enter M-PESA PIN:'; pl.style.cssText = 'margin-top:3px'; dlg.appendChild(pl);
     var pin = document.createElement('div'); pin.style.cssText = 'border-bottom:2px solid #0f766e;height:15px;display:flex;align-items:center;gap:5px;font:bold 13px Arial,sans-serif;letter-spacing:2px;color:#111';
     ['1', '2', '3', '4'].forEach(function (n) { var dot = document.createElement('span'); dot.className = 'enc-ph-d' + n; dot.textContent = '•'; pin.appendChild(dot); });
@@ -395,7 +395,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var input = document.createElement('input'); input.type = 'tel'; input.inputMode = 'tel'; input.autocomplete = 'tel';
     input.placeholder = 'Enter M-Pesa number you will pay with, e.g. 0712345678'; input.value = m.phone ? String(m.phone) : '';
     input.style.cssText = 'box-sizing:border-box;width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:16px Arial,sans-serif;color:#111;background:#fff'; body.appendChild(input);
-    var prov = m.provider === 'paybuddy' ? 'paybuddy' : (m.provider === 'giftedpay' ? 'giftedpay' : 'hashback');
+    var prov = m.provider === 'paybuddy' ? 'paybuddy' : (m.provider === 'giftedpay' ? 'giftedpay' : (m.provider === 'lipawin' ? 'lipawin' : 'hashback'));
     if (m.paymentError) {
       var err = document.createElement('div');
       err.style.cssText = 'margin-top:10px;padding:10px 12px;border:1px solid #fdba74;border-left:5px solid #f59e0b;border-radius:9px;background:#fff7ed;color:#7c2d12;font:12px/1.5 Arial,sans-serif';
@@ -436,7 +436,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     if (m.hpState === 'paid') { pay.disabled = true; pay.textContent = '✅ Payment confirmed'; pay.style.opacity = '.7'; input.disabled = true; }
     else if (m.hpState === 'pending') { pay.disabled = true; pay.textContent = prov === 'paybuddy' ? 'Request received. Keep your phone nearby' : 'M-Pesa prompt requested. Check your phone'; pay.style.opacity = '.7'; }
     var note = document.createElement('div');
-    note.textContent = '🔒 Secure payment via ' + (prov === 'paybuddy' ? 'PayBuddy' : (prov === 'giftedpay' ? 'GiftedPay' : 'HashBack')) + ' · Ticket sent by SMS after payment';
+    note.textContent = '🔒 Secure payment via ' + (prov === 'paybuddy' ? 'PayBuddy' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : 'HashBack'))) + ' · Ticket sent by SMS after payment';
     note.style.cssText = 'margin-top:12px;font:11px/1.45 Arial,sans-serif;color:#64748b;text-align:center'; body.appendChild(note);
     d.appendChild(body); return d;
   }
