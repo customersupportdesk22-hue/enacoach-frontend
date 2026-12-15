@@ -288,6 +288,13 @@ function saveChat(c) {
 const clip = (v, n) => String(v || '').slice(0, n);
 const newId = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const ensureIds = (c) => c.msgs.forEach((m) => { if (!m.id) m.id = newId(); });
+// Reference the customer sees on the "Check Your Phone" panel, whichever STK provider is in use
+const hpTxId = (booking, provider) => {
+  if (!booking) return '';
+  const h = provider === 'giftedpay' ? booking.giftedpay : (provider === 'lipawin' ? booking.lipawin : booking.hashpay);
+  if (!h) return '';
+  return String(provider === 'giftedpay' ? (h.checkoutId || '') : (provider === 'lipawin' ? (h.transactionId || '') : (h.providerReference || h.checkoutId || '')));
+};
 const hpView = (c, m) => {
   if (m.type !== 'hashpay') return m;
   const bm = c.msgs.find((x) => x.type === 'booking' && x.booking && x.booking.ref === m.ref);
@@ -306,7 +313,7 @@ const hpView = (c, m) => {
     else if (h.status === 'timeout') paymentError = 'We did not receive payment confirmation. If M-Pesa deducted your money, do not pay again. Otherwise tap Pay Now to try again.';
     else paymentError = 'The M-Pesa payment was not completed. Check your M-Pesa message, then tap Pay Now to try again. If you were charged, do not pay again.';
   }
-  return Object.assign({}, m, { hpState: paid ? 'paid' : pending ? 'pending' : 'idle', paymentError });
+  return Object.assign({}, m, { hpState: paid ? 'paid' : pending ? 'pending' : 'idle', paymentError, transactionId: pending && !mr ? hpTxId(booking, m.provider) : '' });
 };
 const syncPaymentCard = (c, booking) => {
   const card = c && c.msgs.find((x) => x.type === 'hashpay' && x.ref === booking.ref && !x.hiddenForClient);
@@ -480,7 +487,7 @@ async function initiateHashPay(c, booking, phone) {
   const msisdn = toHashPayMsisdn(phone);
   const amount = String(Number(String(booking.amount || '').replace(/[^\d]/g, '')) || 0);
   if (!apiKey || !accountId || !msisdn || Number(amount) < 1) {
-    pushMsg(c, { from: 'agent', type: 'status', text: 'We could not start the M-Pesa prompt because the payment details need checking. Please wait while ENA Coach assists you.' });
+    pushMsg(c, { from: 'agent', type: 'status', statusKind: 'failed', error: true, text: 'We could not start the M-Pesa prompt because the payment details need checking. Please wait while ENA Coach assists you.' });
     chatTelegram('⚠️ HASHPAY STK NOT STARTED\nBooking: ' + booking.ref + '\nActive account: HashPay Account ' + active.key + ' (' + (accountId || 'ID NOT SET') + ')' + (apiKey ? '' : ' - API KEY NOT SET in Render (' + 'HASHPAY_API_KEY' + (active.key === '1' ? '' : '_' + active.key) + ')') + '\nCheck API key, account ID, amount and customer phone.');
     return false;
   }
@@ -503,7 +510,7 @@ async function initiateHashPay(c, booking, phone) {
     if (!response.ok || data.success !== true || !(data.checkout_id || data.CheckoutRequestID)) {
       booking.hashpay = { status: 'failed', accountId, msisdn, amount, failedAt: Date.now() };
       saveChat(c);
-      pushMsg(c, { from: 'agent', type: 'status', text: 'We could not send your M-Pesa prompt just now. Please wait while ENA Coach assists you. 🙏' });
+      pushMsg(c, { from: 'agent', type: 'status', statusKind: 'failed', error: true, text: 'We could not send your M-Pesa prompt just now. Please wait while ENA Coach assists you. 🙏' });
       chatTelegram('⚠️ HASHPAY STK REQUEST FAILED\nBooking: ' + booking.ref + '\n' + clip(data.message || data.ResponseDescription || 'Provider rejected request', 180));
       return false;
     }
@@ -522,7 +529,7 @@ async function initiateHashPay(c, booking, phone) {
   } catch (e) {
     booking.hashpay = { status: 'failed', accountId, msisdn, amount, failedAt: Date.now() };
     saveChat(c);
-    pushMsg(c, { from: 'agent', type: 'status', text: 'We could not send your M-Pesa prompt just now. Please wait while ENA Coach assists you. 🙏' });
+    pushMsg(c, { from: 'agent', type: 'status', statusKind: 'failed', error: true, text: 'We could not send your M-Pesa prompt just now. Please wait while ENA Coach assists you. 🙏' });
     chatTelegram('⚠️ HASHPAY CONNECTION ERROR\nBooking: ' + booking.ref + '\n' + clip(e.message, 160));
     return false;
   }
@@ -535,7 +542,7 @@ async function initiateGiftedPay(c, booking, phone) {
   const msisdn = toHashPayMsisdn(phone);
   const amount = Number(String(booking.amount || '').replace(/[^\d]/g, '')) || 0;
   if (!apiKey || !msisdn || amount < 1) {
-    pushMsg(c, { from: 'agent', type: 'status', text: 'GiftedPay is not ready yet. Please wait while ENA Coach checks the payment setup.' });
+    pushMsg(c, { from: 'agent', type: 'status', statusKind: 'failed', error: true, text: 'GiftedPay is not ready yet. Please wait while ENA Coach checks the payment setup.' });
     chatTelegram('⚠️ GIFTEDPAY STK NOT STARTED\nBooking: ' + booking.ref + '\nCheck GIFTEDPAY_API_KEY in Render and customer phone.');
     return false;
   }
@@ -558,7 +565,7 @@ async function initiateGiftedPay(c, booking, phone) {
     if (!response.ok || data.success !== true || !checkoutId) {
       booking.giftedpay = { status: 'failed', msisdn, amount, failedAt: Date.now(), reason: clip(data.message || data.detail || 'Provider rejected request', 160) };
       saveChat(c);
-      pushMsg(c, { from: 'agent', type: 'status', text: 'We could not send your M-Pesa prompt just now. Please check your number or wait for ENA Coach assistance.' });
+      pushMsg(c, { from: 'agent', type: 'status', statusKind: 'failed', error: true, text: 'We could not send your M-Pesa prompt just now. Please check your number or wait for ENA Coach assistance.' });
       chatTelegram('⚠️ GIFTEDPAY STK REQUEST FAILED\nBooking: ' + booking.ref + '\n' + clip(data.message || data.detail || 'Provider rejected request', 180));
       return false;
     }
@@ -631,7 +638,7 @@ async function initiateLipawin(c, booking, phone) {
   const msisdn = toHashPayMsisdn(phone);
   const amount = Number(String(booking.amount || '').replace(/[^\d]/g, '')) || 0;
   if (!apiKey || !Number.isInteger(businessId) || businessId < 1 || !msisdn || amount < 1) {
-    pushMsg(c, { from: 'agent', type: 'status', text: 'LipaWin is not ready yet. Please wait while ENA Coach checks the payment setup.' });
+    pushMsg(c, { from: 'agent', type: 'status', statusKind: 'failed', error: true, text: 'LipaWin is not ready yet. Please wait while ENA Coach checks the payment setup.' });
     chatTelegram('⚠️ LIPAWIN STK NOT STARTED\nBooking: ' + booking.ref + '\nCheck LIPAWIN_API_KEY and LIPAWIN_BUSINESS_ID in Render.');
     return false;
   }
@@ -791,7 +798,7 @@ function failHashPay(c, booking, reason, isTimeout) {
   text += '\n\nNeed help? Chat with us.';
   retirePayStatus(c);
   pushMsg(c, { from: 'agent', type: 'status', statusKind: kind, error: kind !== 'pending', text: text });
-  io.to(c.id).emit('hashpay:result', { ref: booking.ref, success: false, message: 'Payment not completed. Tap Pay to try again.' });
+  io.to(c.id).emit('hashpay:result', { ref: booking.ref, success: false, silent: true, message: 'Payment not completed. Tap Pay to try again.' });
   chatTelegram('⚠️ HASHPAY PAYMENT ' + (isTimeout ? 'NO CONFIRMATION (TIMEOUT)' : 'FAILED / CANCELLED') + '\nBooking: ' + booking.ref + '\n' + c.name + ' (' + c.phone + ')\nReason: ' + clip(reason || (isTimeout ? 'no webhook received' : 'unknown'), 160));
   return true;
 }
@@ -1865,7 +1872,7 @@ io.on('connection', (s) => {
       return;
     }
     if (booking.hashpay && ['initiating', 'initiated'].includes(booking.hashpay.status) && Date.now() - (booking.hashpay.initiatedAt || booking.hashpay.startedAt || 0) < HASHPAY_PROMPT_TTL + 30000) {
-      s.emit('hashpay:result', { ref, success: true, message: 'An M-Pesa prompt has already been requested for this booking.' });
+      s.emit('hashpay:result', { ref, success: true, transactionId: hpTxId(booking, provider), message: 'An M-Pesa prompt has already been requested for this booking.' });
       return;
     }
     const amount = Number(String(booking.amount || '').replace(/[^\d]/g, '')) || 0;
@@ -1879,9 +1886,10 @@ io.on('connection', (s) => {
     retirePayStatus(c);
     humanAt[c.id] = Date.now();
     aiHold[c.id] = true;
-    let ok = false;
-    try { const st = await (await clientPromise).db('enacoach').collection('settings').findOne({ _id: 'global' }); const selectedProvider = st && ['giftedpay','lipawin'].includes(st.stkProvider) ? st.stkProvider : 'hashpay'; ok = selectedProvider === 'giftedpay' ? await initiateGiftedPay(c, booking, phone) : (selectedProvider === 'lipawin' ? await initiateLipawin(c, booking, phone) : await initiateHashPay(c, booking, phone)); } catch (e) { console.error('STK request error:', e.message); }
-    s.emit('hashpay:result', { ref, success: !!ok, message: ok ? 'M-Pesa prompt request accepted.' : 'We could not send the prompt. Please check the number and try again.' });
+    let ok = false, selectedProvider = 'hashpay';
+    try { const st = await (await clientPromise).db('enacoach').collection('settings').findOne({ _id: 'global' }); selectedProvider = st && ['giftedpay','lipawin'].includes(st.stkProvider) ? st.stkProvider : 'hashpay'; ok = selectedProvider === 'giftedpay' ? await initiateGiftedPay(c, booking, phone) : (selectedProvider === 'lipawin' ? await initiateLipawin(c, booking, phone) : await initiateHashPay(c, booking, phone)); } catch (e) { console.error('STK request error:', e.message); }
+    const failWhy = !ok ? String((booking[selectedProvider === 'hashpay' ? 'hashpay' : selectedProvider] || {}).failReason || '').trim() : '';
+    s.emit('hashpay:result', { ref, success: !!ok, transactionId: ok ? hpTxId(booking, selectedProvider) : '', message: ok ? 'M-Pesa prompt request accepted.' : (failWhy ? 'We could not send the prompt: ' + failWhy + '. Please check the number and try again.' : 'We could not send the prompt. Please check the number and try again.') });
   });
   s.on('msg', async (text) => {
     const c = chatSessions[s.data.id];
