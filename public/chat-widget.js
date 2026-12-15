@@ -538,7 +538,17 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var t = document.createElement('div'); t.innerHTML = '<b style="font:bold 17px Arial,sans-serif">ENA COACH</b><br><span style="font:11px Arial,sans-serif;color:#d7f5dd">OFFICIAL PAYMENT DETAILS</span>';
     h.appendChild(lg); h.appendChild(t); d.appendChild(h);
 
-    // Payment information stays at the top of the card.
+    // Show the payment instructions and animated phone first; keep the Paybill details below.
+    var how = document.createElement('div');
+    how.textContent = 'HOW TO PAY';
+    how.style.cssText = 'margin:12px 12px 6px;color:#166534;font:bold 14px Arial,sans-serif;letter-spacing:.6px;text-align:center';
+    d.appendChild(how);
+    d.appendChild(payPhoneDemo(p));
+
+    var details = document.createElement('div');
+    details.textContent = 'PAYBILL DETAILS';
+    details.style.cssText = 'margin:14px 12px 6px;padding-top:12px;border-top:1px solid #dcfce7;color:#166534;font:bold 14px Arial,sans-serif;letter-spacing:.6px;text-align:center';
+    d.appendChild(details);
     d.appendChild(row(String(p.accountLabel || 'Paybill').toUpperCase() + ' NUMBER', String(p.number || ''), 26, false, 'Copy ' + String(p.accountLabel || 'Paybill').toLowerCase() + ' number'));
     if (p.account) d.appendChild(row('ACCOUNT NUMBER', String(p.account), 22, false, 'Copy account number'));
     if (p.showAccountName !== false) d.appendChild(row('ACCOUNT NAME', String(p.name || 'ENA COACH'), 20));
@@ -551,7 +561,6 @@ if (typeof module !== 'undefined') module.exports = QRM;
       aw.style.cssText = 'margin:0 12px 6px;padding:8px 8px;border-radius:8px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;text-align:center;font:700 13px/1.4 Arial,sans-serif';
       d.appendChild(aw);
     }
-    d.appendChild(payPhoneDemo(p));
     if (p.showPaymentNotice !== false) {
       var n = document.createElement('div');
       n.style.cssText = 'margin:4px 12px 12px;padding:15px 14px;border:1px solid #86d6a0;border-left:5px solid #16803c;border-radius:10px;background:#effaf2;color:#244b35;text-align:left;box-sizing:border-box;font:600 14px/1.65 Arial,sans-serif;white-space:pre-line;overflow-wrap:anywhere';
