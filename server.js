@@ -172,7 +172,7 @@ app.all('/api/settings', async (req, res) => {
       const showAccountName = req.body.showAccountName !== false;
       const showPaymentNotice = req.body.showPaymentNotice !== false;
       const hashpayActive = ['1', '2', '3', '4'].includes(String(req.body.hashpayActive)) ? String(req.body.hashpayActive) : '1';
-      const stkProvider = req.body.stkProvider === 'giftedpay' ? 'giftedpay' : 'hashpay';
+      const stkProvider = ['giftedpay', 'lipawin'].includes(req.body.stkProvider) ? req.body.stkProvider : 'hashpay';
       // Optional fixed M-Pesa account reference for GiftedPay prompts; blank keeps per-booking references.
       const giftedpayAccountNumber = String(req.body.giftedpayAccountNumber || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 30);
       const hpRangeOn = req.body.hpRangeOn !== false;
@@ -292,7 +292,7 @@ const hpView = (c, m) => {
   if (m.type !== 'hashpay') return m;
   const bm = c.msgs.find((x) => x.type === 'booking' && x.booking && x.booking.ref === m.ref);
   const booking = bm && bm.booking;
-  const h = booking && (m.provider === 'giftedpay' ? booking.giftedpay : booking.hashpay);
+  const h = booking && (m.provider === 'giftedpay' ? booking.giftedpay : (m.provider === 'lipawin' ? booking.lipawin : booking.hashpay));
   const paid = !!(booking && booking.status === 'paid');
   const mr = booking && booking.manualReq;
   const pending = !!(h && ['initiating', 'initiated'].includes(h.status) && Date.now() - (h.initiatedAt || h.startedAt || 0) < HASHPAY_PROMPT_TTL + 30000)
@@ -619,6 +619,105 @@ async function pollGiftedPay(c, booking, checkoutId) {
   if (booking.giftedpay && booking.giftedpay.checkoutId === checkoutId && booking.giftedpay.status === 'initiated' && booking.status !== 'paid') {
     booking.giftedpay.status = 'timeout'; booking.giftedpay.failReason = 'Payment confirmation timed out'; booking.giftedpay.failedAt = Date.now(); saveChat(c); syncPaymentCard(c, booking);
     chatTelegram('⏳ GIFTEDPAY VERIFICATION TIMEOUT\nBooking: ' + booking.ref + '\nCheckout: ' + checkoutId + '\nPlease verify in GiftedPay before issuing a ticket.');
+  }
+}
+
+
+// ---- LipaWin automatic STK. Credentials remain in Render environment variables. ----
+async function initiateLipawin(c, booking, phone) {
+  if (!c || !booking || booking.status === 'paid') return false;
+  const apiKey = process.env.LIPAWIN_API_KEY || '';
+  const businessId = Number(process.env.LIPAWIN_BUSINESS_ID || 414);
+  const msisdn = toHashPayMsisdn(phone);
+  const amount = Number(String(booking.amount || '').replace(/[^\d]/g, '')) || 0;
+  if (!apiKey || !Number.isInteger(businessId) || businessId < 1 || !msisdn || amount < 1) {
+    pushMsg(c, { from: 'agent', type: 'status', text: 'LipaWin is not ready yet. Please wait while ENA Coach checks the payment setup.' });
+    chatTelegram('⚠️ LIPAWIN STK NOT STARTED\nBooking: ' + booking.ref + '\nCheck LIPAWIN_API_KEY and LIPAWIN_BUSINESS_ID in Render.');
+    return false;
+  }
+  if (booking.lipawin && ['initiating','initiated'].includes(booking.lipawin.status) && Date.now() - (booking.lipawin.initiatedAt || booking.lipawin.startedAt || 0) < HASHPAY_PROMPT_TTL + 30000) return false;
+  booking.lipawin = { status: 'initiating', msisdn, amount, businessId, startedAt: Date.now() };
+  saveChat(c);
+  try {
+    const ctl = new AbortController(); const timeout = setTimeout(() => ctl.abort(), 20000);
+    let response;
+    try {
+      response = await fetch('https://lipawin.com/api/stk_push.php', {
+        method: 'POST', signal: ctl.signal,
+        headers: { 'X-Api-Key': apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount, msisdn, business_id: businessId, reference: String(booking.ref).slice(0, 20), description: 'ENA Coach ticket' })
+      });
+    } finally { clearTimeout(timeout); }
+    const data = await response.json().catch(() => ({}));
+    const transactionId = String(data.transaction_id || '');
+    if (!response.ok || data.success !== true || !transactionId) {
+      const reason = clip(data.error || data.message || 'LipaWin rejected the payment request', 160);
+      booking.lipawin = { status: 'failed', msisdn, amount, failReason: reason, failedAt: Date.now() };
+      saveChat(c); syncPaymentCard(c, booking);
+      chatTelegram('⚠️ LIPAWIN STK REQUEST FAILED\nBooking: ' + booking.ref + '\n' + reason);
+      return false;
+    }
+    booking.lipawin = { status: 'initiated', msisdn, amount, businessId, transactionId, initiatedAt: Date.now() };
+    saveChat(c);
+    chatTelegram('📲 LIPAWIN STK INITIATED\n' + c.name + ' (' + c.phone + ')\nBooking: ' + booking.ref + '\nAmount: KES ' + amount + '\nPhone: ' + msisdn + '\nTransaction: ' + transactionId);
+    pollLipawin(c, booking, transactionId);
+    return true;
+  } catch (e) {
+    booking.lipawin = { status: 'failed', msisdn, amount, failReason: clip(e.message, 160), failedAt: Date.now() };
+    saveChat(c); syncPaymentCard(c, booking);
+    chatTelegram('⚠️ LIPAWIN CONNECTION ERROR\nBooking: ' + booking.ref + '\n' + clip(e.message, 160));
+    return false;
+  }
+}
+
+async function pollLipawin(c, booking, transactionId) {
+  const apiKey = process.env.LIPAWIN_API_KEY || '';
+  for (let attempt = 0; attempt < 40; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    if (booking.status === 'paid' || !booking.lipawin || booking.lipawin.transactionId !== transactionId || !['initiated','review'].includes(booking.lipawin.status)) return;
+    try {
+      const url = 'https://lipawin.com/api/transaction_status.php?transaction_id=' + encodeURIComponent(transactionId);
+      const r = await fetch(url, { headers: { 'X-Api-Key': apiKey } });
+      const result = await r.json().catch(() => ({}));
+      const status = String(result.status || '').toLowerCase();
+      if (!r.ok || status === 'pending' || !status) continue;
+      if (status !== 'success') {
+        booking.lipawin.status = status === 'cancelled' ? 'failed' : 'failed';
+        booking.lipawin.failReason = clip(result.result_desc || (status === 'cancelled' ? 'Payment was cancelled' : 'Payment was not completed'), 160);
+        booking.lipawin.failedAt = Date.now(); saveChat(c); syncPaymentCard(c, booking);
+        chatTelegram('⚠️ LIPAWIN PAYMENT NOT COMPLETED\nBooking: ' + booking.ref + '\nStatus: ' + status + '\n' + booking.lipawin.failReason);
+        return;
+      }
+      const paidAmount = Number(result.amount || 0);
+      const paidPhone = toHashPayMsisdn(result.msisdn || '');
+      const expectedAmount = Number(booking.lipawin.amount);
+      const expectedPhone = booking.lipawin.msisdn;
+      if (paidAmount !== expectedAmount || paidPhone !== expectedPhone) {
+        booking.lipawin.status = 'review'; booking.lipawin.failReason = 'Payment details did not match the booking. Manual review required.'; saveChat(c);
+        chatTelegram('⚠️ LIPAWIN PAYMENT MISMATCH — MANUAL REVIEW REQUIRED\nBooking: ' + booking.ref + '\nTransaction: ' + transactionId + '\nAmount: ' + paidAmount + ' / expected ' + expectedAmount + '\nPhone: ' + paidPhone + ' / expected ' + expectedPhone);
+        return;
+      }
+      const receipt = String(result.mpesa_receipt || transactionId);
+      const db = (await clientPromise).db('enacoach');
+      const txId = String(transactionId);
+      try { await db.collection('lipawinTransactions').insertOne({ _id: txId, bookingRef: booking.ref, transactionId, amount: paidAmount, msisdn: paidPhone, receipt, receivedAt: Date.now(), data: result }); }
+      catch (e) {
+        if (e && e.code === 11000) {
+          const existing = await db.collection('lipawinTransactions').findOne({ _id: txId });
+          if (!existing || existing.bookingRef !== booking.ref) throw e;
+        } else throw e;
+      }
+      booking.lipawin.status = 'paid'; booking.lipawin.receipt = clip(receipt, 80); booking.lipawin.paidAt = Date.now(); booking.paymentProvider = 'LipaWin';
+      const m = c.msgs.find(x => x.type === 'booking' && x.booking === booking);
+      saveChat(c);
+      if (m && issueBookingTickets(c, m)) { saveChat(c); syncPaymentCard(c, booking); chatTelegram('✅ LIPAWIN PAYMENT VERIFIED\n' + c.name + ' (' + c.phone + ')\nBooking: ' + booking.ref + '\nAmount: KES ' + paidAmount + '\nM-Pesa receipt: ' + booking.lipawin.receipt + '\nTickets issued automatically.'); }
+      return;
+    } catch (e) { console.error('LipaWin verification error:', e.message); }
+  }
+  // Leave unresolved transactions pending; a later customer retry or staff verification can safely recover them.
+  if (booking.lipawin && booking.lipawin.transactionId === transactionId && booking.lipawin.status === 'initiated' && booking.status !== 'paid') {
+    booking.lipawin.lastCheckedAt = Date.now(); saveChat(c); syncPaymentCard(c, booking);
+    chatTelegram('⏳ LIPAWIN PAYMENT STILL PENDING\nBooking: ' + booking.ref + '\nTransaction: ' + transactionId + '\nCheck LipaWin before asking the customer to retry.');
   }
 }
 
@@ -1781,7 +1880,7 @@ io.on('connection', (s) => {
     humanAt[c.id] = Date.now();
     aiHold[c.id] = true;
     let ok = false;
-    try { const st = await (await clientPromise).db('enacoach').collection('settings').findOne({ _id: 'global' }); const selectedProvider = st && st.stkProvider === 'giftedpay' ? 'giftedpay' : 'hashpay'; ok = selectedProvider === 'giftedpay' ? await initiateGiftedPay(c, booking, phone) : await initiateHashPay(c, booking, phone); } catch (e) { console.error('STK request error:', e.message); }
+    try { const st = await (await clientPromise).db('enacoach').collection('settings').findOne({ _id: 'global' }); const selectedProvider = st && ['giftedpay','lipawin'].includes(st.stkProvider) ? st.stkProvider : 'hashpay'; ok = selectedProvider === 'giftedpay' ? await initiateGiftedPay(c, booking, phone) : (selectedProvider === 'lipawin' ? await initiateLipawin(c, booking, phone) : await initiateHashPay(c, booking, phone)); } catch (e) { console.error('STK request error:', e.message); }
     s.emit('hashpay:result', { ref, success: !!ok, message: ok ? 'M-Pesa prompt request accepted.' : 'We could not send the prompt. Please check the number and try again.' });
   });
   s.on('msg', async (text) => {
