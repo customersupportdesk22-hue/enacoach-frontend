@@ -468,7 +468,7 @@ async function sendHashPayCard(c, booking, provider) {
   const amount = Number(String(booking.amount || '').replace(/[^\d]/g, '')) || 0;
   if (amount < 1 || c.msgs.some((m) => m.type === 'hashpay' && m.ref === booking.ref && !m.hiddenForClient)) return;
   let selected = provider === 'paybuddy' ? 'paybuddy' : 'hashback';
-  if (selected !== 'paybuddy') { try { const db = (await clientPromise).db('enacoach'); const st = await db.collection('settings').findOne({ _id: 'global' }); if (st && st.stkProvider === 'giftedpay') selected = 'giftedpay'; } catch (_) {} }
+  if (selected !== 'paybuddy') { try { const db = (await clientPromise).db('enacoach'); const st = await db.collection('settings').findOne({ _id: 'global' }); if (st && ['giftedpay','lipawin'].includes(st.stkProvider)) selected = st.stkProvider; } catch (_) {} }
   pushMsg(c, { from: 'agent', type: 'hashpay', provider: selected, ref: booking.ref, amount, phone: hpPhone(booking), trip: (booking.from && booking.to) ? clip(booking.from + ' → ' + booking.to, 80) : '' });
 }
 
