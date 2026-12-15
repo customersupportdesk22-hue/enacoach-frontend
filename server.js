@@ -572,7 +572,7 @@ async function pollGiftedPay(c, booking, checkoutId) {
       if (status === 'pending' || !status) continue;
       if (status !== 'completed') {
         booking.giftedpay.status = 'failed'; booking.giftedpay.failReason = clip(result.data && result.data.result_desc || status, 160); booking.giftedpay.failedAt = Date.now(); saveChat(c);
-        pushMsg(c, { from: 'agent', type: 'status', text: 'GiftedPay did not confirm the payment. If you completed payment, please wait while ENA Coach verifies it.' });
+        pushMsg(c, { from: 'agent', type: 'status', statusKind: 'failed', text: '❌ GIFTEDPAY PAYMENT FAILED\nYour M-Pesa payment was not completed. No ticket has been issued. Check your M-Pesa message or balance, then tap Pay Now to try again. If you were charged, do not pay again; contact ENA Coach support for verification.' });
         chatTelegram('⚠️ GIFTEDPAY PAYMENT NOT COMPLETED\nBooking: ' + booking.ref + '\nStatus: ' + status + '\n' + clip(booking.giftedpay.failReason, 160));
         return;
       }
@@ -605,7 +605,7 @@ async function pollGiftedPay(c, booking, checkoutId) {
   }
   if (booking.giftedpay && booking.giftedpay.checkoutId === checkoutId && booking.giftedpay.status === 'initiated' && booking.status !== 'paid') {
     booking.giftedpay.status = 'timeout'; booking.giftedpay.failedAt = Date.now(); saveChat(c);
-    pushMsg(c, { from: 'agent', type: 'status', text: 'We have not received payment confirmation yet. If you paid, please wait while ENA Coach checks it before trying again.' });
+    pushMsg(c, { from: 'agent', type: 'status', statusKind: 'failed', text: '⏳ GIFTEDPAY PAYMENT NOT CONFIRMED\nWe did not receive confirmation before the request timed out. If M-Pesa deducted your money, do not pay again; contact ENA Coach support so we can verify it. Otherwise, you can try Pay Now again.' });
     chatTelegram('⏳ GIFTEDPAY VERIFICATION TIMEOUT\nBooking: ' + booking.ref + '\nCheckout: ' + checkoutId + '\nPlease verify in GiftedPay before issuing a ticket.');
   }
 }
