@@ -109,6 +109,7 @@
     <small style="display:block;color:#6B7280;margin-top:6px">Only one automatic STK provider is active at a time. Change it here. API keys stay securely in Render environment variables.</small>
   </div>
   <div class="form-group"><label>GiftedPay API key setup</label><small style="display:block;color:#6B7280">Add GIFTEDPAY_API_KEY in Render → Environment. Do not paste the API key into this page. Your GiftedPay app must be in Live mode to accept customer payments.</small></div>
+  <div class="form-group"><label>GiftedPay M-Pesa Account Number (shown on customer STK prompt)</label><input type="text" id="giftedpayAccountNumber" maxlength="30" inputmode="text" placeholder="Enter account number to display"><small style="display:block;color:#6B7280;margin-top:6px">Enter the account number you want customers to see instead of the generated booking reference. Leave blank to keep unique booking references. Confirm the accepted format with GiftedPay before using a fixed value.</small></div>
 
   <h3>4. Telegram Notifications (Set in Render)</h3>
   <p style="text-align: left; font-size: 12px; margin-bottom: 10px;">Telegram Token and Chat ID are stored in Render Environment Variables.</p>
@@ -159,6 +160,7 @@
       document.getElementById('fareOverride').value = data.override || 0;
       document.getElementById('paymentMode').value = data.paymentMode || 'automatic';
       document.getElementById('stkProvider').value = data.stkProvider === 'giftedpay' ? 'giftedpay' : 'hashpay';
+      document.getElementById('giftedpayAccountNumber').value = data.giftedpayAccountNumber || '';
       document.getElementById('hashpayActive').value = ['1', '2', '3', '4'].includes(String(data.hashpayActive)) ? String(data.hashpayActive) : '1';
       document.getElementById('hpRangeOn').checked = data.hpRangeOn !== false;
       document.getElementById('hpMin').value = data.hpMin || 3000;
@@ -284,6 +286,7 @@
           showPaymentDetails: document.getElementById('showPaymentDetails').checked,
           paymentMode: document.getElementById('paymentMode').value,
           stkProvider: document.getElementById('stkProvider').value,
+          giftedpayAccountNumber: document.getElementById('giftedpayAccountNumber').value.trim(),
           hashpayActive: document.getElementById('hashpayActive').value,
           hashpayGlobalActive: document.getElementById('hashpayGlobalActive').value,
           gRangeOn: document.getElementById('gRangeOn').checked,
