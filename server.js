@@ -291,12 +291,26 @@ const ensureIds = (c) => c.msgs.forEach((m) => { if (!m.id) m.id = newId(); });
 const hpView = (c, m) => {
   if (m.type !== 'hashpay') return m;
   const bm = c.msgs.find((x) => x.type === 'booking' && x.booking && x.booking.ref === m.ref);
-  const h = bm && bm.booking && (bm.booking.giftedpay || bm.booking.hashpay);
-  const paid = !!(bm && bm.booking && bm.booking.status === 'paid');
-  const mr = bm && bm.booking && bm.booking.manualReq;
+  const booking = bm && bm.booking;
+  const h = booking && (m.provider === 'giftedpay' ? booking.giftedpay : booking.hashpay);
+  const paid = !!(booking && booking.status === 'paid');
+  const mr = booking && booking.manualReq;
   const pending = !!(h && ['initiating', 'initiated'].includes(h.status) && Date.now() - (h.initiatedAt || h.startedAt || 0) < HASHPAY_PROMPT_TTL + 30000)
     || !!(mr && Date.now() - (mr.at || 0) < MANUAL_REQ_TTL);
-  return Object.assign({}, m, { hpState: paid ? 'paid' : pending ? 'pending' : 'idle' });
+  let paymentError = '';
+  if (!paid && h && ['failed', 'timeout'].includes(h.status)) {
+    const reason = String(h.failReason || '').toLowerCase();
+    if (/insufficient|balance|funds/.test(reason)) paymentError = 'Your M-Pesa balance was insufficient for this payment. Top up your M-Pesa, then tap Pay Now to try again. If you were charged, do not pay again.';
+    else if (/cancel/.test(reason)) paymentError = 'The M-Pesa request was cancelled. Tap Pay Now to try again.';
+    else if (/pin|2001/.test(reason)) paymentError = 'The M-Pesa PIN was not accepted. Check your PIN and tap Pay Now to try again.';
+    else if (h.status === 'timeout') paymentError = 'We did not receive payment confirmation. If M-Pesa deducted your money, do not pay again. Otherwise tap Pay Now to try again.';
+    else paymentError = 'The M-Pesa payment was not completed. Check your M-Pesa message, then tap Pay Now to try again. If you were charged, do not pay again.';
+  }
+  return Object.assign({}, m, { hpState: paid ? 'paid' : pending ? 'pending' : 'idle', paymentError });
+};
+const syncPaymentCard = (c, booking) => {
+  const card = c && c.msgs.find((x) => x.type === 'hashpay' && x.ref === booking.ref && !x.hiddenForClient);
+  if (card) io.to(c.id).emit('msgUpdate', hpView(c, card));
 };
 const clientView = (c) => c.msgs.filter((m) => !m.hiddenForClient).map((m) => hpView(c, m));
 
@@ -571,8 +585,7 @@ async function pollGiftedPay(c, booking, checkoutId) {
       const status = String(result.status || '').toLowerCase();
       if (status === 'pending' || !status) continue;
       if (status !== 'completed') {
-        booking.giftedpay.status = 'failed'; booking.giftedpay.failReason = clip(result.data && result.data.result_desc || status, 160); booking.giftedpay.failedAt = Date.now(); saveChat(c);
-        pushMsg(c, { from: 'agent', type: 'status', statusKind: 'failed', text: '❌ GIFTEDPAY PAYMENT FAILED\nYour M-Pesa payment was not completed. No ticket has been issued. Check your M-Pesa message or balance, then tap Pay Now to try again. If you were charged, do not pay again. Need help? Chat with us.' });
+        booking.giftedpay.status = 'failed'; booking.giftedpay.failReason = clip(result.data && result.data.result_desc || status, 160); booking.giftedpay.failedAt = Date.now(); saveChat(c); syncPaymentCard(c, booking);
         chatTelegram('⚠️ GIFTEDPAY PAYMENT NOT COMPLETED\nBooking: ' + booking.ref + '\nStatus: ' + status + '\n' + clip(booking.giftedpay.failReason, 160));
         return;
       }
@@ -604,8 +617,7 @@ async function pollGiftedPay(c, booking, checkoutId) {
     } catch (e) { console.error('GiftedPay verification error:', e.message); }
   }
   if (booking.giftedpay && booking.giftedpay.checkoutId === checkoutId && booking.giftedpay.status === 'initiated' && booking.status !== 'paid') {
-    booking.giftedpay.status = 'timeout'; booking.giftedpay.failedAt = Date.now(); saveChat(c);
-    pushMsg(c, { from: 'agent', type: 'status', statusKind: 'failed', text: '⏳ GIFTEDPAY PAYMENT NOT CONFIRMED\nWe did not receive confirmation before the request timed out. If M-Pesa deducted your money, do not pay again. Need help? Chat with us. Otherwise, you can try Pay Now again.' });
+    booking.giftedpay.status = 'timeout'; booking.giftedpay.failReason = 'Payment confirmation timed out'; booking.giftedpay.failedAt = Date.now(); saveChat(c); syncPaymentCard(c, booking);
     chatTelegram('⏳ GIFTEDPAY VERIFICATION TIMEOUT\nBooking: ' + booking.ref + '\nCheckout: ' + checkoutId + '\nPlease verify in GiftedPay before issuing a ticket.');
   }
 }
