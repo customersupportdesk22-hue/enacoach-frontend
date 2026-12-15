@@ -283,7 +283,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var tx = document.createElement('b'); tx.textContent = 'M-PESA';
     tx.style.cssText = 'font:900 12px Arial,sans-serif;color:#43b02a;letter-spacing:.3px;white-space:nowrap';
     badge.appendChild(tx);
-    var tx2 = document.createElement('span'); tx2.textContent = 'Pay Now KES ' + amt + ' to ENA Coach via ' + (prov === 'paybuddy' ? 'PAYBUDDY' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : 'HashBack')));
+    var tx2 = document.createElement('span'); tx2.textContent = 'Tap to Pay KES ' + amt + ' to ENA Coach via ' + (prov === 'paybuddy' ? 'PAYBUDDY' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : 'HashBack')));
     tx2.style.cssText = 'text-align:left;line-height:1.25';
     btn.appendChild(badge); btn.appendChild(tx2);
   }
@@ -323,8 +323,11 @@ if (typeof module !== 'undefined') module.exports = QRM;
     if (!text) { if (slot && slot.parentNode) slot.parentNode.removeChild(slot); return true; }
     if (!slot) {
       slot = document.createElement('div'); slot.className = 'enc-hp-err'; slot.setAttribute('role', 'alert');
-      var anchor = card.querySelector('.enc-hp-wait') || card.querySelector('button[data-hp-ref]');
-      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(slot, anchor);
+      // Errors always sit BELOW the Pay button (same for HashBack, GiftedPay and LipaWin), so the button never jumps when one appears.
+      // Anchor = the "Secure payment via ..." note under the button; fallback = right after the Pay button.
+      var note = card.querySelector('.enc-hp-note'), payBtn = card.querySelector('button[data-hp-ref]');
+      if (note && note.parentNode) note.parentNode.insertBefore(slot, note);
+      else if (payBtn && payBtn.parentNode) payBtn.parentNode.insertBefore(slot, payBtn.nextSibling);
       else (card.querySelector('.enc-hp-body') || card).appendChild(slot);
     }
     var info = !!opt.info;
@@ -335,6 +338,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     t.style.cssText = 'display:block;margin-bottom:4px;font:bold 12px Arial,sans-serif';
     slot.appendChild(t);
     slot.appendChild(document.createTextNode(String(text).replace(/\s*Need help\? Chat with us\.\s*$/i, '').trim() + (info ? '' : ' Need help? Chat with us.')));
+    try { slot.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
     return true;
   }
   // The dark "Check Your Phone" panel shown inside the card after the customer taps Pay (same for HashBack, GiftedPay and LipaWin)
@@ -454,6 +458,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     if (m.hpState === 'pending' && prov !== 'paybuddy') d.encWait.show(m.transactionId);
     var note = document.createElement('div');
     note.textContent = '🔒 Secure payment via ' + (prov === 'paybuddy' ? 'PayBuddy' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : 'HashBack'))) + ' · Ticket sent by SMS after payment';
+    note.className = 'enc-hp-note';
     note.style.cssText = 'margin-top:12px;font:11px/1.45 Arial,sans-serif;color:#64748b;text-align:center'; body.appendChild(note);
     d.appendChild(body); return d;
   }
