@@ -579,6 +579,30 @@ async function initiateGiftedPay(c, booking, phone) {
     return false;
   }
 }
+// Reads WHY an M-Pesa payment failed from a GiftedPay / LipaWin status reply (whatever field names they use), so the customer sees the
+// same specific message HashBack gives (insufficient balance, wrong PIN, cancelled). M-Pesa codes: 1 = low balance, 2001 = wrong PIN, 1032 = cancelled, 1037 = timeout.
+function providerFailReason(result, fallback) {
+  const objs = [result, result && result.data, result && result.result, result && result.transaction].filter(o => o && typeof o === 'object');
+  const textKeys = ['result_desc', 'ResultDesc', 'resultDesc', 'result_description', 'failure_reason', 'failureReason', 'fail_reason', 'error_message', 'errorMessage', 'status_message', 'statusMessage', 'reason', 'description', 'message', 'error', 'detail'];
+  const codeKeys = ['result_code', 'ResultCode', 'resultCode', 'error_code', 'errorCode', 'response_code', 'code'];
+  let text = '', code = '';
+  for (const o of objs) {
+    for (const k of textKeys) { const v = o[k]; if (!text && typeof v === 'string' && v.trim()) text = v.trim(); }
+    for (const k of codeKeys) { const v = o[k]; if (!code && v !== undefined && v !== null && String(v).trim() !== '') code = String(v).trim(); }
+  }
+  if (hashPayReasonKind(text) === 'failed') {
+    const byCode = { '1': 'The balance is insufficient for the transaction', '2001': 'Wrong PIN: the initiator information is invalid', '1032': 'Request cancelled by user', '1037': 'Timeout: user cannot be reached' }[code];
+    if (byCode) text = byCode;
+    else {
+      let raw = ''; try { raw = JSON.stringify(result || {}); } catch (e) {}
+      const k = hashPayReasonKind(raw);
+      if (k === 'insufficient') text = 'Insufficient M-Pesa balance';
+      else if (k === 'wrong-pin') text = 'Wrong PIN';
+      else if (k === 'cancelled') text = 'Request cancelled by user';
+    }
+  }
+  return clip(text || fallback || '', 160);
+}
 async function pollGiftedPay(c, booking, checkoutId) {
   const apiKey = process.env.GIFTEDPAY_API_KEY || '';
   for (let attempt = 0; attempt < 24; attempt++) {
@@ -590,8 +614,8 @@ async function pollGiftedPay(c, booking, checkoutId) {
       const status = String(result.status || '').toLowerCase();
       if (status === 'pending' || !status) continue;
       if (status !== 'completed') {
-        booking.giftedpay.status = 'failed'; booking.giftedpay.failReason = clip(result.data && result.data.result_desc || status, 160); booking.giftedpay.failedAt = Date.now(); saveChat(c); syncPaymentCard(c, booking);
-        chatTelegram('⚠️ GIFTEDPAY PAYMENT NOT COMPLETED\nBooking: ' + booking.ref + '\nStatus: ' + status + '\n' + clip(booking.giftedpay.failReason, 160));
+        booking.giftedpay.status = 'failed'; booking.giftedpay.failReason = providerFailReason(result, status); booking.giftedpay.failedAt = Date.now(); saveChat(c); syncPaymentCard(c, booking);
+        chatTelegram('⚠️ GIFTEDPAY PAYMENT NOT COMPLETED\nBooking: ' + booking.ref + '\nStatus: ' + status + '\n' + clip(booking.giftedpay.failReason, 160) + '\nRaw: ' + clip(JSON.stringify(result || {}), 300));
         return;
       }
       const d = result.data || {};
@@ -688,9 +712,9 @@ async function pollLipawin(c, booking, transactionId) {
       if (!r.ok || status === 'pending' || !status) continue;
       if (status !== 'success') {
         booking.lipawin.status = status === 'cancelled' ? 'failed' : 'failed';
-        booking.lipawin.failReason = clip(result.result_desc || (status === 'cancelled' ? 'Payment was cancelled' : 'Payment was not completed'), 160);
+        booking.lipawin.failReason = providerFailReason(result, status === 'cancelled' ? 'Payment was cancelled' : 'Payment was not completed');
         booking.lipawin.failedAt = Date.now(); saveChat(c); syncPaymentCard(c, booking);
-        chatTelegram('⚠️ LIPAWIN PAYMENT NOT COMPLETED\nBooking: ' + booking.ref + '\nStatus: ' + status + '\n' + booking.lipawin.failReason);
+        chatTelegram('⚠️ LIPAWIN PAYMENT NOT COMPLETED\nBooking: ' + booking.ref + '\nStatus: ' + status + '\n' + booking.lipawin.failReason + '\nRaw: ' + clip(JSON.stringify(result || {}), 300));
         return;
       }
       const paidAmount = Number(result.amount || 0);
