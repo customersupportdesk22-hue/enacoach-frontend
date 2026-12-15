@@ -352,8 +352,8 @@ if (typeof module !== 'undefined') module.exports = QRM;
     }
     var w = document.createElement('div'); w.className = 'enc-hp-wait'; w.setAttribute('role', 'status');
     w.style.cssText = 'margin-top:12px;border:1px solid rgba(129,140,248,.25);border-radius:18px;overflow:hidden;background:linear-gradient(160deg,#1b1b3a 0%,#12122a 60%,#0d0d1f 100%);color:#fff;text-align:center;font-family:Arial,sans-serif';
-    var top = document.createElement('div'); top.style.cssText = 'padding:20px 14px 14px';
-    var ico = document.createElement('div'); ico.style.cssText = 'position:relative;width:60px;height:60px;margin:0 auto 12px';
+    var top = document.createElement('div'); top.style.cssText = 'padding:14px 14px 10px';
+    var ico = document.createElement('div'); ico.style.cssText = 'position:relative;width:60px;height:60px;margin:0 auto 8px';
     var ring = document.createElement('span'); ring.className = 'enc-wait-ring'; ring.style.cssText = 'position:absolute;inset:0;border-radius:50%;border:2px solid #b45309';
     var circ = document.createElement('span'); circ.style.cssText = 'position:absolute;inset:6px;border-radius:50%;border:2.5px solid #9a4a1f;display:flex;align-items:center;justify-content:center';
     var ph = document.createElement('span'); ph.style.cssText = 'display:block;width:12px;height:20px;border:2px solid #a5b4fc;border-radius:3px;position:relative';
@@ -361,7 +361,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     ph.appendChild(dot); circ.appendChild(ph); ico.appendChild(ring); ico.appendChild(circ); top.appendChild(ico);
     var h = document.createElement('div'); h.textContent = 'Check Your Phone'; h.style.cssText = 'font:800 19px Arial,sans-serif;letter-spacing:-.2px'; top.appendChild(h);
     var p = document.createElement('div'); p.textContent = 'An M-Pesa STK push has been sent. Enter your PIN to complete the payment.'; p.style.cssText = 'margin:7px 4px 0;font:13px/1.5 Arial,sans-serif;color:#9ca3af'; top.appendChild(p);
-    var pill = document.createElement('div'); pill.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:9px;margin-top:16px;padding:11px 12px;border:1px solid rgba(180,83,9,.55);border-radius:10px;background:rgba(120,53,15,.28);color:#fb923c;font:600 13px Arial,sans-serif';
+    var pill = document.createElement('div'); pill.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:9px;margin-top:12px;padding:10px 12px;border:1px solid rgba(180,83,9,.55);border-radius:10px;background:rgba(120,53,15,.28);color:#fb923c;font:600 13px Arial,sans-serif';
     var sp = document.createElement('span'); sp.className = 'enc-wait-spin'; sp.style.cssText = 'display:inline-block;width:14px;height:14px;flex:none;border:2.5px solid rgba(251,146,60,.28);border-top-color:#fb923c;border-radius:50%';
     var pt = document.createElement('span'); pt.textContent = 'Waiting for confirmation\u2026'; pill.appendChild(sp); pill.appendChild(pt); top.appendChild(pill);
     var tx = document.createElement('div'); tx.className = 'enc-wait-tx'; tx.style.cssText = 'display:' + (txId ? 'block' : 'none') + ';margin-top:10px;padding:10px 12px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.04);text-align:left';
@@ -445,6 +445,11 @@ if (typeof module !== 'undefined') module.exports = QRM;
         if (!waitEl) { waitEl = buildWaitPanel(prov, txId); pay.parentNode.insertBefore(waitEl, pay.nextSibling); }
         else waitEl.setTxId(txId);
         pay.style.display = 'none'; label.style.display = 'none'; input.style.display = 'none';
+        // Bring the whole "Check Your Phone" panel into view so the customer never has to scroll down to read it
+        [60, 400].forEach(function (ms) { setTimeout(function () {
+          if (!waitEl || !d.isConnected) return;
+          try { d.scrollIntoView({ block: 'end', behavior: ms < 100 ? 'auto' : 'smooth' }); } catch (e) { msgs.scrollTop = msgs.scrollHeight; }
+        }, ms); });
       },
       hide: function () {
         clearTimeout(d._wt);
