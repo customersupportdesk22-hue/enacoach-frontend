@@ -8,6 +8,10 @@ header{background:#ff5c00;color:#fff;padding:14px;font-weight:700;display:flex;g
 #back{display:none;background:none;border:0;color:#fff;font-size:20px}
 main{flex:1;display:flex;min-height:0}
 #list{width:300px;background:#fff;border-right:1px solid #e5e7eb;overflow-y:auto}
+.bulk-tools{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:9px;background:#fff;border-bottom:1px solid #e5e7eb}
+.bulk-tools button{border:0;border-radius:8px;padding:10px 6px;font-size:12px;font-weight:800;cursor:pointer}
+.bulk-clear{background:#fff0e8;color:#c2410c}
+.bulk-delete{background:#fee2e2;color:#b91c1c}
 .s{padding:12px 82px 12px 12px;border-bottom:1px solid #eee;cursor:pointer;position:relative;min-height:68px}.s b{display:block}.s small{color:#6b7280}
 .s .u{position:absolute;right:12px;top:8px;background:#ff5c00;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px}
 .s .del{position:absolute;right:10px;bottom:10px;background:#fee2e2;color:#b91c1c;border:0;border-radius:7px;padding:5px 8px;font-size:11px;font-weight:800;cursor:pointer}
@@ -66,6 +70,11 @@ $('in').onclick=function(){
   sock.on('paidClaim',function(p){flash('💰 '+(p.name||'Customer')+' says they have paid · '+p.ref+' · KES '+p.amount+'. Check M-Pesa, then send the ticket. Tap to open.',p.id)});
   sock.on('customerDeleted',function(p){if(!p||!p.id)return;delete S[p.id];if(cur===p.id){cur=null;$('main').classList.remove('open');$('title').textContent='ENA Chat – Agent';$('msgs').innerHTML=''}render()});
   sock.on('deleteCustomerResult',function(r){if(r&&!r.success)alert((r.message||'Customer could not be deleted.'))});
+  sock.on('bulkChatActionResult',function(r){
+    if(!r)return;
+    alert(r.message|| (r.success?'Bulk action completed.':'Bulk action failed.'));
+    if(r.success&&r.action==='delete'){S={};cur=null;$('main').classList.remove('open');$('title').textContent='ENA Chat – Agent';$('msgs').innerHTML='';render()}
+  });
   sock.on('duty',function(d){DUTY=!!(d&&d.on);paintDuty()});
   sock.on('backupStk:result',function(r){flash((r.ok?'⚡ ':'⚠️ ')+r.message,r.id,r.ok?'#16a34a':'#b45309')});
   sock.on('paybuddyRequest',function(p){beep();flash('💳 PAYBUDDY · '+(p.name||'Customer')+' tapped Pay · '+p.phone+' · KES '+p.amount+' · '+p.ref+'. Send the M-Pesa prompt from PayBuddy now. Tap to open.',p.id,'#b45309')});
@@ -99,7 +108,22 @@ $('mk').onclick=function(){
   sock.emit('ticket',{id:cur,t:t});tone('out');$('tf').style.display='none';['from','to','seat','price'].forEach(function(k){$('f_'+k).value=''})};
 function render(){
   var n=Object.values(S).reduce(function(a,c){return a+(c.unread||0)},0);document.title=(n?'('+n+') ':'')+'ENA Chat – Agent';
-  var l=$('list');l.innerHTML='';
+  var l=$('list');
+  l.innerHTML='<div class="bulk-tools"><button type="button" class="bulk-clear">Clear All Chats</button><button type="button" class="bulk-delete">Delete All Customers</button></div>';
+  l.querySelector('.bulk-clear').onclick=function(){
+    var count=Object.keys(S).length;
+    if(!count)return alert('There are no customer chats to clear.');
+    if(confirm('Clear messages from the customer screens for all '+count+' customers? Your full chat records will remain in the agent inbox.')){
+      sock.emit('clearAllChats');
+    }
+  };
+  l.querySelector('.bulk-delete').onclick=function(){
+    var count=Object.keys(S).length;
+    if(!count)return alert('There are no customers to delete.');
+    if(confirm('PERMANENTLY DELETE ALL '+count+' CUSTOMERS and their chat histories, uploaded chat files and notification subscriptions? This cannot be undone.')){
+      sock.emit('deleteAllCustomers');
+    }
+  };
   Object.values(S).sort(function(a,b){return b.last-a.last}).forEach(function(c){
     var d=document.createElement('div');d.className='s';
     d.innerHTML=(c.unread?'<span class="u">'+c.unread+'</span>':'')+'<b></b><small></small><button class="del" type="button">Delete</button>';
