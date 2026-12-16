@@ -1090,6 +1090,51 @@ agents.on('connection', (s) => {
       s.emit('deleteCustomerResult', { id, success: false, message: 'Could not delete this customer. Please try again.' });
     }
   });
+  // Bulk clear: hide every message from customers while keeping all conversations in the agent inbox.
+  s.on('clearAllChats', async () => {
+    try {
+      let count = 0;
+      for (const c of Object.values(chatSessions)) {
+        c.msgs.forEach((m) => { if (!m.hiddenForClient) { m.hiddenForClient = true; m.clearedByAgent = true; } });
+        io.to(c.id).emit('history', clientView(c));
+        saveChat(c);
+        agents.emit('update', c);
+        count++;
+      }
+      s.emit('bulkChatActionResult', { action: 'clear', success: true, count, message: 'All customer chat screens have been cleared. Your agent records are still available.' });
+    } catch (e) {
+      console.error('Bulk chat clear failed:', e.message);
+      s.emit('bulkChatActionResult', { action: 'clear', success: false, message: 'Could not clear all chats. Please try again.' });
+    }
+  });
+  // Bulk permanent deletion: remove conversations, their uploaded chat files and push subscriptions.
+  // Payment transaction records are intentionally kept in their separate collections.
+  s.on('deleteAllCustomers', async () => {
+    try {
+      const db = (await clientPromise).db('enacoach');
+      const docs = await db.collection('chats').find({}, { projection: { _id: 1, msgs: 1 } }).toArray();
+      const ids = Array.from(new Set(docs.map((d) => String(d._id)).concat(Object.keys(chatSessions))));
+      const fileIds = Array.from(new Set(docs.flatMap((d) => (d.msgs || []).filter((m) => m && m.file).map((m) => String(m.file).slice(0, 60)))
+        .concat(Object.values(chatSessions).flatMap((c) => (c.msgs || []).filter((m) => m && m.file).map((m) => String(m.file).slice(0, 60))))));
+      if (ids.length) {
+        await db.collection('chats').deleteMany({ _id: { $in: ids } });
+        await db.collection('pushSubs').deleteMany({ chatId: { $in: ids } });
+      }
+      if (fileIds.length) await db.collection('chatFiles').deleteMany({ _id: { $in: fileIds } });
+      fileIds.forEach((fid) => { delete memFiles[fid]; });
+      ids.forEach((id) => {
+        clearTimeout(aiTimers[id]); delete aiTimers[id];
+        delete humanAt[id]; delete aiHold[id]; delete aiCount[id];
+        clearFollow(id);
+        delete chatSessions[id];
+        agents.emit('customerDeleted', { id });
+      });
+      s.emit('bulkChatActionResult', { action: 'delete', success: true, count: ids.length, message: 'All customer conversations have been permanently deleted.' });
+    } catch (e) {
+      console.error('Bulk customer deletion failed:', e.message);
+      s.emit('bulkChatActionResult', { action: 'delete', success: false, message: 'Could not delete all customers. Please try again.' });
+    }
+  });
   s.on('read', (id) => {
     const c = chatSessions[id];
     if (!c) return;
