@@ -113,6 +113,27 @@ app.post('/api/giftedpay/callback', async (req, res) => {
     return res.status(200).send('Received');
   } catch (e) { console.error('GiftedPay callback error:', e.message); return res.status(200).send('Received'); }
 });
+// PesaFlux callback: use the callback only to locate the pending STK request.
+// The payment is still independently verified through PesaFlux transaction-status API before ticket issuance.
+app.post('/api/pesaflux/webhook', async (req, res) => {
+  try {
+    const payload = req.body || {};
+    const checkoutId = String(payload.CheckoutRequestID || payload.checkout_request_id || payload.checkoutRequestId || payload.transaction_request_id || payload.transactionRequestId || '');
+    if (!checkoutId) return res.status(400).send('Missing CheckoutRequestID');
+    const db = (await clientPromise).db('enacoach');
+    const doc = await db.collection('chats').findOne({ msgs: { $elemMatch: { type: 'booking', 'booking.pesaflux.transactionRequestId': checkoutId } } });
+    if (!doc) return res.status(200).send('Received');
+    const c = chatSessions[doc._id] || (chatSessions[doc._id] = { id: doc._id, name: doc.name, phone: doc.phone, msgs: doc.msgs || [], unread: doc.unread || 0, last: doc.last || 0 });
+    const m = c.msgs.find(x => x.type === 'booking' && x.booking && x.booking.pesaflux && x.booking.pesaflux.transactionRequestId === checkoutId);
+    if (m && m.booking && m.booking.status !== 'paid' && ['initiated','review'].includes(m.booking.pesaflux.status)) {
+      pollPesaflux(c, m.booking, checkoutId);
+    }
+    return res.status(200).send('Received');
+  } catch (e) {
+    console.error('PesaFlux webhook error:', e.message);
+    return res.status(200).send('Received');
+  }
+});
 app.use(express.static('public', { setHeaders: function (res, p) { if (/\.(webp|png|jpe?g)$/i.test(p)) res.setHeader('Cache-Control', 'public, max-age=604800, immutable'); } })); // serves chat-widget.js and agent.html
 
 // Global error handlers to prevent crashes
