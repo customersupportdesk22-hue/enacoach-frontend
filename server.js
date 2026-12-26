@@ -313,8 +313,8 @@ const hpView = (c, m) => {
       const promptName = 'GIFTEDTECH NEXUS';
       const promptDetails = promptName + (promptAccount ? ' · Account no. ' + promptAccount : '');
       paymentError = (customerLang(c) === 'sw'
-        ? 'Umeghairi ombi la malipo la M-Pesa la ' + promptDetails + '. Kiti chako cha ENA Coach bado hakijawekewa nafasi kwa sababu malipo yameghairiwa. Bonyeza Tap to Pay kuomba ombi jipya la M-Pesa.'
-        : 'You cancelled the M-Pesa payment request for ' + promptDetails + '. Your ENA Coach seat has not yet been booked because payment was cancelled. Tap to Pay to request a new M-Pesa prompt.') + '\n\nNeed help? Chat with us.';
+        ? 'Umeghairi ombi la M-Pesa la ' + promptDetails + '.\n\nKiti chako cha ENA Coach hakijawekewa nafasi.\n\nBonyeza Tap to Pay ujaribu tena.'
+        : 'You cancelled the M-Pesa prompt for:\n' + promptDetails + '.\n\nYour ENA Coach seat is not booked.\n\nTap Pay Now to try again.') + '\n\nNeed help? Chat with us.';
       paymentTitle = 'GiftedPay Prompt Cancelled';
     } else {
       paymentError = payFailText(kind, reason, customerLang(c) === 'sw') + '\n\nNeed help? Chat with us.';
