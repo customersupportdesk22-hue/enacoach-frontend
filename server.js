@@ -615,7 +615,7 @@ async function pollGiftedPay(c, booking, checkoutId) {
       if (status === 'pending' || !status) continue;
       if (status !== 'completed') {
         booking.giftedpay.status = 'failed'; booking.giftedpay.failReason = providerFailReason(result, status); booking.giftedpay.failedAt = Date.now(); saveChat(c); syncPaymentCard(c, booking);
-        chatTelegram('⚠️ GIFTEDPAY PAYMENT NOT COMPLETED\nBooking: ' + booking.ref + '\nStatus: ' + status + '\n' + clip(booking.giftedpay.failReason, 160) + '\nRaw: ' + clip(JSON.stringify(result || {}), 300));
+        chatTelegram('⚠️ GIFTEDPAY PAYMENT FAILED\nCustomer: ' + clip(c.name, 80) + ' (' + clip(c.phone, 24) + ')\nBooking: ' + booking.ref + '\nAmount: KES ' + Number(booking.giftedpay.amount || booking.amount || 0) + '\nPhone: ' + clip(booking.giftedpay.msisdn, 24) + '\nStatus: ' + status + '\nReason: ' + clip(booking.giftedpay.failReason || 'Payment was not completed', 160));
         return;
       }
       const d = result.data || {};
