@@ -373,6 +373,41 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebSite","name":"ENA Coach Online Booking","url":"https://enacoachonlinebooking.co.ke/"}
 </script>
+
+<!-- ENA Coach visitor tracking: one alert per new 30-minute session, not on refresh or page navigation. -->
+<script>
+(function () {
+  try {
+    var now = Date.now();
+    var key = 'ena_visitor_last_seen_v1';
+    var store = window.localStorage;
+    var last = Number(store.getItem(key) || 0);
+    if (last && now - last < 30 * 60 * 1000) return;
+    store.setItem(key, String(now));
+
+    var params = new URLSearchParams(window.location.search);
+    var referrerHost = '';
+    try {
+      if (document.referrer) referrerHost = new URL(document.referrer).hostname;
+    } catch (_) {}
+
+    fetch('/api/visitor-visit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        referrer: referrerHost ? 'https://' + referrerHost : '',
+        utmSource: params.get('utm_source') || '',
+        utmMedium: params.get('utm_medium') || '',
+        utmCampaign: params.get('utm_campaign') || '',
+        page: window.location.pathname || '/'
+      })
+    }).catch(function () {});
+  } catch (_) {
+    // If browser storage is unavailable, do not interrupt the booking website.
+  }
+})();
+</script>
 </head>
 <body>
 <div id="screen-home" class="screen active">
