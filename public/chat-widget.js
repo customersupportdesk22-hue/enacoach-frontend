@@ -283,7 +283,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var tx = document.createElement('b'); tx.textContent = 'M-PESA';
     tx.style.cssText = 'font:900 12px Arial,sans-serif;color:#43b02a;letter-spacing:.3px;white-space:nowrap';
     badge.appendChild(tx);
-    var tx2 = document.createElement('span'); tx2.textContent = 'Tap to Pay KES ' + amt + ' to ENA Coach via ' + (prov === 'paybuddy' ? 'PAYBUDDY' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : 'HashBack')));
+    var tx2 = document.createElement('span'); tx2.textContent = 'Tap to Pay KES ' + amt + ' to ENA Coach via ' + (prov === 'paybuddy' ? 'PAYBUDDY' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : (prov === 'pesaflux' ? 'PesaFlux' : 'HashBack'))));
     tx2.style.cssText = 'text-align:left;line-height:1.25';
     btn.appendChild(badge); btn.appendChild(tx2);
   }
@@ -312,7 +312,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     return api;
   }
   // ---- Payment card helpers: provider name, ONE shared error slot, and the "Check Your Phone" panel ----
-  function provName(prov) { return prov === 'paybuddy' ? 'PAYBUDDY' : (prov === 'giftedpay' ? 'GIFTEDPAY' : (prov === 'lipawin' ? 'LIPAWIN' : 'HASHBACK')); }
+  function provName(prov) { return prov === 'paybuddy' ? 'PAYBUDDY' : (prov === 'giftedpay' ? 'GIFTEDPAY' : (prov === 'lipawin' ? 'LIPAWIN' : (prov === 'pesaflux' ? 'PESAFLUX' : 'HASHBACK'))); }
   function cardOf(el) { while (el && !(el.getAttribute && el.getAttribute('data-hp-card') !== null)) el = el.parentNode; return el || null; }
   // Every payment error (bad number, no connection, failed / cancelled / wrong PIN / timeout, provider rejection) lands here.
   // The card keeps a single slot, so a new error always replaces the previous one.
@@ -342,12 +342,12 @@ if (typeof module !== 'undefined') module.exports = QRM;
     return true;
   }
   // The dark "Check Your Phone" panel shown inside the card after the customer taps Pay (same for HashBack, GiftedPay and LipaWin)
-  function buildWaitPanel(prov, txId) {
+  function buildWaitPanel(prov, txId, onRetry, onChangeNumber) {
     if (!document.getElementById('enc-wait-style')) {
       var st = document.createElement('style'); st.id = 'enc-wait-style';
-      st.textContent = '@keyframes enc-wait-spin{to{transform:rotate(360deg)}}@keyframes enc-wait-ring{0%{transform:scale(.92);opacity:.55}100%{transform:scale(1.25);opacity:0}}' +
-        '.enc-wait-spin{animation:enc-wait-spin .9s linear infinite}.enc-wait-ring{animation:enc-wait-ring 2s ease-out infinite}' +
-        '@media (prefers-reduced-motion:reduce){.enc-wait-spin,.enc-wait-ring{animation:none}}';
+      st.textContent = '@keyframes enc-wait-spin{to{transform:rotate(360deg)}}@keyframes enc-wait-ring{0%{transform:scale(.92);opacity:.55}100%{transform:scale(1.25);opacity:0}}@keyframes enc-wait-phone{0%,100%{transform:rotate(0)}15%{transform:rotate(-12deg)}30%{transform:rotate(12deg)}45%{transform:rotate(-8deg)}60%{transform:rotate(8deg)}75%{transform:rotate(0)}}' +
+        '.enc-wait-spin{animation:enc-wait-spin .9s linear infinite}.enc-wait-ring{animation:enc-wait-ring 2s ease-out infinite}.enc-wait-phone{animation:enc-wait-phone 1.1s ease-in-out infinite;transform-origin:50% 50%}' +
+        '@media (prefers-reduced-motion:reduce){.enc-wait-spin,.enc-wait-ring,.enc-wait-phone{animation:none}}';
       document.head.appendChild(st);
     }
     var w = document.createElement('div'); w.className = 'enc-hp-wait'; w.setAttribute('role', 'status');
@@ -356,14 +356,26 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var ico = document.createElement('div'); ico.style.cssText = 'position:relative;width:60px;height:60px;margin:0 auto 8px';
     var ring = document.createElement('span'); ring.className = 'enc-wait-ring'; ring.style.cssText = 'position:absolute;inset:0;border-radius:50%;border:2px solid #b45309';
     var circ = document.createElement('span'); circ.style.cssText = 'position:absolute;inset:6px;border-radius:50%;border:2.5px solid #9a4a1f;display:flex;align-items:center;justify-content:center';
-    var ph = document.createElement('span'); ph.style.cssText = 'display:block;width:12px;height:20px;border:2px solid #a5b4fc;border-radius:3px;position:relative';
+    var ph = document.createElement('span'); ph.className = 'enc-wait-phone'; ph.style.cssText = 'display:block;width:12px;height:20px;border:2px solid #a5b4fc;border-radius:3px;position:relative';
     var dot = document.createElement('span'); dot.style.cssText = 'position:absolute;left:50%;bottom:2px;width:4px;height:1.5px;margin-left:-2px;background:#a5b4fc;border-radius:1px';
     ph.appendChild(dot); circ.appendChild(ph); ico.appendChild(ring); ico.appendChild(circ); top.appendChild(ico);
     var h = document.createElement('div'); h.textContent = 'Check Your Phone'; h.style.cssText = 'font:800 19px Arial,sans-serif;letter-spacing:-.2px'; top.appendChild(h);
     var p = document.createElement('div'); p.textContent = 'An M-Pesa STK push has been sent. Enter your PIN to complete the payment.'; p.style.cssText = 'margin:7px 4px 0;font:13px/1.5 Arial,sans-serif;color:#9ca3af'; top.appendChild(p);
     var pill = document.createElement('div'); pill.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:9px;margin-top:12px;padding:10px 12px;border:1px solid rgba(180,83,9,.55);border-radius:10px;background:rgba(120,53,15,.28);color:#fb923c;font:600 13px Arial,sans-serif';
     var sp = document.createElement('span'); sp.className = 'enc-wait-spin'; sp.style.cssText = 'display:inline-block;width:14px;height:14px;flex:none;border:2.5px solid rgba(251,146,60,.28);border-top-color:#fb923c;border-radius:50%';
-    var pt = document.createElement('span'); pt.textContent = 'Waiting for confirmation\u2026'; pill.appendChild(sp); pill.appendChild(pt); top.appendChild(pill);
+    var pt = document.createElement('span'); pt.textContent = 'Waiting for M-Pesa... 1:00'; pill.appendChild(sp); pill.appendChild(pt); top.appendChild(pill);
+    var seconds = 60;
+    var countdown = setInterval(function () {
+      seconds = Math.max(0, seconds - 1);
+      pt.textContent = seconds > 0 ? 'Waiting for M-Pesa... 0:' + String(seconds).padStart(2, '0') : 'Still waiting for M-Pesa confirmation';
+      if (seconds === 0) { clearInterval(countdown); retryBtn.disabled = false; retryBtn.style.opacity = '1'; retryBtn.style.cursor = 'pointer'; }
+    }, 1000);
+    var actions = document.createElement('div'); actions.style.cssText = 'display:grid;gap:9px;padding:0 14px 14px';
+    var retryBtn = document.createElement('button'); retryBtn.type = 'button'; retryBtn.textContent = '↻  Send the prompt again'; retryBtn.disabled = true; retryBtn.style.cssText = 'width:100%;padding:11px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font:600 13px Arial,sans-serif;opacity:.45;cursor:not-allowed';
+    retryBtn.onclick = function () { if (!retryBtn.disabled && onRetry) onRetry(); };
+    var changeBtn = document.createElement('button'); changeBtn.type = 'button'; changeBtn.textContent = '✎  Use another number'; changeBtn.style.cssText = 'width:100%;padding:11px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:transparent;color:#d1d5db;font:600 13px Arial,sans-serif;cursor:pointer';
+    changeBtn.onclick = function () { if (onChangeNumber) onChangeNumber(); };
+    actions.appendChild(retryBtn); actions.appendChild(changeBtn); w.appendChild(actions);
     var tx = document.createElement('div'); tx.className = 'enc-wait-tx'; tx.style.cssText = 'display:' + (txId ? 'block' : 'none') + ';margin-top:10px;padding:10px 12px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.04);text-align:left';
     var tl = document.createElement('div'); tl.textContent = 'TRANSACTION ID'; tl.style.cssText = 'font:600 10px Arial,sans-serif;letter-spacing:1px;color:#6b7280';
     var tv = document.createElement('div'); tv.className = 'enc-wait-txv'; tv.textContent = String(txId || ''); tv.style.cssText = 'margin-top:4px;font:600 13px "Courier New",monospace;color:#a5b4fc;word-break:break-all';
@@ -371,6 +383,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var ft = document.createElement('div'); ft.textContent = '\uD83D\uDD12 Secured by ' + provName(prov) + ' \u2022 M-Pesa'; ft.style.cssText = 'padding:11px 10px;border-top:1px solid rgba(255,255,255,.07);font:12px Arial,sans-serif;color:#6b7280';
     w.appendChild(ft);
     w.setTxId = function (id) { if (!id) return; tv.textContent = String(id); tx.style.display = 'block'; };
+    w.destroy = function () { clearInterval(countdown); };
     return w;
   }
   // The panel replaces the Pay button and number field while a prompt is pending; hide() brings them back.
@@ -404,7 +417,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var input = document.createElement('input'); input.type = 'tel'; input.inputMode = 'tel'; input.autocomplete = 'tel';
     input.placeholder = 'Enter M-Pesa number you will pay with, e.g. 0712345678'; input.value = m.phone ? String(m.phone) : '';
     input.style.cssText = 'box-sizing:border-box;width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:16px Arial,sans-serif;color:#111;background:#fff'; body.appendChild(input);
-    var prov = m.provider === 'paybuddy' ? 'paybuddy' : (m.provider === 'giftedpay' ? 'giftedpay' : (m.provider === 'lipawin' ? 'lipawin' : 'hashback'));
+    var prov = m.provider === 'paybuddy' ? 'paybuddy' : (m.provider === 'giftedpay' ? 'giftedpay' : (m.provider === 'lipawin' ? 'lipawin' : (m.provider === 'pesaflux' ? 'pesaflux' : 'hashback')));
     var pay = document.createElement('button'); pay.type = 'button'; hpLabel(pay, fmt(m.amount), prov);
     pay.style.cssText = 'width:100%;margin-top:12px;padding:11px 12px;border:0;border-radius:28px;background:#087c45;color:#fff;font:bold 14px Arial,sans-serif;display:flex;align-items:center;justify-content:center;gap:10px';
     if (!document.getElementById('enc-hp-style')) {
@@ -442,7 +455,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
           if (!waitEl) return; d.encWait.hide();
           setPayError(d, 'We have not received your payment confirmation yet. If M-Pesa already deducted your money, please wait while we verify. Otherwise use Tap to Pay to try again.', { title: 'Payment not confirmed yet' });
         }, 150000);
-        if (!waitEl) { waitEl = buildWaitPanel(prov, txId); pay.parentNode.insertBefore(waitEl, pay.nextSibling); }
+        if (!waitEl) { waitEl = buildWaitPanel(prov, txId, function () { d.encWait.hide(); sendRequest(input.value.trim()); }, function () { d.encWait.hide(); input.focus(); }); pay.parentNode.insertBefore(waitEl, pay.nextSibling); }
         else waitEl.setTxId(txId);
         pay.style.display = 'none'; label.style.display = 'none'; input.style.display = 'none';
         // Bring the whole "Check Your Phone" panel into view so the customer never has to scroll down to read it
@@ -453,6 +466,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
       },
       hide: function () {
         clearTimeout(d._wt);
+        if (waitEl && waitEl.destroy) waitEl.destroy();
         if (waitEl && waitEl.parentNode) waitEl.parentNode.removeChild(waitEl); waitEl = null;
         if (m.hpState === 'paid') return;
         pay.style.display = ''; label.style.display = 'block'; input.style.display = '';
@@ -461,7 +475,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     };
     if (m.hpState === 'pending' && prov !== 'paybuddy') d.encWait.show(m.transactionId);
     var note = document.createElement('div');
-    note.textContent = '🔒 Secure payment via ' + (prov === 'paybuddy' ? 'PayBuddy' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : 'HashBack'))) + ' · Ticket sent by SMS after payment';
+    note.textContent = '🔒 Secure payment via ' + (prov === 'paybuddy' ? 'PayBuddy' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : (prov === 'pesaflux' ? 'PesaFlux' : 'HashBack')))) + ' · Ticket sent by SMS after payment';
     note.className = 'enc-hp-note';
     note.style.cssText = 'margin-top:12px;font:11px/1.45 Arial,sans-serif;color:#64748b;text-align:center'; body.appendChild(note);
     d.appendChild(body);

@@ -172,7 +172,7 @@ app.all('/api/settings', async (req, res) => {
       const showAccountName = req.body.showAccountName !== false;
       const showPaymentNotice = req.body.showPaymentNotice !== false;
       const hashpayActive = ['1', '2', '3', '4'].includes(String(req.body.hashpayActive)) ? String(req.body.hashpayActive) : '1';
-      const stkProvider = ['giftedpay', 'lipawin'].includes(req.body.stkProvider) ? req.body.stkProvider : 'hashpay';
+      const stkProvider = ['giftedpay', 'lipawin', 'pesaflux'].includes(req.body.stkProvider) ? req.body.stkProvider : 'hashpay';
       // Optional fixed M-Pesa account reference for GiftedPay prompts; blank keeps per-booking references.
       const giftedpayAccountNumber = String(req.body.giftedpayAccountNumber || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 30);
       const hpRangeOn = req.body.hpRangeOn !== false;
@@ -291,15 +291,15 @@ const ensureIds = (c) => c.msgs.forEach((m) => { if (!m.id) m.id = newId(); });
 // Reference the customer sees on the "Check Your Phone" panel, whichever STK provider is in use
 const hpTxId = (booking, provider) => {
   if (!booking) return '';
-  const h = provider === 'giftedpay' ? booking.giftedpay : (provider === 'lipawin' ? booking.lipawin : booking.hashpay);
+  const h = provider === 'giftedpay' ? booking.giftedpay : (provider === 'lipawin' ? booking.lipawin : (provider === 'pesaflux' ? booking.pesaflux : booking.hashpay));
   if (!h) return '';
-  return String(provider === 'giftedpay' ? (h.checkoutId || '') : (provider === 'lipawin' ? (h.transactionId || '') : (h.providerReference || h.checkoutId || '')));
+  return String(provider === 'giftedpay' ? (h.checkoutId || '') : (provider === 'lipawin' ? (h.transactionId || '') : (provider === 'pesaflux' ? (h.transactionRequestId || '') : (h.providerReference || h.checkoutId || ''))));
 };
 const hpView = (c, m) => {
   if (m.type !== 'hashpay') return m;
   const bm = c.msgs.find((x) => x.type === 'booking' && x.booking && x.booking.ref === m.ref);
   const booking = bm && bm.booking;
-  const h = booking && (m.provider === 'giftedpay' ? booking.giftedpay : (m.provider === 'lipawin' ? booking.lipawin : booking.hashpay));
+  const h = booking && (m.provider === 'giftedpay' ? booking.giftedpay : (m.provider === 'lipawin' ? booking.lipawin : (m.provider === 'pesaflux' ? booking.pesaflux : booking.hashpay)));
   const paid = !!(booking && booking.status === 'paid');
   const mr = booking && booking.manualReq;
   const pending = !!(h && ['initiating', 'initiated'].includes(h.status) && Date.now() - (h.initiatedAt || h.startedAt || 0) < HASHPAY_PROMPT_TTL + 30000)
@@ -483,7 +483,7 @@ async function sendHashPayCard(c, booking, provider) {
   const amount = Number(String(booking.amount || '').replace(/[^\d]/g, '')) || 0;
   if (amount < 1 || c.msgs.some((m) => m.type === 'hashpay' && m.ref === booking.ref && !m.hiddenForClient)) return;
   let selected = provider === 'paybuddy' ? 'paybuddy' : 'hashback';
-  if (selected !== 'paybuddy') { try { const db = (await clientPromise).db('enacoach'); const st = await db.collection('settings').findOne({ _id: 'global' }); if (st && ['giftedpay','lipawin'].includes(st.stkProvider)) selected = st.stkProvider; } catch (_) {} }
+  if (selected !== 'paybuddy') { try { const db = (await clientPromise).db('enacoach'); const st = await db.collection('settings').findOne({ _id: 'global' }); if (st && ['giftedpay','lipawin','pesaflux'].includes(st.stkProvider)) selected = st.stkProvider; } catch (_) {} }
   pushMsg(c, { from: 'agent', type: 'hashpay', provider: selected, ref: booking.ref, amount, phone: hpPhone(booking), trip: (booking.from && booking.to) ? clip(booking.from + ' → ' + booking.to, 80) : '' });
 }
 
@@ -758,6 +758,112 @@ async function pollLipawin(c, booking, transactionId) {
   if (booking.lipawin && booking.lipawin.transactionId === transactionId && booking.lipawin.status === 'initiated' && booking.status !== 'paid') {
     booking.lipawin.lastCheckedAt = Date.now(); saveChat(c); syncPaymentCard(c, booking);
     chatTelegram('⏳ LIPAWIN PAYMENT STILL PENDING\nBooking: ' + booking.ref + '\nTransaction: ' + transactionId + '\nCheck LipaWin before asking the customer to retry.');
+  }
+}
+
+
+async function initiatePesaflux(c, booking, phone) {
+  if (!c || !booking || booking.status === 'paid') return false;
+  const apiKey = process.env.PESAFLUX_API_KEY || '';
+  const email = process.env.PESAFLUX_EMAIL || '';
+  const msisdn = toHashPayMsisdn(phone);
+  const amount = Number(String(booking.amount || '').replace(/[^\d]/g, '')) || 0;
+  if (!apiKey || !email || !msisdn || amount < 1) {
+    booking.pesaflux = { status: 'failed', msisdn, amount, failReason: 'PesaFlux credentials or payment details are missing.', failedAt: Date.now() };
+    saveChat(c); syncPaymentCard(c, booking);
+    chatTelegram('⚠️ PESAFLUX STK NOT STARTED\nBooking: ' + booking.ref + '\nCheck PESAFLUX_API_KEY, PESAFLUX_EMAIL and customer phone in Render.');
+    return false;
+  }
+  if (booking.pesaflux && ['initiating','initiated'].includes(booking.pesaflux.status) && Date.now() - (booking.pesaflux.initiatedAt || booking.pesaflux.startedAt || 0) < HASHPAY_PROMPT_TTL + 30000) {
+    booking.pesaflux.failReason = 'An M-Pesa prompt is already pending. Check your phone before requesting another.';
+    saveChat(c); return true;
+  }
+  const reference = String(booking.ref).slice(0, 20);
+  booking.pesaflux = { status: 'initiating', msisdn, amount, reference, startedAt: Date.now() };
+  saveChat(c);
+  try {
+    const ctl = new AbortController(); const timeout = setTimeout(() => ctl.abort(), 20000);
+    let response;
+    try {
+      response = await fetch('https://api.pesaflux.co.ke/v1/initiatestk', {
+        method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ api_key: apiKey, email, amount: String(amount), msisdn, reference })
+      });
+    } finally { clearTimeout(timeout); }
+    const data = await response.json().catch(() => ({}));
+    const transactionRequestId = String(data.transaction_request_id || data.transactionRequestId || '');
+    const accepted = String(data.success || '') === '200' || data.success === true || Number(data.ResponseCode) === 0;
+    if (!response.ok || !accepted || !transactionRequestId) {
+      const reason = clip(data.message || data.ResponseDescription || data.massage || 'PesaFlux rejected the payment request', 160);
+      booking.pesaflux = { status: 'failed', msisdn, amount, reference, failReason: reason, failedAt: Date.now() };
+      saveChat(c); syncPaymentCard(c, booking); chatTelegram('⚠️ PESAFLUX STK REQUEST FAILED\nBooking: ' + booking.ref + '\n' + reason);
+      return false;
+    }
+    booking.pesaflux = { status: 'initiated', msisdn, amount, reference, transactionRequestId, initiatedAt: Date.now() };
+    saveChat(c);
+    chatTelegram('📲 PESAFLUX STK INITIATED\n' + c.name + ' (' + c.phone + ')\nBooking: ' + booking.ref + '\nAmount: KES ' + amount + '\nPhone: ' + msisdn + '\nRequest: ' + transactionRequestId);
+    pollPesaflux(c, booking, transactionRequestId);
+    return true;
+  } catch (e) {
+    booking.pesaflux = { status: 'failed', msisdn, amount, reference, failReason: clip(e.message, 160), failedAt: Date.now() };
+    saveChat(c); syncPaymentCard(c, booking); chatTelegram('⚠️ PESAFLUX CONNECTION ERROR\nBooking: ' + booking.ref + '\n' + clip(e.message, 160));
+    return false;
+  }
+}
+
+async function pollPesaflux(c, booking, transactionRequestId) {
+  const apiKey = process.env.PESAFLUX_API_KEY || '';
+  const email = process.env.PESAFLUX_EMAIL || '';
+  for (let attempt = 0; attempt < 40; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    if (booking.status === 'paid' || !booking.pesaflux || booking.pesaflux.transactionRequestId !== transactionRequestId || !['initiated','review'].includes(booking.pesaflux.status)) return;
+    try {
+      const r = await fetch('https://api.pesaflux.co.ke/v1/transactionstatus', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ api_key: apiKey, email, transaction_request_id: transactionRequestId })
+      });
+      const result = await r.json().catch(() => ({}));
+      if (!r.ok) continue;
+      const status = String(result.TransactionStatus || result.status || result.transaction_status || '').toLowerCase();
+      if (!status || ['pending','processing','initiated','queued'].includes(status)) continue;
+      const code = result.TransactionCode !== undefined ? String(result.TransactionCode) : (result.ResponseCode !== undefined ? String(result.ResponseCode) : '');
+      const success = ['completed','success','successful','paid'].includes(status) && (!code || code === '0' || code === '200');
+      if (!success) {
+        booking.pesaflux.status = 'failed';
+        booking.pesaflux.failReason = providerFailReason(result, status === 'cancelled' ? 'Request cancelled by user' : 'Payment was not completed');
+        booking.pesaflux.failedAt = Date.now(); saveChat(c); syncPaymentCard(c, booking);
+        chatTelegram('⚠️ PESAFLUX PAYMENT NOT COMPLETED\nBooking: ' + booking.ref + '\nStatus: ' + status + '\n' + booking.pesaflux.failReason);
+        return;
+      }
+      const paidAmount = Number(result.TransactionAmount || result.amount || 0);
+      const paidPhone = toHashPayMsisdn(result.Msisdn || result.msisdn || '');
+      const paidReference = String(result.TransactionReference || result.reference || '');
+      if (paidAmount !== Number(booking.pesaflux.amount) || paidPhone !== booking.pesaflux.msisdn || (paidReference && paidReference !== booking.pesaflux.reference)) {
+        booking.pesaflux.status = 'review'; booking.pesaflux.failReason = 'Payment details did not match the booking. Manual review required.';
+        saveChat(c);
+        chatTelegram('⚠️ PESAFLUX PAYMENT MISMATCH — MANUAL REVIEW REQUIRED\nBooking: ' + booking.ref + '\nRequest: ' + transactionRequestId + '\nAmount: ' + paidAmount + ' / expected ' + booking.pesaflux.amount + '\nPhone: ' + paidPhone + ' / expected ' + booking.pesaflux.msisdn + '\nReference: ' + paidReference + ' / expected ' + booking.pesaflux.reference);
+        return;
+      }
+      const receipt = String(result.TransactionReceipt || result.mpesa_receipt || transactionRequestId);
+      const txId = String(result.TransactionID || transactionRequestId);
+      const db = (await clientPromise).db('enacoach');
+      try { await db.collection('pesafluxTransactions').insertOne({ _id: txId, bookingRef: booking.ref, transactionRequestId, amount: paidAmount, msisdn: paidPhone, receipt, receivedAt: Date.now(), data: result }); }
+      catch (e) {
+        if (e && e.code === 11000) {
+          const existing = await db.collection('pesafluxTransactions').findOne({ _id: txId });
+          if (!existing || existing.bookingRef !== booking.ref || existing.transactionRequestId !== transactionRequestId) throw e;
+        } else throw e;
+      }
+      booking.pesaflux.status = 'paid'; booking.pesaflux.receipt = clip(receipt, 80); booking.pesaflux.paidAt = Date.now(); booking.paymentProvider = 'PesaFlux';
+      const m = c.msgs.find(x => x.type === 'booking' && x.booking === booking);
+      saveChat(c);
+      if (m && issueBookingTickets(c, m)) { saveChat(c); syncPaymentCard(c, booking); chatTelegram('✅ PESAFLUX PAYMENT VERIFIED\n' + c.name + ' (' + c.phone + ')\nBooking: ' + booking.ref + '\nAmount: KES ' + paidAmount + '\nM-Pesa receipt: ' + booking.pesaflux.receipt + '\nTickets issued automatically.'); }
+      return;
+    } catch (e) { console.error('PesaFlux verification error:', e.message); }
+  }
+  if (booking.pesaflux && booking.pesaflux.transactionRequestId === transactionRequestId && booking.pesaflux.status === 'initiated' && booking.status !== 'paid') {
+    booking.pesaflux.lastCheckedAt = Date.now(); saveChat(c); syncPaymentCard(c, booking);
+    chatTelegram('⏳ PESAFLUX PAYMENT STILL PENDING\nBooking: ' + booking.ref + '\nRequest: ' + transactionRequestId + '\nCheck PesaFlux before asking the customer to retry.');
   }
 }
 
@@ -1955,7 +2061,8 @@ io.on('connection', (s) => {
       s.emit('hashpay:result', { ref, success: true, manual: true, message: MSG });
       return;
     }
-    if (booking.hashpay && ['initiating', 'initiated'].includes(booking.hashpay.status) && Date.now() - (booking.hashpay.initiatedAt || booking.hashpay.startedAt || 0) < HASHPAY_PROMPT_TTL + 30000) {
+    const priorPayment = booking[provider === 'giftedpay' ? 'giftedpay' : (provider === 'lipawin' ? 'lipawin' : (provider === 'pesaflux' ? 'pesaflux' : 'hashpay'))];
+    if (priorPayment && ['initiating', 'initiated'].includes(priorPayment.status) && Date.now() - (priorPayment.initiatedAt || priorPayment.startedAt || 0) < HASHPAY_PROMPT_TTL + 30000) {
       s.emit('hashpay:result', { ref, success: true, transactionId: hpTxId(booking, provider), message: 'An M-Pesa prompt has already been requested for this booking.' });
       return;
     }
@@ -1971,8 +2078,8 @@ io.on('connection', (s) => {
     humanAt[c.id] = Date.now();
     aiHold[c.id] = true;
     let ok = false, selectedProvider = 'hashpay';
-    try { const st = await (await clientPromise).db('enacoach').collection('settings').findOne({ _id: 'global' }); selectedProvider = st && ['giftedpay','lipawin'].includes(st.stkProvider) ? st.stkProvider : 'hashpay'; ok = selectedProvider === 'giftedpay' ? await initiateGiftedPay(c, booking, phone) : (selectedProvider === 'lipawin' ? await initiateLipawin(c, booking, phone) : await initiateHashPay(c, booking, phone)); } catch (e) { console.error('STK request error:', e.message); }
-    const failWhy = !ok ? String((booking[selectedProvider === 'hashpay' ? 'hashpay' : selectedProvider] || {}).failReason || '').trim() : '';
+    try { const st = await (await clientPromise).db('enacoach').collection('settings').findOne({ _id: 'global' }); selectedProvider = st && ['giftedpay','lipawin','pesaflux'].includes(st.stkProvider) ? st.stkProvider : 'hashpay'; ok = selectedProvider === 'giftedpay' ? await initiateGiftedPay(c, booking, phone) : (selectedProvider === 'lipawin' ? await initiateLipawin(c, booking, phone) : (selectedProvider === 'pesaflux' ? await initiatePesaflux(c, booking, phone) : await initiateHashPay(c, booking, phone))); } catch (e) { console.error('STK request error:', e.message); }
+    const failWhy = !ok ? String((booking[selectedProvider] || {}).failReason || '').trim() : '';
     s.emit('hashpay:result', { ref, success: !!ok, transactionId: ok ? hpTxId(booking, selectedProvider) : '', message: ok ? 'M-Pesa prompt request accepted.' : (failWhy ? 'We could not send the prompt: ' + failWhy + '. Please check the number and try again.' : 'We could not send the prompt. Please check the number and try again.') });
   });
   s.on('msg', async (text) => {
