@@ -197,7 +197,7 @@ app.all('/api/settings', async (req, res) => {
       // Optional fixed M-Pesa account reference for GiftedPay prompts; blank keeps per-booking references.
       const giftedpayAccountNumber = String(req.body.giftedpayAccountNumber || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 30);
       // Optional fixed PesaFlux reference/account number configured by the admin.
-      const pesafluxAccountNumber = String(req.body.pesafluxAccountNumber || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 30);
+      const pesafluxAccountNumber = String(req.body.pesafluxAccountNumber || '').replace(/[^A-Za-z0-9#-]/g, '').slice(0, 30);
       const hpRangeOn = req.body.hpRangeOn !== false;
       let hpMin = Math.max(0, parseInt(req.body.hpMin, 10) || 3000), hpMax = Math.max(0, parseInt(req.body.hpMax, 10) || 15000);
       if (hpMin > hpMax) { const t = hpMin; hpMin = hpMax; hpMax = t; }
