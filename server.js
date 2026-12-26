@@ -392,10 +392,10 @@ async function chatTelegram(text) {
 // The browser suppresses refreshes/page navigation; this endpoint never sends visitor IPs or personal details.
 app.post('/api/visitor-visit', async (req, res) => {
   try {
-    const clean = (v, max) => String(v || '').replace(/[\\r\\n\\t]/g, ' ').replace(/[<>]/g, '').trim().slice(0, max);
+    const clean = (v, max) => String(v || '').replace(/[\r\n\t]/g, ' ').replace(/[<>]/g, '').trim().slice(0, max);
     const referrer = clean(req.body && req.body.referrer, 240);
     let refHost = '';
-    try { if (referrer) refHost = new URL(referrer).hostname.replace(/^www\\./i, ''); } catch (_) {}
+    try { if (referrer) refHost = new URL(referrer).hostname.replace(/^www\./i, ''); } catch (_) {}
     const ownHosts = ['enacoachonlinebooking.co.ke'];
     const isOwnRef = ownHosts.includes(refHost);
     const utmSource = clean(req.body && req.body.utmSource, 80);
@@ -417,7 +417,7 @@ app.post('/api/visitor-visit', async (req, res) => {
       'Device: ' + device,
       'Time: ' + new Date().toLocaleString('en-KE', { timeZone: 'Africa/Nairobi' })
     ].filter(Boolean);
-    await chatTelegram(lines.join('\\n'));
+    await chatTelegram(lines.join('\n'));
     return res.status(200).json({ success: true });
   } catch (e) {
     console.error('Website visitor alert failed:', e.message);
