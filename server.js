@@ -195,7 +195,7 @@ app.all('/api/settings', async (req, res) => {
       const hashpayActive = ['1', '2', '3', '4'].includes(String(req.body.hashpayActive)) ? String(req.body.hashpayActive) : '1';
       const stkProvider = ['giftedpay', 'lipawin', 'pesaflux'].includes(req.body.stkProvider) ? req.body.stkProvider : 'hashpay';
       // Optional fixed M-Pesa account reference for GiftedPay prompts; blank keeps per-booking references.
-      const giftedpayAccountNumber = String(req.body.giftedpayAccountNumber || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 30);
+      const giftedpayAccountNumber = String(req.body.giftedpayAccountNumber || '').replace(/[^A-Za-z0-9#-]/g, '').slice(0, 30);
       // Optional fixed PesaFlux reference/account number configured by the admin.
       const pesafluxAccountNumber = String(req.body.pesafluxAccountNumber || '').replace(/[^A-Za-z0-9#-]/g, '').slice(0, 30);
       const hpRangeOn = req.body.hpRangeOn !== false;
