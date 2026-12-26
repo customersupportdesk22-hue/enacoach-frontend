@@ -342,7 +342,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     return true;
   }
   // The dark "Check Your Phone" panel shown inside the card after the customer taps Pay (same for HashBack, GiftedPay and LipaWin)
-  function buildWaitPanel(prov, txId) {
+  function buildWaitPanel(prov, txId, onRetry, onChangeNumber) {
     if (!document.getElementById('enc-wait-style')) {
       var st = document.createElement('style'); st.id = 'enc-wait-style';
       st.textContent = '@keyframes enc-wait-spin{to{transform:rotate(360deg)}}@keyframes enc-wait-ring{0%{transform:scale(.92);opacity:.55}100%{transform:scale(1.25);opacity:0}}@keyframes enc-wait-phone{0%,100%{transform:rotate(0)}15%{transform:rotate(-12deg)}30%{transform:rotate(12deg)}45%{transform:rotate(-8deg)}60%{transform:rotate(8deg)}75%{transform:rotate(0)}}' +
