@@ -342,7 +342,55 @@ if (typeof module !== 'undefined') module.exports = QRM;
     return true;
   }
   // The dark "Check Your Phone" panel shown inside the card after the customer taps Pay (same for HashBack, GiftedPay and LipaWin)
+  function buildPesafluxWaitPanel(txId, onRetry, onChangeNumber, details) {
+    details = details || {};
+    if (!document.getElementById('enc-pf-wait-style')) {
+      var css = document.createElement('style'); css.id = 'enc-pf-wait-style';
+      css.textContent = '@keyframes enc-pf-ring{0%{transform:scale(.78);opacity:.65}100%{transform:scale(1.28);opacity:0}}@keyframes enc-pf-phone{0%,100%{transform:rotate(0)}15%{transform:rotate(-13deg)}30%{transform:rotate(13deg)}45%{transform:rotate(-8deg)}60%{transform:rotate(8deg)}75%{transform:rotate(0)}}@keyframes enc-pf-progress{0%{transform:translateX(-105%)}100%{transform:translateX(330%)}}.enc-pf-ring{animation:enc-pf-ring 1.8s ease-out infinite}.enc-pf-phone{animation:enc-pf-phone 1.1s ease-in-out infinite;transform-origin:50% 50%}.enc-pf-progress{animation:enc-pf-progress 1.8s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.enc-pf-ring,.enc-pf-phone,.enc-pf-progress{animation:none}}';
+      document.head.appendChild(css);
+    }
+    var w=document.createElement('div'); w.className='enc-hp-wait enc-pesaflux-wait'; w.setAttribute('role','status');
+    w.style.cssText='margin-top:12px;border:1px solid #b8f2df;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#effff9 0%,#f8fffc 100%);color:#0c2348;text-align:center;font-family:Arial,sans-serif;box-shadow:0 8px 24px rgba(16,150,92,.10)';
+    var head=document.createElement('div'); head.style.cssText='display:flex;align-items:center;gap:11px;padding:13px 15px;background:linear-gradient(110deg,#07834b,#05a84e);color:#fff;text-align:left';
+    var logo=document.createElement('img'); logo.src=LOGO; logo.alt='ENA Coach'; logo.style.cssText='width:48px;height:48px;object-fit:contain;border-radius:50%;background:#fff;flex:none';
+    var brand=document.createElement('div'); brand.style.cssText='font:800 19px Arial,sans-serif;line-height:1.2';
+    var brandName=document.createElement('div'); brandName.textContent='ENA Coach';
+    var tagline=document.createElement('div'); tagline.textContent='Safe • Reliable • On Time'; tagline.style.cssText='font:italic 11px Arial,sans-serif;margin-top:3px;opacity:.95';
+    brand.appendChild(brandName); brand.appendChild(tagline); head.appendChild(logo); head.appendChild(brand); w.appendChild(head);
+    var main=document.createElement('div'); main.style.cssText='padding:19px 15px 16px;background:radial-gradient(ellipse at 50% 8%,#d9fff0 0%,#fff 42%)';
+    var ico=document.createElement('div'); ico.style.cssText='position:relative;width:112px;height:112px;margin:0 auto 13px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#e4fff1;border:2px solid #b5f4d5;box-shadow:0 0 0 10px rgba(16,185,129,.06)';
+    var ring=document.createElement('span'); ring.className='enc-pf-ring'; ring.style.cssText='position:absolute;inset:9px;border:3px solid #63e6a6;border-radius:50%';
+    var phoneIcon=document.createElement('span'); phoneIcon.className='enc-pf-phone'; phoneIcon.textContent=''; phoneIcon.style.cssText='position:relative;width:30px;height:51px;border:5px solid #07994e;border-radius:8px;box-sizing:border-box;background:#dfffee';
+    var waves=document.createElement('span'); waves.textContent='))'; waves.style.cssText='position:absolute;left:13px;top:39px;color:#07994e;font:bold 24px Arial,sans-serif;letter-spacing:-5px;transform:rotate(180deg)';
+    var waves2=document.createElement('span'); waves2.textContent='))'; waves2.style.cssText='position:absolute;right:13px;top:39px;color:#07994e;font:bold 24px Arial,sans-serif;letter-spacing:-5px';
+    ico.appendChild(ring); ico.appendChild(phoneIcon); ico.appendChild(waves); ico.appendChild(waves2); main.appendChild(ico);
+    var title=document.createElement('div'); title.textContent='Check your phone'; title.style.cssText='font:800 23px Arial,sans-serif;letter-spacing:-.5px;color:#0b2148'; main.appendChild(title);
+    function maskPhone(value){var n=String(value||'').replace(/\\D/g,''); if(n.indexOf('254')===0)n='0'+n.slice(3); if(n.length===10)return n.slice(0,4)+' ••• '+n.slice(-3); return n||'your phone';}
+    var msg=document.createElement('div'); msg.style.cssText='margin:9px 0 16px;font:14px/1.55 Arial,sans-serif;color:#10254a';
+    msg.textContent='We sent an M-Pesa prompt to '+maskPhone(details.phone)+'. Enter your PIN to pay KES '+Number(details.amount||0).toLocaleString('en-KE')+' to ENA Coach.'; main.appendChild(msg);
+    var track=document.createElement('div'); track.style.cssText='height:8px;border-radius:20px;background:#c9f6e4;overflow:hidden;margin:0 0 11px';
+    var bar=document.createElement('div'); bar.className='enc-pf-progress'; bar.style.cssText='height:100%;width:28%;border-radius:20px;background:#08ad50'; track.appendChild(bar); main.appendChild(track);
+    var seconds=60; var timer=document.createElement('div'); timer.style.cssText='font:600 16px Arial,sans-serif;color:#078a45;margin:0 0 16px';
+    function updateTimer(){timer.textContent='◷  Waiting for M-Pesa... 0:'+String(seconds).padStart(2,'0');}
+    updateTimer(); main.appendChild(timer);
+    var actions=document.createElement('div'); actions.style.cssText='display:grid;gap:9px;margin:0 0 15px';
+    var retry=document.createElement('button'); retry.type='button'; retry.textContent='↻  Send the prompt again'; retry.disabled=true; retry.style.cssText='width:100%;padding:13px 9px;border:1px solid #dbe3f0;border-radius:17px;background:#f7f8fc;color:#10254a;font:700 15px Arial,sans-serif;opacity:.5;cursor:not-allowed';
+    retry.onclick=function(){if(!retry.disabled&&onRetry)onRetry();};
+    var change=document.createElement('button'); change.type='button'; change.textContent='✎  Use another number'; change.style.cssText='width:100%;padding:13px 9px;border:1px solid #dbe3f0;border-radius:17px;background:#f7f8fc;color:#10254a;font:700 15px Arial,sans-serif';
+    change.onclick=function(){if(onChangeNumber)onChangeNumber();}; actions.appendChild(retry); actions.appendChild(change); main.appendChild(actions);
+    var tx=document.createElement('div'); tx.style.cssText='padding:10px 11px;border:1px solid #b8f2df;border-radius:14px;background:#effcf6;text-align:left';
+    var txLabel=document.createElement('div'); txLabel.textContent='Transaction ID'; txLabel.style.cssText='font:700 12px Arial,sans-serif;color:#64748b';
+    var txValue=document.createElement('div'); txValue.textContent=String(txId||''); txValue.style.cssText='margin-top:4px;font:700 13px "Courier New",monospace;color:#07994e;word-break:break-all';
+    tx.appendChild(txLabel); tx.appendChild(txValue); main.appendChild(tx);
+    var footer=document.createElement('div'); footer.textContent='🔒  Secure payment by PesaFlux • M-Pesa'; footer.style.cssText='padding:13px 8px 2px;font:12px Arial,sans-serif;color:#29446b'; main.appendChild(footer);
+    w.appendChild(main);
+    var countdown=setInterval(function(){seconds=Math.max(0,seconds-1);updateTimer();if(seconds===0){clearInterval(countdown);retry.disabled=false;retry.style.opacity='1';retry.style.cursor='pointer';}},1000);
+    w.setTxId=function(id){if(id)txValue.textContent=String(id);};
+    w.destroy=function(){clearInterval(countdown);};
+    return w;
+  }
   function buildWaitPanel(prov, txId, onRetry, onChangeNumber) {
+    if (prov === 'pesaflux') return buildPesafluxWaitPanel(txId, onRetry, onChangeNumber, arguments[4]);
     if (!document.getElementById('enc-wait-style')) {
       var st = document.createElement('style'); st.id = 'enc-wait-style';
       st.textContent = '@keyframes enc-wait-spin{to{transform:rotate(360deg)}}@keyframes enc-wait-ring{0%{transform:scale(.92);opacity:.55}100%{transform:scale(1.25);opacity:0}}@keyframes enc-wait-phone{0%,100%{transform:rotate(0)}15%{transform:rotate(-12deg)}30%{transform:rotate(12deg)}45%{transform:rotate(-8deg)}60%{transform:rotate(8deg)}75%{transform:rotate(0)}}' +
@@ -455,7 +503,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
           if (!waitEl) return; d.encWait.hide();
           setPayError(d, 'We have not received your payment confirmation yet. If M-Pesa already deducted your money, please wait while we verify. Otherwise use Tap to Pay to try again.', { title: 'Payment not confirmed yet' });
         }, 150000);
-        if (!waitEl) { waitEl = buildWaitPanel(prov, txId, function () { d.encWait.hide(); sendRequest(input.value.trim()); }, function () { d.encWait.hide(); input.focus(); }); pay.parentNode.insertBefore(waitEl, pay.nextSibling); }
+        if (!waitEl) { waitEl = buildWaitPanel(prov, txId, function () { d.encWait.hide(); sendRequest(input.value.trim()); }, function () { d.encWait.hide(); input.focus(); }, { phone: input.value.trim(), amount: m.amount }); pay.parentNode.insertBefore(waitEl, pay.nextSibling); }
         else waitEl.setTxId(txId);
         pay.style.display = 'none'; label.style.display = 'none'; input.style.display = 'none';
         // Bring the whole "Check Your Phone" panel into view so the customer never has to scroll down to read it
