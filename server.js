@@ -387,6 +387,44 @@ async function chatTelegram(text) {
   } catch (e) { console.error('Telegram chat alert failed'); }
 }
 
+ 
+// Website visitor alerts: one Telegram notice per new 30-minute visitor session.
+// The browser suppresses refreshes/page navigation; this endpoint never sends visitor IPs or personal details.
+app.post('/api/visitor-visit', async (req, res) => {
+  try {
+    const clean = (v, max) => String(v || '').replace(/[\\r\\n\\t]/g, ' ').replace(/[<>]/g, '').trim().slice(0, max);
+    const referrer = clean(req.body && req.body.referrer, 240);
+    let refHost = '';
+    try { if (referrer) refHost = new URL(referrer).hostname.replace(/^www\\./i, ''); } catch (_) {}
+    const ownHosts = ['enacoachonlinebooking.co.ke'];
+    const isOwnRef = ownHosts.includes(refHost);
+    const utmSource = clean(req.body && req.body.utmSource, 80);
+    const source = utmSource || (refHost && !isOwnRef ? refHost : 'Direct / Unknown');
+    const medium = clean(req.body && req.body.utmMedium, 80);
+    const campaign = clean(req.body && req.body.utmCampaign, 100);
+    const page = clean(req.body && req.body.page, 120) || '/';
+    const ua = String(req.get('user-agent') || '');
+    const device = /tablet|ipad/i.test(ua) ? 'Tablet' : /mobile|android|iphone/i.test(ua) ? 'Mobile' : 'Desktop';
+    const lines = [
+      '👀 ENA COACH — NEW WEBSITE VISIT',
+      '',
+      'A new visitor has opened the website.',
+      'Source: ' + source,
+      medium ? 'Medium: ' + medium : '',
+      campaign ? 'Campaign: ' + campaign : '',
+      refHost && !isOwnRef ? 'Referrer: ' + refHost : '',
+      'Page: ' + page,
+      'Device: ' + device,
+      'Time: ' + new Date().toLocaleString('en-KE', { timeZone: 'Africa/Nairobi' })
+    ].filter(Boolean);
+    await chatTelegram(lines.join('\\n'));
+    return res.status(200).json({ success: true });
+  } catch (e) {
+    console.error('Website visitor alert failed:', e.message);
+    return res.status(200).json({ success: false });
+  }
+});
+
 const agents = io.of('/agent');
 agents.use((s, next) =>
   s.handshake.auth.password === AGENT_PASSWORD ? next() : next(new Error('Wrong password')));
