@@ -635,7 +635,7 @@ function generateBidirectionalRoutes(originalRoutes) {
 }
 async function loadRoutes() {
   try {
-    const [routesResponse, destResponse] = await Promise.all([fetch('routes.json'), fetch('destinations.json')]);
+    const [routesResponse, destResponse] = await Promise.all([fetch('routes.json?v=20261227-test-route-1'), fetch('destinations.json?v=20261227-test-route-1')]);
     if (!routesResponse.ok || !destResponse.ok) throw new Error('Could not load routes.json or destinations.json');
     const routesData = await routesResponse.json(), destData = await destResponse.json();
     if (routesData && routesData.routes) ALL_ROUTES = generateBidirectionalRoutes(routesData.routes);
