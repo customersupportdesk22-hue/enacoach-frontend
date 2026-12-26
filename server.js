@@ -677,8 +677,9 @@ function providerFailReason(result, fallback) {
 }
 async function pollGiftedPay(c, booking, checkoutId) {
   const apiKey = process.env.GIFTEDPAY_API_KEY || '';
-  for (let attempt = 0; attempt < 24; attempt++) {
-    await new Promise(resolve => setTimeout(resolve, 5000));
+  for (let attempt = 0; attempt < 40; attempt++) {
+    // Verify immediately when the webhook arrives; only pause between pending checks.
+    if (attempt > 0) await new Promise(resolve => setTimeout(resolve, 3000));
     if (booking.status === 'paid' || !booking.giftedpay || booking.giftedpay.checkoutId !== checkoutId || !['initiated', 'review'].includes(booking.giftedpay.status)) return;
     try {
       const r = await fetch('https://mpesa.gifted.co.ke/api/payments/verify', { method: 'POST', headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ checkoutRequestId: checkoutId }) });
