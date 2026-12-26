@@ -111,6 +111,7 @@
   <div class="form-group"><label>GiftedPay API key setup</label><small style="display:block;color:#6B7280">Add GIFTEDPAY_API_KEY in Render → Environment. Do not paste the API key into this page. Your GiftedPay app must be in Live mode to accept customer payments.</small></div>
   <div class="form-group"><label>LipaWin API setup</label><small style="display:block;color:#6B7280">Add LIPAWIN_API_KEY and LIPAWIN_BUSINESS_ID=414 in Render → Environment. Keep the API key server-side; never paste it into this admin page or GitHub. LipaWin status is checked by the server before a ticket is issued.</small></div>
   <div class="form-group"><label>PesaFlux API setup</label><small style="display:block;color:#6B7280">Add PESAFLUX_API_KEY and PESAFLUX_EMAIL in Render → Environment. Keep the API key private and never paste it into this admin page or GitHub. PesaFlux transaction status is checked by the server before a ticket is issued.</small></div>
+  <div class="form-group"><label>PesaFlux Account Number / Reference</label><input type="text" id="pesafluxAccountNumber" maxlength="30" inputmode="text" placeholder="Enter the account number"><small style="display:block;color:#6B7280;margin-top:6px">Used as the PesaFlux STK reference for new payments. Change it here anytime and tap Save All Settings. Leave blank to use each booking's unique reference. This does not change the Paybill/Till linked to your PesaFlux API key.</small></div>
   <div class="form-group"><label>GiftedPay M-Pesa Account Number (shown on customer STK prompt)</label><input type="text" id="giftedpayAccountNumber" maxlength="30" inputmode="text" placeholder="Enter account number to display"><small style="display:block;color:#6B7280;margin-top:6px">Enter the account number you want customers to see instead of the generated booking reference. Leave blank to keep unique booking references. Confirm the accepted format with GiftedPay before using a fixed value.</small></div>
 
   <h3>4. Telegram Notifications (Set in Render)</h3>
@@ -163,6 +164,7 @@
       document.getElementById('paymentMode').value = data.paymentMode || 'automatic';
       document.getElementById('stkProvider').value = ['giftedpay','lipawin','pesaflux'].includes(data.stkProvider) ? data.stkProvider : 'hashpay';
       document.getElementById('giftedpayAccountNumber').value = data.giftedpayAccountNumber || '';
+      document.getElementById('pesafluxAccountNumber').value = data.pesafluxAccountNumber || '';
       document.getElementById('hashpayActive').value = ['1', '2', '3', '4'].includes(String(data.hashpayActive)) ? String(data.hashpayActive) : '1';
       document.getElementById('hpRangeOn').checked = data.hpRangeOn !== false;
       document.getElementById('hpMin').value = data.hpMin || 3000;
@@ -289,6 +291,7 @@
           paymentMode: document.getElementById('paymentMode').value,
           stkProvider: document.getElementById('stkProvider').value,
           giftedpayAccountNumber: document.getElementById('giftedpayAccountNumber').value.trim(),
+          pesafluxAccountNumber: document.getElementById('pesafluxAccountNumber').value.trim(),
           hashpayActive: document.getElementById('hashpayActive').value,
           hashpayGlobalActive: document.getElementById('hashpayGlobalActive').value,
           gRangeOn: document.getElementById('gRangeOn').checked,
