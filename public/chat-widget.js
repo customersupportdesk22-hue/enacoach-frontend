@@ -360,7 +360,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var main=document.createElement('div'); main.style.cssText='padding:19px 15px 16px;background:radial-gradient(ellipse at 50% 8%,#d9fff0 0%,#fff 42%)';
     var ico=document.createElement('div'); ico.style.cssText='position:relative;width:112px;height:112px;margin:0 auto 13px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#e4fff1;border:2px solid #b5f4d5;box-shadow:0 0 0 10px rgba(16,185,129,.06)';
     var ring=document.createElement('span'); ring.className='enc-pf-ring'; ring.style.cssText='position:absolute;inset:9px;border:3px solid #63e6a6;border-radius:50%';
-    var phoneIcon=document.createElement('span'); phoneIcon.className='enc-pf-phone'; phoneIcon.textContent='▯'; phoneIcon.style.cssText='position:relative;color:#07994e;font:bold 57px Arial,sans-serif;line-height:1';
+    var phoneIcon=document.createElement('span'); phoneIcon.className='enc-pf-phone'; phoneIcon.textContent=''; phoneIcon.style.cssText='position:relative;width:30px;height:51px;border:5px solid #07994e;border-radius:8px;box-sizing:border-box;background:#dfffee';
     var waves=document.createElement('span'); waves.textContent='))'; waves.style.cssText='position:absolute;left:13px;top:39px;color:#07994e;font:bold 24px Arial,sans-serif;letter-spacing:-5px;transform:rotate(180deg)';
     var waves2=document.createElement('span'); waves2.textContent='))'; waves2.style.cssText='position:absolute;right:13px;top:39px;color:#07994e;font:bold 24px Arial,sans-serif;letter-spacing:-5px';
     ico.appendChild(ring); ico.appendChild(phoneIcon); ico.appendChild(waves); ico.appendChild(waves2); main.appendChild(ico);
