@@ -308,8 +308,18 @@ const hpView = (c, m) => {
   if (!paid && h && ['failed', 'timeout'].includes(h.status)) {
     const reason = String(h.failReason || h.reason || '');
     const kind = h.status === 'timeout' ? 'pending' : hashPayReasonKind(reason);
-    paymentError = payFailText(kind, reason, customerLang(c) === 'sw') + '\n\nNeed help? Chat with us.';
-    paymentTitle = PAY_FAIL_TITLES[kind] || PAY_FAIL_TITLES.failed;
+    if (m.provider === 'giftedpay' && kind === 'cancelled') {
+      const promptAccount = String(h.promptAccountNumber || h.accountReference || '').trim();
+      const promptName = 'GIFTEDTECH NEXUS';
+      const promptDetails = promptName + (promptAccount ? ' · Account no. ' + promptAccount : '');
+      paymentError = (customerLang(c) === 'sw'
+        ? 'Umeghairi ombi la M-Pesa la ' + promptDetails + '. Kiti chako bado hakijathibitishwa. Bonyeza Tap to Pay kuendelea.'
+        : 'You cancelled the M-Pesa prompt for ' + promptDetails + '. Your seat is not confirmed. Use Tap to Pay to continue.') + '\n\nNeed help? Chat with us.';
+      paymentTitle = 'GiftedPay prompt cancelled';
+    } else {
+      paymentError = payFailText(kind, reason, customerLang(c) === 'sw') + '\n\nNeed help? Chat with us.';
+      paymentTitle = PAY_FAIL_TITLES[kind] || PAY_FAIL_TITLES.failed;
+    }
   }
   return Object.assign({}, m, { hpState: paid ? 'paid' : pending ? 'pending' : 'idle', paymentError, paymentTitle, transactionId: pending && !mr ? hpTxId(booking, m.provider) : '' });
 };
@@ -551,11 +561,12 @@ async function initiateGiftedPay(c, booking, phone) {
   try {
     const ctl = new AbortController(); const timeout = setTimeout(() => ctl.abort(), 20000);
     let response;
+    const giftedAccountReference = String(((await (await clientPromise).db('enacoach').collection('settings').findOne({ _id: 'global' })) || {}).giftedpayAccountNumber || booking.ref).trim();
     try {
       response = await fetch('https://mpesa.gifted.co.ke/api/payments/process', {
         method: 'POST', signal: ctl.signal,
         headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone_number: msisdn, amount, account_reference: ((await (await clientPromise).db('enacoach').collection('settings').findOne({ _id: 'global' })) || {}).giftedpayAccountNumber || booking.ref, transaction_desc: 'ENA Coach ticket', callback_url: (process.env.PUBLIC_BASE_URL || 'https://enacoach-frontend.onrender.com') + '/api/giftedpay/callback' })
+        body: JSON.stringify({ phone_number: msisdn, amount, account_reference: giftedAccountReference, transaction_desc: 'ENA Coach ticket', callback_url: (process.env.PUBLIC_BASE_URL || 'https://enacoach-frontend.onrender.com') + '/api/giftedpay/callback' })
       });
     } finally { clearTimeout(timeout); }
     const data = await response.json().catch(() => ({}));
@@ -567,7 +578,7 @@ async function initiateGiftedPay(c, booking, phone) {
       chatTelegram('⚠️ GIFTEDPAY STK REQUEST FAILED\nBooking: ' + booking.ref + '\n' + clip(data.message || data.detail || 'Provider rejected request', 180));
       return false;
     }
-    booking.giftedpay = { status: 'initiated', msisdn, amount, accountReference: booking.ref, checkoutId: String(checkoutId), merchantRequestId: String(data.merchant_request_id || ''), initiatedAt: Date.now() };
+    booking.giftedpay = { status: 'initiated', msisdn, amount, accountReference: giftedAccountReference, promptAccountNumber: giftedAccountReference, checkoutId: String(checkoutId), merchantRequestId: String(data.merchant_request_id || ''), initiatedAt: Date.now() };
     saveChat(c);
     chatTelegram('📲 GIFTEDPAY STK INITIATED\n' + c.name + ' (' + c.phone + ')\nBooking: ' + booking.ref + '\nAmount: KES ' + amount + '\nPhone: ' + msisdn + '\nAwaiting server-side payment verification.');
     pollGiftedPay(c, booking, String(checkoutId));
