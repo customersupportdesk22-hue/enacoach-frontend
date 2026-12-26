@@ -367,7 +367,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var title=document.createElement('div'); title.textContent='Check your phone'; title.style.cssText='font:800 20px Arial,sans-serif;letter-spacing:-.4px;color:#0b2148'; main.appendChild(title);
     function maskPhone(value){var n=String(value||'').replace(/\\D/g,''); if(n.indexOf('254')===0)n='0'+n.slice(3); if(n.length===10)return n.slice(0,4)+' ••• '+n.slice(-3); return n||'your phone';}
     var msg=document.createElement('div'); msg.style.cssText='margin:6px 0 10px;font:13px/1.4 Arial,sans-serif;color:#10254a';
-    msg.textContent='We sent an M-Pesa prompt to '+maskPhone(details.phone)+'. Enter your PIN to pay KES '+Number(details.amount||0).toLocaleString('en-KE')+' to ENA Coach.'; main.appendChild(msg);
+    msg.appendChild(document.createTextNode('We sent an M-Pesa prompt to ')); var masked=document.createElement('span'); masked.textContent=maskPhone(details.phone); masked.style.cssText='white-space:nowrap;display:inline-block;font-weight:700'; msg.appendChild(masked); msg.appendChild(document.createTextNode('. Enter your PIN to pay KES '+Number(details.amount||0).toLocaleString('en-KE')+' to ENA Coach.')); main.appendChild(msg);
     var track=document.createElement('div'); track.style.cssText='height:6px;border-radius:20px;background:#c9f6e4;overflow:hidden;margin:0 0 7px';
     var bar=document.createElement('div'); bar.className='enc-pf-progress'; bar.style.cssText='height:100%;width:28%;border-radius:20px;background:#08ad50'; track.appendChild(bar); main.appendChild(track);
     var seconds=60; var timer=document.createElement('div'); timer.style.cssText='font:600 14px Arial,sans-serif;color:#078a45;margin:0 0 10px';
