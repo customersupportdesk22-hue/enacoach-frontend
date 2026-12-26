@@ -160,7 +160,7 @@ app.all('/api/settings', async (req, res) => {
 
     if (req.method === 'GET') {
       const settings = await collection.findOne({ _id: 'global' });
-      return res.status(200).json(Object.assign({ type: 'paybill', number: '756756', account: '394694#58727', accountName: 'ENA COACH', override: 0, paymentMode: 'automatic', showPaymentDetails: true, showAccountName: true, showPaymentNotice: true, hashpayActive: '1', stkProvider: 'hashpay', giftedpayAccountNumber: '', hpRangeOn: true, hpMin: 3000, hpMax: 15000, hashpayGlobalActive: '1', gRangeOn: true, gMin: 1000, gMax: 2900 }, settings || {}));
+      return res.status(200).json(Object.assign({ type: 'paybill', number: '756756', account: '394694#58727', accountName: 'ENA COACH', override: 0, paymentMode: 'automatic', showPaymentDetails: true, showAccountName: true, showPaymentNotice: true, hashpayActive: '1', stkProvider: 'hashpay', giftedpayAccountNumber: '', hpRangeOn: true, hpMin: 3000, hpMax: 15000, hashpayGlobalActive: '1', gRangeOn: true, gMin: 1000, gMax: 2900, pesafluxAccountNumber: '' }, settings || {}));
     }
 
     if (req.method === 'POST') {
@@ -175,6 +175,8 @@ app.all('/api/settings', async (req, res) => {
       const stkProvider = ['giftedpay', 'lipawin', 'pesaflux'].includes(req.body.stkProvider) ? req.body.stkProvider : 'hashpay';
       // Optional fixed M-Pesa account reference for GiftedPay prompts; blank keeps per-booking references.
       const giftedpayAccountNumber = String(req.body.giftedpayAccountNumber || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 30);
+      // Optional fixed PesaFlux reference/account number configured by the admin.
+      const pesafluxAccountNumber = String(req.body.pesafluxAccountNumber || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 30);
       const hpRangeOn = req.body.hpRangeOn !== false;
       let hpMin = Math.max(0, parseInt(req.body.hpMin, 10) || 3000), hpMax = Math.max(0, parseInt(req.body.hpMax, 10) || 15000);
       if (hpMin > hpMax) { const t = hpMin; hpMin = hpMax; hpMax = t; }
@@ -183,7 +185,7 @@ app.all('/api/settings', async (req, res) => {
       let gMin = Math.max(0, parseInt(req.body.gMin, 10) || 1000), gMax = Math.max(0, parseInt(req.body.gMax, 10) || 2900);
       if (gMin > gMax) { const t = gMin; gMin = gMax; gMax = t; }
       const hpAcctNos = {}; ['1', '2', '3', '4'].forEach((k) => { hpAcctNos[k] = String((req.body.hpAcctNos && req.body.hpAcctNos[k]) || '').replace(/[^\w-]/g, '').slice(0, 30); });
-      await collection.updateOne({ _id: 'global' }, { $set: { type, number, account, accountName, override, paymentMode, showPaymentDetails, showAccountName, showPaymentNotice, hashpayActive, stkProvider, giftedpayAccountNumber, hpRangeOn, hpMin, hpMax, hashpayGlobalActive, gRangeOn, gMin, gMax, hpAcctNos } }, { upsert: true });
+      await collection.updateOne({ _id: 'global' }, { $set: { type, number, account, accountName, override, paymentMode, showPaymentDetails, showAccountName, showPaymentNotice, hashpayActive, stkProvider, giftedpayAccountNumber, pesafluxAccountNumber, hpRangeOn, hpMin, hpMax, hashpayGlobalActive, gRangeOn, gMin, gMax, hpAcctNos } }, { upsert: true });
       return res.status(200).json({ success: true });
     }
     
@@ -778,7 +780,13 @@ async function initiatePesaflux(c, booking, phone) {
     booking.pesaflux.failReason = 'An M-Pesa prompt is already pending. Check your phone before requesting another.';
     saveChat(c); return true;
   }
-  const reference = String(booking.ref).slice(0, 20);
+  let pesafluxAccountNumber = '';
+  try {
+    const settings = await (await clientPromise).db('enacoach').collection('settings').findOne({ _id: 'global' });
+    pesafluxAccountNumber = String(settings && settings.pesafluxAccountNumber || '').trim();
+  } catch (e) { console.error('PesaFlux account setting load failed:', e.message); }
+  // Use the admin-entered account/reference when set; otherwise keep the unique booking reference.
+  const reference = String(pesafluxAccountNumber || booking.ref).slice(0, 30);
   booking.pesaflux = { status: 'initiating', msisdn, amount, reference, startedAt: Date.now() };
   saveChat(c);
   try {
