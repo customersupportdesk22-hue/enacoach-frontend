@@ -734,6 +734,13 @@
       ],
       "destination": "Nairobi",
       "fare_kes": 1800
+    },
+    {
+      "id": "ENA-TEST-001",
+      "origin": "ENA Coach Test",
+      "stops": [],
+      "destination": "GiftedPay Test",
+      "fare_kes": 10
     }
   ]
 }
