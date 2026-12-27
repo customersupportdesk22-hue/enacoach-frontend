@@ -356,8 +356,7 @@
 @media(prefers-reduced-motion:reduce){.acc-sheet{transition:none}}
 
 /* ===== home v2 ===== */
-.s2{background:#FFF7F0;border:1px solid #FDE3D2;padding:16px;border-radius:18px}
-.booking-heading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;margin:4px 0 18px;text-align:center}.booking-heading img{display:block;width:150px;height:auto;max-height:50px;object-fit:contain}.booking-heading h2{margin:0;color:#263449;font-size:clamp(17px,4.5vw,22px);font-weight:800;line-height:1.25}
+.s2{background:#FFF7F0;border:1px solid #FDE3D2;padding:14px;border-radius:18px}
 .trip-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
 .radios{display:flex;gap:14px;padding-top:6px;white-space:nowrap}.radios label{display:flex;align-items:center;gap:8px;font-weight:700;color:#4b5563;cursor:pointer}
 .radios input{position:absolute;opacity:0}.radios i{width:24px;height:24px;border-radius:50%;background:#fff;border:1px solid #ddd;display:inline-block;box-sizing:border-box}
@@ -381,10 +380,10 @@
 .getapp .enalogo{mix-blend-mode:multiply}.ena-footer .stores a:has(img){background:none!important;padding:0!important;border:0!important}
 /* round-trip card sized like the design */
 .s2{--u:clamp(11.5px,3.05vw,15.5px);padding:1.9vw;font-size:var(--u);border-radius:3vw}
-.s2 .booking-heading{margin:2px 0 18px}.s2 .booking-heading img{width:150px;max-height:50px}.s2 .booking-heading h2{font-size:clamp(17px,4.8vw,22px)}
+.s2 .trip-row{flex-wrap:nowrap;justify-content:space-between;align-items:flex-start;gap:2vw;margin:2.4vw 1.4vw 2.8vw}
 .s2 .radios{gap:2.4vw;padding-top:1.4vw}.s2 .radios label{font-size:var(--u);font-weight:600;color:#6b7280;gap:1vw;white-space:nowrap}
 .s2 .radios i{width:5vw;height:5vw;min-width:18px;min-height:18px}.s2 .radios input:checked+i{border-width:max(5px,1.5vw);box-shadow:0 0 0 .8vw #FFD9C2}
-.s2 .input-group{padding:15px 14px;margin-bottom:14px}.s2 .input-group>label{font-size:15px;margin-bottom:8px}.s2 input[type=text]{font-size:19px;min-height:34px}.s2 .input-box{min-height:38px}.s2 .date-pills{display:flex;gap:7px;margin-top:12px}.s2 .date-pill{flex:1;min-width:0;padding:9px 3px;border-radius:999px;border:1px solid #f2c6a9;background:#fff;color:#5b6472;font-size:12px;font-weight:700;white-space:nowrap}.s2 .date-pill.active{background:#ff5e00;color:#fff;border-color:#ff5e00}
+.s2 .trav{display:flex;align-items:flex-start;gap:1.6vw;margin:0}.s2 .trav span{order:1;font-size:1.12em;font-weight:600;color:#6b7280;line-height:1.5;width:19vw;padding-top:3vw}.s2 .trav img{order:2;height:6.2vw;width:auto;max-height:40px}
 .s2 .input-group{border-radius:3vw;padding:2.4vw 3vw;margin-bottom:1.9vw;border-color:#F6CDB0}
 .s2 .input-group>label{font-size:var(--u);font-weight:600;color:#4b5563;margin:0 0 1.2vw}
 .s2 .input-box svg.icon,.s2 .dic{width:5.2vw;height:5.2vw;min-width:20px;min-height:20px;color:#4b5563;stroke:#4b5563;fill:none;flex:none}
@@ -542,11 +541,11 @@ body.keyboard-open #screen-passenger,body.keyboard-open #screen-home{padding-bot
   <h1 class="sr-only">Book Bus Tickets Online in Kenya with ENA Coach</h1>
   <div class="search-container">
     <div class="search-card s2">
-      <div class="booking-heading"><h2>Book your ENA Coach Ticket Online</h2></div>
-      <div class="input-group"><label>FROM</label><div class="input-box"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10"></path><path d="M2 16h20"></path><path d="M6 20v2"></path><path d="M18 20v2"></path><circle cx="8" cy="16" r="2"></circle><circle cx="16" cy="16" r="2"></circle></svg><div class="autocomplete-wrapper"><input type="text" id="searchFrom" placeholder="Enter departure city (e.g. Mombasa)" autocomplete="off" spellcheck="false"><div id="fromDropdown" class="autocomplete-items"></div></div></div></div>
-      <div class="input-group"><label>TO</label><div class="input-box"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><div class="autocomplete-wrapper"><input type="text" id="searchTo" placeholder="Enter destination city (e.g. Nairobi)" autocomplete="off" spellcheck="false"><div id="toDropdown" class="autocomplete-items"></div></div></div></div>
-      <div class="input-group dgrp" id="searchDategrp"><label>Travel Date</label><div class="date-box"><svg class="dic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><div class="date-value empty" id="displayDepartureDate"></div><input type="date" id="searchDate" onchange="updateDisplayDate(this, 'displayDepartureDate')"></div></div><div class="date-pills"><button type="button" class="date-pill" onclick="setQuickDate(0,this)">Today</button><button type="button" class="date-pill" onclick="setQuickDate(1,this)">Tomorrow</button><button type="button" class="date-pill" onclick="setQuickDate('friday',this)">Friday</button><button type="button" class="date-pill" onclick="setQuickDate('saturday',this)">Saturday</button></div>
-      
+      <div class="trip-row"><div class="radios"><label><input type="radio" name="trip" value="oneway" checked onchange="setTrip()"><i></i><span>One Way</span></label><label><input type="radio" name="trip" value="round" onchange="setTrip()"><i></i><span>Round Trip</span></label></div><div class="trav"><span>Book your next ticket using</span><img src="/img/travler-logo.webp" width="150" height="50" alt="Travler"></div></div>
+      <div class="input-group"><label>From</label><div class="input-box"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10"></path><path d="M2 16h20"></path><path d="M6 20v2"></path><path d="M18 20v2"></path><circle cx="8" cy="16" r="2"></circle><circle cx="16" cy="16" r="2"></circle></svg><div class="autocomplete-wrapper"><input type="text" id="searchFrom" placeholder="e.g Mombasa" autocomplete="off" spellcheck="false"><div id="fromDropdown" class="autocomplete-items"></div></div></div></div>
+      <div class="input-group"><label>To</label><div class="input-box"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><div class="autocomplete-wrapper"><input type="text" id="searchTo" placeholder="e.g Nairobi" autocomplete="off" spellcheck="false"><div id="toDropdown" class="autocomplete-items"></div></div></div></div>
+      <div class="input-group dgrp" id="searchDategrp"><label>Travel Date</label><div class="date-box"><svg class="dic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><div class="date-value empty" id="displayDepartureDate"></div><input type="date" id="searchDate" onchange="updateDisplayDate(this, 'displayDepartureDate')"></div></div>
+      <div class="input-group dgrp" id="searchReturngrp"><label>Return Date</label><div class="date-box"><svg class="dic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><div class="date-value empty" id="displayReturnDate">Return Date</div><input type="date" id="searchReturn" onchange="updateDisplayDate(this, 'displayReturnDate')"></div></div>
       <button class="btn-primary s2btn idle" id="searchBtn" onclick="searchRoutes()">SEARCH BUS</button>
     </div>
   </div>
@@ -913,7 +912,6 @@ function searchRoutes() {
   const fromInput = document.getElementById('searchFrom').value.trim(), toInput = document.getElementById('searchTo').value.trim();
   if (!fromInput || !toInput) return showAlert("Please enter both your Departure City and Destination City to search for buses.", "Missing Information", "📍");
   if (fromInput.toLowerCase() === toInput.toLowerCase()) return showAlert("Departure and Destination cities cannot be the same.", "Invalid Route", "⚠️");
-  if (!document.getElementById('searchDate').value) return showAlert("Please choose your travel date.", "Travel date needed", "📅");
   const isValidFrom = allCities.some(city => city.toLowerCase() === fromInput.toLowerCase()), isValidTo = allCities.some(city => city.toLowerCase() === toInput.toLowerCase());
   if (!isValidFrom || !isValidTo) return showAlert("City not recognized. Please select a valid city from the dropdown list.", "Invalid City Name", "⚠️");
   currentRoute.from = fromInput; currentRoute.to = toInput; currentRoute.date = document.getElementById('searchDate').value;
@@ -1226,7 +1224,7 @@ const SW = {
  "SEARCH BUS": "TAFUTA BASI",
  "One Way": "Njia Moja",
  "Round Trip": "Kwenda na Kurudi",
- "Book your ENA Coach Ticket Online": "Kata tiketi yako ya ENA Coach mtandaoni",
+ "Book your next ticket using": "Kata tiketi yako ijayo kupitia",
  "Return Date": "Tarehe ya Kurudi",
  "Travel Date": "Tarehe ya Safari",
  "Amenities": "Huduma",
@@ -1607,39 +1605,52 @@ var c=document.querySelector('#screen-home .search-card');if(c)c.scrollIntoView(
 </script>
 
 <script>
-function setTrip(){}
+function setTrip(){var r=document.querySelector('input[name=trip]:checked').value==='round';document.getElementById('screen-home').classList.toggle('round',r);if(!r){document.getElementById('searchReturn').value='';updateDisplayDate(document.getElementById('searchReturn'),'displayReturnDate')}}
 formatDateString=function(d){if(!d)return'';var x=new Date(d+'T12:00:00');return x.getDate()+' '+x.toLocaleDateString(window.enaLang==='sw'?'sw-KE':'en-US',{month:'short'})+', '+x.getFullYear()};
 function btnState(){var b=document.getElementById('searchBtn');b.classList.toggle('idle',!(document.getElementById('searchFrom').value.trim()&&document.getElementById('searchTo').value.trim()))}
 ['searchFrom','searchTo'].forEach(function(i){var e=document.getElementById(i);e.addEventListener('input',btnState);e.addEventListener('change',btnState)});setInterval(btnState,500);
-(function(){var _s=searchRoutes;searchRoutes=function(){var ok=true;[['searchFrom','From'],['searchTo','To']].forEach(function(x){var el=document.getElementById(x[0]),g=el.closest('.input-group'),e=g.previousElementSibling;if(e&&e.classList.contains('ferr'))e.remove();g.classList.remove('err');if(!el.value.trim()&&ok){ok=false;g.classList.add('err');var m=document.createElement('div');m.className='ferr';m.textContent=x[1]+' city is required. *';g.parentNode.insertBefore(m,g);el.addEventListener('input',function f(){m.remove();g.classList.remove('err');el.removeEventListener('input',f)})}});if(!ok)return;return _s.apply(this,arguments)}})();
+(function(){var _s=searchRoutes;searchRoutes=function(){var ok=true;[['searchFrom','From'],['searchTo','To']].forEach(function(x){var el=document.getElementById(x[0]),g=el.closest('.input-group'),e=g.previousElementSibling;if(e&&e.classList.contains('ferr'))e.remove();g.classList.remove('err');
+  if(!el.value.trim()&&ok){ok=false;g.classList.add('err');var m=document.createElement('div');m.className='ferr';m.textContent=x[1]+' city is required. *';g.parentNode.insertBefore(m,g);
+   el.addEventListener('input',function f(){m.remove();g.classList.remove('err');el.removeEventListener('input',f)})}});
+ if(!ok)return;var round=document.querySelector('input[name=trip]:checked').value==='round',d=document.getElementById('searchDate').value,r=document.getElementById('searchReturn').value;
+ if(round){if(!r)return showAlert('Please choose your return date.','Return date needed','📅');if(r<d)return showAlert('Your return date cannot be before your travel date.','Check your dates','📅');
+  try{sessionStorage.setItem('enaReturn',JSON.stringify({from:document.getElementById('searchTo').value.trim(),to:document.getElementById('searchFrom').value.trim(),date:r}))}catch(e){}}else{try{sessionStorage.removeItem('enaReturn')}catch(e){}}
+ return _s.apply(this,arguments)}})();
 (function(){var old=showScreen;showScreen=function(n){var out=old.apply(this,arguments);if(n==='home')returnBanner();return out}})();
 function returnBanner(){var o=null;try{o=JSON.parse(sessionStorage.getItem('enaReturn')||'null')}catch(e){}var b=document.getElementById('retBanner');if(b)b.remove();if(!o)return;
  b=document.createElement('div');b.id='retBanner';b.style.cssText='margin:12px 16px;padding:14px;border-radius:14px;background:#E7F6EC;color:#14532d;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px';
  var t=document.createElement('span');t.textContent='Return trip: '+o.from+' to '+o.to+' on '+formatDateString(o.date);var k=document.createElement('button');k.type='button';k.textContent='Book return trip';k.style.cssText='background:#16a34a;color:#fff;border:0;border-radius:10px;padding:10px 12px;font-weight:700';
  k.onclick=function(){document.querySelector('input[name=trip][value=oneway]').checked=true;setTrip();document.getElementById('searchFrom').value=o.from;document.getElementById('searchTo').value=o.to;var d=document.getElementById('searchDate');d.value=o.date;updateDisplayDate(d,'displayDepartureDate');sessionStorage.removeItem('enaReturn');b.remove();btnState()};
  b.appendChild(t);b.appendChild(k);var c=document.querySelector('#screen-home .search-container');c.parentNode.insertBefore(b,c)}
+(function(){var c=document.getElementById('busCar'),d=document.getElementById('busDots');if(!c)return;for(var i=0;i<c.children.length;i++)d.appendChild(document.createElement('i'));
+ function mark(){var n=Math.round(c.scrollLeft/c.clientWidth);Array.prototype.forEach.call(d.children,function(x,j){x.className=j===n?'on':''})}c.addEventListener('scroll',mark);mark();
+ setInterval(function(){c.scrollTo({left:((Math.round(c.scrollLeft/c.clientWidth)+1)%c.children.length)*c.clientWidth,behavior:'smooth'})},4000)})();
+</script>
+<script>
+/* date fields start empty and open a calendar */
 (function(){
-  var c=document.getElementById('busCar'),d=document.getElementById('busDots');
-  if(!c||!d||!c.children.length)return;
-  d.innerHTML='';
-  for(var i=0;i<c.children.length;i++)d.appendChild(document.createElement('i'));
-  var index=0,timer=null;
-  function mark(){Array.prototype.forEach.call(d.children,function(x,j){x.className=j===index?'on':''})}
-  function goNext(){
-    if(!c.clientWidth)return;
-    index=(index+1)%c.children.length;
-    c.scrollTo({left:index*c.clientWidth,behavior:'smooth'});
-    mark();
-  }
-  function start(){if(timer)clearInterval(timer);timer=setInterval(function(){if(!document.hidden)goNext()},4000)}
-  c.addEventListener('scroll',function(){
-    if(c.clientWidth)index=Math.max(0,Math.min(c.children.length-1,Math.round(c.scrollLeft/c.clientWidth)));
-    mark();
-  },{passive:true});
-  mark();
-  start();
-  document.addEventListener('visibilitychange',function(){if(!document.hidden)start()});
-})();;
+  var box=null;
+  function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  function close(){if(box){box.remove();box=null}}
+  [['searchDate','displayDepartureDate','Select date'],['searchReturn','displayReturnDate','Return Date']].forEach(function(f){
+    var inp=document.getElementById(f[0]),out=document.getElementById(f[1]);if(!inp||!out)return;
+    var grp=inp.closest('.input-group');inp.type='hidden';if(!inp.value){out.textContent=f[2];out.classList.add('empty')}
+    grp.querySelector('.date-box').addEventListener('click',function(e){
+      e.stopPropagation();if(box&&box.dataset.f===f[0])return close();close();
+      var m=new Date((inp.value||iso(new Date()))+'T12:00:00');m.setDate(1);
+      box=document.createElement('div');box.className='cal';box.dataset.f=f[0];grp.after(box);
+      box.onclick=function(ev){ev.stopPropagation()};
+      (function draw(){
+        var today=iso(new Date()),min=f[0]==='searchReturn'&&document.getElementById('searchDate').value||today;
+        var h='<div class="cal-h"><button type="button" data-n="-1" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span><b>'+m.toLocaleDateString(window.enaLang==='sw'?'sw-KE':'en-US',{month:'long'})+'</b><b>'+m.getFullYear()+'</b></span><button type="button" data-n="1" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="cal-g">';
+        ['Su','Mo','Tu','We','Th','Fr','Sa'].forEach(function(d){h+='<b>'+d+'</b>'});
+        var d=new Date(m);d.setDate(1-m.getDay());
+        for(var i=0;i<42;i++){var s=iso(d);if(i>=35&&d.getMonth()!==m.getMonth())break;
+          h+='<button type="button" data-d="'+s+'"'+(s<min?' disabled':'')+' class="'+(s===inp.value?'sel':s===today?'today':'')+'">'+d.getDate()+'</button>';d.setDate(d.getDate()+1)}
+        box.innerHTML=h+'</div>';
+        box.querySelectorAll('[data-n]').forEach(function(b){b.onclick=function(){m.setMonth(m.getMonth()+Number(b.dataset.n));draw()}});
+        box.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){inp.value=b.dataset.d;updateDisplayDate(inp,f[1]);close()}});
+      })();
     });
   });
   document.addEventListener('click',close);
