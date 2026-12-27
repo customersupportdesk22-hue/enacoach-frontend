@@ -913,6 +913,7 @@ function searchRoutes() {
   const fromInput = document.getElementById('searchFrom').value.trim(), toInput = document.getElementById('searchTo').value.trim();
   if (!fromInput || !toInput) return showAlert("Please enter both your Departure City and Destination City to search for buses.", "Missing Information", "📍");
   if (fromInput.toLowerCase() === toInput.toLowerCase()) return showAlert("Departure and Destination cities cannot be the same.", "Invalid Route", "⚠️");
+  if (!document.getElementById('searchDate').value) return showAlert("Please choose your travel date.", "Travel date needed", "📅");
   const isValidFrom = allCities.some(city => city.toLowerCase() === fromInput.toLowerCase()), isValidTo = allCities.some(city => city.toLowerCase() === toInput.toLowerCase());
   if (!isValidFrom || !isValidTo) return showAlert("City not recognized. Please select a valid city from the dropdown list.", "Invalid City Name", "⚠️");
   currentRoute.from = fromInput; currentRoute.to = toInput; currentRoute.date = document.getElementById('searchDate').value;
