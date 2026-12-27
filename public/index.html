@@ -457,7 +457,7 @@ body{padding-bottom:64px}
 #screen-home .amen-card,#screen-home .why-card{cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}
 #screen-home .amen-card.picked,#screen-home .why-card.picked{border-color:#222;box-shadow:0 6px 16px rgba(0,0,0,.12);transform:translateY(-3px)}
 #enc-btn{width:50px!important;height:50px!important;right:8px!important;bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;box-shadow:0 2px 6px rgba(0,0,0,.2)!important}
-#enc-btn svg{width:26px!important;height:26px!important}#enc-btn::before,#enc-btn::after,#enc-lbl{display:none!important}
+#enc-btn svg{width:26px!important;height:26px!important}#enc-btn::before,#enc-btn::after{display:none!important}
 .copycode{background:#1A1A1A;color:#fff;border:0;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700;vertical-align:middle;cursor:pointer}
 
 .promo-line{display:flex;justify-content:space-between;gap:10px}.promo-line.off{color:#15803d}.promo-line.total{font-weight:800;border-top:1px solid var(--border);margin-top:4px;padding-top:4px}
@@ -533,6 +533,17 @@ body.keyboard-open #screen-passenger,body.keyboard-open #screen-home{padding-bot
 .app-header .menu-btn svg,.menu-btn svg{width:26px;height:26px}
 .app-header .flag-btn svg,.flag-btn svg{width:36px;height:36px}
 #screen-home .search-container{padding-top:28px}
+h3.sec-title+.busfirst{margin-top:14px}
+#enc-btn::before{display:block!important;content:"";position:absolute;inset:0;border-radius:50%;background:#FF5C00;animation:encPulse 1.8s ease-out infinite;z-index:-1}
+#enc-btn::after{display:block!important;content:"";position:absolute;top:0;right:0;width:13px;height:13px;background:#22c55e;border:2px solid #fff;border-radius:50%;animation:encOnline 1.8s ease-in-out infinite}
+#enc-btn{animation:encNudge 5s ease-in-out infinite}
+@keyframes encOnline{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.65)}60%{box-shadow:0 0 0 7px rgba(34,197,94,0)}}
+@keyframes encNudge{0%,86%,100%{transform:translateY(0) rotate(0)}89%{transform:translateY(-6px) rotate(-8deg)}92%{transform:translateY(0) rotate(7deg)}95%{transform:translateY(-3px) rotate(-4deg)}98%{transform:translateY(0) rotate(0)}}
+@media(prefers-reduced-motion:reduce){#enc-btn,#enc-btn::before,#enc-btn::after{animation:none!important}}
+#enc-lbl{right:68px!important;bottom:172px!important;padding:0!important;min-width:168px;height:38px;background:#fff!important;border:1px solid #F6C7A8;border-radius:12px!important;box-shadow:0 6px 18px rgba(0,0,0,.16)!important;font-size:0!important;cursor:pointer;text-align:center}
+#enc-lbl::after{content:"Need help? Chat with us";font:700 14px/36px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#A63C00;white-space:nowrap}
+#enc-lbl::before{content:"";position:absolute;right:-6px;top:50%;width:11px;height:11px;margin-top:-6px;background:#fff;border-top:1px solid #F6C7A8;border-right:1px solid #F6C7A8;transform:rotate(45deg)}
+body.keyboard-open #enc-lbl{display:none!important}
 .home-booking-title{position:absolute!important;width:1px;height:1px;margin:-1px!important;padding:0!important;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
 </head>
