@@ -16,7 +16,7 @@
 #enc-bd{position:absolute;top:-4px;left:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#ef4444;color:#fff;font:700 13px/22px system-ui,sans-serif;text-align:center;border:2px solid #fff;display:none}
 #enc-lbl{position:fixed;right:88px;bottom:104px;background:#fff;color:#A63C00;padding:8px 12px;border-radius:18px;font:600 13px system-ui,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.18);z-index:99998}
 #enc-box{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;background:#f0f2f5;display:none;flex-direction:column;overflow:hidden;z-index:99999;font-family:system-ui,sans-serif}
-#enc-box header{background:linear-gradient(135deg,#0D47A1,#1976D2);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px;display:flex;align-items:center;gap:10px}
+#enc-box header{background:linear-gradient(135deg,#E8590A,#FF6A00);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px;display:flex;align-items:center;gap:10px}
 #enc-back{background:none;border:0;color:#fff;font-size:26px;line-height:1;padding:4px 8px;cursor:pointer}
 #enc-av{width:40px;height:40px;border-radius:50%;background:#ff5c00;display:flex;align-items:center;justify-content:center;font-weight:700}
 #enc-ti{display:flex;flex-direction:column;line-height:1.25}
@@ -48,7 +48,7 @@ body.enc-open{overflow:hidden}
 #enc-lbl{transition:opacity .6s,transform .6s;max-width:min(260px,64vw);line-height:1.35}
 #enc-lbl.gone{opacity:0;transform:translateX(10px);pointer-events:none}
 #enc-qa{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;background:#fdf6f1;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-#enc-qa .qh{background:linear-gradient(135deg,#0D47A1,#1976D2);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 20px 20px;position:relative}
+#enc-qa .qh{background:linear-gradient(135deg,#E8590A,#FF6A00);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 20px 20px;position:relative}
 #enc-qa .qh b{display:block;font-size:22px;font-weight:800}#enc-qa .qh span{display:block;font-size:15px;margin-top:6px;opacity:.95}
 #enc-qa .qx{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;background:rgba(255,255,255,.2);border:0;color:#fff;width:36px;height:36px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer}
 #enc-qa .qb{flex:1;overflow:auto;padding:20px 18px}
