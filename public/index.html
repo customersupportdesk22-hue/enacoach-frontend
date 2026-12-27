@@ -527,6 +527,19 @@ body.keyboard-open #screen-passenger,body.keyboard-open #screen-home{padding-bot
   }
 })();
 </script>
+<style id="home-polish">
+.swap-row{position:relative;height:0;z-index:3}
+.swap-btn{position:absolute;right:14px;top:-26px;width:40px;height:40px;border-radius:50%;border:1px solid #F6C7A8;background:#fff;color:#FF5C00;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);transition:transform .25s}
+.swap-btn svg{width:20px;height:20px}
+.swap-btn.spin{transform:rotate(180deg)}
+.swap-btn:focus-visible{outline:3px solid #1565C0;outline-offset:2px}
+.s2 #searchFrom,.s2 #searchTo{padding-right:44px}
+.trust-strip{list-style:none;margin:14px 2px 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.trust-strip li{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:#3b3b3b;line-height:1.3}
+.trust-strip .ti{flex:0 0 28px;height:28px;border-radius:50%;background:#fff;border:1px solid #F6C7A8;display:flex;align-items:center;justify-content:center;font-size:15px}
+.trust-strip li:first-child{font-weight:800;color:#8a3200}
+@media(prefers-reduced-motion:reduce){.swap-btn{transition:none}}
+</style>
 </head>
 <body>
 <div id="screen-home" class="screen active">
@@ -541,10 +554,12 @@ body.keyboard-open #screen-passenger,body.keyboard-open #screen-home{padding-bot
     <h1 class="home-booking-title">Book Your ENA Coach Ticket Online</h1>
     <div class="search-card s2">
       <div class="route-field"><label class="route-label">FROM</label><div class="input-group"><div class="input-box"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10"></path><path d="M2 16h20"></path><path d="M6 20v2"></path><path d="M18 20v2"></path><circle cx="8" cy="16" r="2"></circle><circle cx="16" cy="16" r="2"></circle></svg><div class="autocomplete-wrapper"><input type="text" id="searchFrom" placeholder="Enter Departure City e.g. Mombasa" autocomplete="off" spellcheck="false"><div id="fromDropdown" class="autocomplete-items"></div></div></div></div></div>
+      <div class="swap-row"><button type="button" class="swap-btn" id="swapCitiesBtn" onclick="swapCities()" aria-label="Swap departure and destination"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v14"/><path d="M3 14l4 4 4-4"/><path d="M17 20V6"/><path d="M13 10l4-4 4 4"/></svg></button></div>
       <div class="route-field"><label class="route-label">TO</label><div class="input-group"><div class="input-box"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><div class="autocomplete-wrapper"><input type="text" id="searchTo" placeholder="Enter Destination City e.g. Nairobi" autocomplete="off" spellcheck="false"><div id="toDropdown" class="autocomplete-items"></div></div></div></div></div>
       <div class="input-group dgrp" id="searchDategrp"><label>Travel Date</label><div class="date-box"><svg class="dic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><div class="date-value empty" id="displayDepartureDate"></div><input type="date" id="searchDate" onchange="updateDisplayDate(this, 'displayDepartureDate')"></div></div>
       <div class="date-quick-picks" aria-label="Quick travel dates"><button type="button" class="date-pill" onclick="setQuickDate(0,this)">Today</button><button type="button" class="date-pill" onclick="setQuickDate(1,this)">Tomorrow</button><button type="button" class="date-pill" onclick="setQuickDate('friday',this)">Friday</button><button type="button" class="date-pill" onclick="setQuickDate('saturday',this)">Saturday</button></div>
       <button class="btn-primary s2btn idle" id="searchBtn" onclick="searchRoutes()">SEARCH BUS</button>
+      <ul class="trust-strip" aria-label="Booking benefits"><li><span class="ti" aria-hidden="true">&#127915;</span><span>Ticket sent by SMS after payment</span></li><li><span class="ti" aria-hidden="true">&#128178;</span><span>Pay with M-Pesa</span></li><li><span class="ti" aria-hidden="true">&#128172;</span><span>Live chat help</span></li></ul>
     </div>
   </div>
 
@@ -1220,6 +1235,10 @@ const SW = {
  "Saturday": "Jumamosi",
  "Search Bus": "Tafuta Basi",
  "SEARCH BUS": "TAFUTA BASI",
+ "Ticket sent by SMS after payment": "Tiketi hutumwa kwa SMS baada ya malipo",
+ "Pay with M-Pesa": "Lipa kwa M-Pesa",
+ "Live chat help": "Msaada wa gumzo la moja kwa moja",
+ "Swap departure and destination": "Badilisha mahali pa kuanzia na kwenda",
  "One Way": "Njia Moja",
  "Round Trip": "Kwenda na Kurudi",
  "Book your next ticket using": "Kata tiketi yako ijayo kupitia",
@@ -1492,6 +1511,17 @@ new MutationObserver(muts => {
   muts.forEach(m => m.addedNodes.forEach(n => { walkTexts(n, trTextNode); trPlaceholders(n, true); }));
 }).observe(document.body, { childList: true, subtree: true });
 setLang(window.enaLang, false);
+</script>
+<script>
+function swapCities(){
+  var f=document.getElementById('searchFrom'),t=document.getElementById('searchTo');
+  if(!f||!t)return;
+  var a=f.value;f.value=t.value;t.value=a;
+  ['toDropdown','fromDropdown'].forEach(function(id){var d=document.getElementById(id);if(d)d.innerHTML='';});
+  var b=document.getElementById('swapCitiesBtn');
+  if(b){b.classList.toggle('spin');}
+  try{f.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}
+}
 </script>
 <script src="https://enacoach-frontend.onrender.com/enhance.js?v=20261227-2"></script>
 <script>
