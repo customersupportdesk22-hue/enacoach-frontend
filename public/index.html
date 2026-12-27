@@ -358,8 +358,8 @@
 /* ===== home v2 ===== */
 .s2{background:#FFF7F0;border:1px solid #FDE3D2;padding:14px;border-radius:18px}
 .home-booking-title{margin:0 0 10px;padding:0 2px;color:#252525;font-size:16px;line-height:1.3;font-weight:700;text-align:left}
- .s2 .route-field{margin-bottom:3.2vw}
- .s2 .route-label{display:block;margin:0 0 1.2vw 2px;color:#4b5563;font-size:var(--u);font-weight:700;letter-spacing:.3px}
+ .s2 .route-field{margin-bottom:5vw}.s2 .route-field:has(.dgrp){margin-bottom:3.2vw}
+ .s2 .route-label{text-transform:uppercase;display:block;margin:0 0 2vw 2px;color:var(--text-main);font-size:var(--u);font-weight:800;letter-spacing:.3px}
  .s2 .route-field .input-group{margin-bottom:0}
 .s2 .input-group{background:#fff;border:1px solid #F6C7A8;border-radius:14px;padding:10px 12px;margin-bottom:12px}
 .s2 .input-group>label{display:block;font-size:15px;font-weight:700;color:#4b5563;text-transform:none;margin:0 0 4px}
@@ -404,8 +404,8 @@
 #screen-home .why-card{padding:12px;align-items:center;margin-bottom:12px}
 #screen-home .why-icon{width:38px;height:38px;min-width:38px}
 #screen-home .why-icon img{max-width:34px;height:auto}
-#screen-home .why-title{font-size:13px;font-weight:700}
-#screen-home .why-text{font-size:11px}
+#screen-home .why-title{font-size:16px;font-weight:700}
+#screen-home .why-text{font-size:14px}
 .busfirst{display:block;width:100%;height:auto;aspect-ratio:2.14;object-fit:cover;border-radius:11px;margin-bottom:6px}
 #screen-home .car,#screen-home .car img{border-radius:11px}#screen-home .car{gap:0}#screen-home .car img{aspect-ratio:2.14;height:auto}
 #screen-home .dots{gap:7px;margin-top:-18px;height:7px}#screen-home .dots i{width:7px;height:7px;background:rgba(255,255,255,.55)}#screen-home .dots i.on{width:17px;background:#fff}
@@ -561,7 +561,7 @@ body.keyboard-open #enc-lbl{display:none!important}
     <div class="search-card s2">
       <div class="route-field"><label class="route-label">FROM</label><div class="input-group"><div class="input-box"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10"></path><path d="M2 16h20"></path><path d="M6 20v2"></path><path d="M18 20v2"></path><circle cx="8" cy="16" r="2"></circle><circle cx="16" cy="16" r="2"></circle></svg><div class="autocomplete-wrapper"><input type="text" id="searchFrom" placeholder="Enter Departure City" autocomplete="off" spellcheck="false"><div id="fromDropdown" class="autocomplete-items"></div></div></div></div></div>
       <div class="route-field"><label class="route-label">TO</label><div class="input-group"><div class="input-box"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><div class="autocomplete-wrapper"><input type="text" id="searchTo" placeholder="Enter Destination City" autocomplete="off" spellcheck="false"><div id="toDropdown" class="autocomplete-items"></div></div></div></div></div>
-      <div class="input-group dgrp" id="searchDategrp"><label>Travel Date</label><div class="date-box"><svg class="dic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><div class="date-value empty" id="displayDepartureDate"></div><input type="date" id="searchDate" onchange="updateDisplayDate(this, 'displayDepartureDate')"></div></div>
+      <div class="route-field"><label class="route-label">Travel Date</label><div class="input-group dgrp" id="searchDategrp"><div class="date-box"><svg class="dic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><div class="date-value empty" id="displayDepartureDate"></div><input type="date" id="searchDate" onchange="updateDisplayDate(this, 'displayDepartureDate')"></div></div></div>
       <div class="date-quick-picks" aria-label="Quick travel dates"><button type="button" class="date-pill" onclick="setQuickDate(0,this)">Today</button><button type="button" class="date-pill" onclick="setQuickDate(1,this)">Tomorrow</button><button type="button" class="date-pill" onclick="setQuickDate('friday',this)">Friday</button><button type="button" class="date-pill" onclick="setQuickDate('saturday',this)">Saturday</button></div>
       <button class="btn-primary s2btn idle" id="searchBtn" onclick="searchRoutes()">SEARCH BUS</button>
     </div>
@@ -599,11 +599,7 @@ body.keyboard-open #enc-lbl{display:none!important}
     <div class="why-card"><div class="why-icon w-pink"><img src="/img/why-thumb.webp" alt="" width="40" height="40"></div><div><div class="why-title">Comfort</div><div class="why-text">We have the most comfortable buses on the Kenyan roads with lots of legroom to ensure that you reach your destination relaxed.</div></div></div>
     <div class="why-card"><div class="why-icon w-green"><img src="/img/why-doc.webp" alt="" width="40" height="40"></div><div><div class="why-title">Full Amenities</div><div class="why-text">Our buses are fitted with high speed internet connection via wifi and power outlets to charge your devices on the go.</div></div></div>
   </section>
-  <section class="home-section benefits">
-    <h3>Why book online with ENA Coach?</h3>
-    <ul><li>Book anytime from your phone, with no queues or agents.</li><li>Choose from routes across Kenya, one way or return.</li><li>See departure times and fares before you pay.</li><li>Pick your seat, boarding point and drop-off point.</li><li>Pay easily with M-Pesa.</li><li>Get help through live chat and print your ticket online.</li></ul>
-  </section>
-  <section class="home-section getapp"><img class="phone" src="/img/travler-phone.png" alt="Travler app" width="320" height="190" loading="lazy"><a class="badge" href="javascript:void(0)"><img src="/img/googleplay.webp" alt="Get it on Google Play" height="52"></a><a class="badge" href="javascript:void(0)"><img src="/img/appstore.webp" alt="Download on the App Store" height="52"></a><img class="enalogo" src="/img/ena-logo.png" alt="ENA Coach Exemplary Service" width="652" height="382"><a class="badge" href="javascript:void(0)"><img src="/img/googleplay.webp" alt="Get it on Google Play" height="52"></a></section>
+  <section class="home-section getapp"><img class="enalogo" src="/img/ena-logo.png" alt="ENA Coach Exemplary Service" width="652" height="382"><a class="badge" href="javascript:void(0)"><img src="/img/googleplay.webp" alt="Get it on Google Play" height="52"></a></section>
 <div class="ena-fslot"></div>
 </div>
 <div id="screen-about" class="screen"><header class="app-header site-header">
