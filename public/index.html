@@ -568,7 +568,7 @@ body.keyboard-open #screen-passenger,body.keyboard-open #screen-home{padding-bot
     <div class="why-card"><div class="why-icon w-pink"><img src="/img/why-thumb.webp" alt="" width="40" height="40"></div><div><div class="why-title">Comfort</div><div class="why-text">We have the most comfortable buses on the Kenyan roads with lots of legroom to ensure that you reach your destination relaxed.</div></div></div>
     <div class="why-card"><div class="why-icon w-green"><img src="/img/why-doc.webp" alt="" width="40" height="40"></div><div><div class="why-title">Full Amenities</div><div class="why-text">Our buses are fitted with high speed internet connection via wifi and power outlets to charge your devices on the go.</div></div></div>
   </section>
-<section class="home-section"><img class="busfirst" src="/buses/bus1.webp" alt="ENA Coach bus" width="680" height="320"><div class="car" id="busCar"><img src="/buses/bus2.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus3.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus4.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus5.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus6.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus7.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus8.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus9.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus10.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"></div><div class="dots" id="busDots"></div></section>
+<section class="home-section"><div class="car" id="busCar"><img src="/buses/bus1.webp" alt="ENA Coach bus" width="680" height="320"><img src="/buses/bus2.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus3.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus4.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus5.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus6.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus7.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus8.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus9.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus10.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"></div><div class="dots" id="busDots"></div></section>
 
   <section class="home-section routes-card">
     <h3 class="routes-title">Our top routes</h3>
@@ -1617,35 +1617,28 @@ function returnBanner(){var o=null;try{o=JSON.parse(sessionStorage.getItem('enaR
  var t=document.createElement('span');t.textContent='Return trip: '+o.from+' to '+o.to+' on '+formatDateString(o.date);var k=document.createElement('button');k.type='button';k.textContent='Book return trip';k.style.cssText='background:#16a34a;color:#fff;border:0;border-radius:10px;padding:10px 12px;font-weight:700';
  k.onclick=function(){document.querySelector('input[name=trip][value=oneway]').checked=true;setTrip();document.getElementById('searchFrom').value=o.from;document.getElementById('searchTo').value=o.to;var d=document.getElementById('searchDate');d.value=o.date;updateDisplayDate(d,'displayDepartureDate');sessionStorage.removeItem('enaReturn');b.remove();btnState()};
  b.appendChild(t);b.appendChild(k);var c=document.querySelector('#screen-home .search-container');c.parentNode.insertBefore(b,c)}
-(function(){var c=document.getElementById('busCar'),d=document.getElementById('busDots');if(!c)return;for(var i=0;i<c.children.length;i++)d.appendChild(document.createElement('i'));
- function mark(){var n=Math.round(c.scrollLeft/c.clientWidth);Array.prototype.forEach.call(d.children,function(x,j){x.className=j===n?'on':''})}c.addEventListener('scroll',mark);mark();
- setInterval(function(){c.scrollTo({left:((Math.round(c.scrollLeft/c.clientWidth)+1)%c.children.length)*c.clientWidth,behavior:'smooth'})},4000);
-</script>
-<script>
-/* date fields start empty and open a calendar */
 (function(){
-  var box=null;
-  function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-  function close(){if(box){box.remove();box=null}}
-  [['searchDate','displayDepartureDate','Select date']].forEach(function(f){
-    var inp=document.getElementById(f[0]),out=document.getElementById(f[1]);if(!inp||!out)return;
-    var grp=inp.closest('.input-group');inp.type='hidden';if(!inp.value){out.textContent=f[2];out.classList.add('empty')}
-    grp.querySelector('.date-box').addEventListener('click',function(e){
-      e.stopPropagation();if(box&&box.dataset.f===f[0])return close();close();
-      var m=new Date((inp.value||iso(new Date()))+'T12:00:00');m.setDate(1);
-      box=document.createElement('div');box.className='cal';box.dataset.f=f[0];grp.after(box);
-      box.onclick=function(ev){ev.stopPropagation()};
-      (function draw(){
-        var today=iso(new Date()),min=f[0]==='searchReturn'&&document.getElementById('searchDate').value||today;
-        var h='<div class="cal-h"><button type="button" data-n="-1" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span><b>'+m.toLocaleDateString(window.enaLang==='sw'?'sw-KE':'en-US',{month:'long'})+'</b><b>'+m.getFullYear()+'</b></span><button type="button" data-n="1" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="cal-g">';
-        ['Su','Mo','Tu','We','Th','Fr','Sa'].forEach(function(d){h+='<b>'+d+'</b>'});
-        var d=new Date(m);d.setDate(1-m.getDay());
-        for(var i=0;i<42;i++){var s=iso(d);if(i>=35&&d.getMonth()!==m.getMonth())break;
-          h+='<button type="button" data-d="'+s+'"'+(s<min?' disabled':'')+' class="'+(s===inp.value?'sel':s===today?'today':'')+'">'+d.getDate()+'</button>';d.setDate(d.getDate()+1)}
-        box.innerHTML=h+'</div>';
-        box.querySelectorAll('[data-n]').forEach(function(b){b.onclick=function(){m.setMonth(m.getMonth()+Number(b.dataset.n));draw()}});
-        box.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){inp.value=b.dataset.d;updateDisplayDate(inp,f[1]);close()}});
-      })();
+  var c=document.getElementById('busCar'),d=document.getElementById('busDots');
+  if(!c||!d||!c.children.length)return;
+  d.innerHTML='';
+  for(var i=0;i<c.children.length;i++)d.appendChild(document.createElement('i'));
+  var index=0,timer=null;
+  function mark(){Array.prototype.forEach.call(d.children,function(x,j){x.className=j===index?'on':''})}
+  function goNext(){
+    if(!c.clientWidth)return;
+    index=(index+1)%c.children.length;
+    c.scrollTo({left:index*c.clientWidth,behavior:'smooth'});
+    mark();
+  }
+  function start(){if(timer)clearInterval(timer);timer=setInterval(function(){if(!document.hidden)goNext()},4000)}
+  c.addEventListener('scroll',function(){
+    if(c.clientWidth)index=Math.max(0,Math.min(c.children.length-1,Math.round(c.scrollLeft/c.clientWidth)));
+    mark();
+  },{passive:true});
+  mark();
+  start();
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)start()});
+})();;
     });
   });
   document.addEventListener('click',close);
