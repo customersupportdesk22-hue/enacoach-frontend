@@ -1606,7 +1606,7 @@ var c=document.querySelector('#screen-home .search-card');if(c)c.scrollIntoView(
 </script>
 
 <script>
-function setTrip(){}}
+function setTrip(){}
 formatDateString=function(d){if(!d)return'';var x=new Date(d+'T12:00:00');return x.getDate()+' '+x.toLocaleDateString(window.enaLang==='sw'?'sw-KE':'en-US',{month:'short'})+', '+x.getFullYear()};
 function btnState(){var b=document.getElementById('searchBtn');b.classList.toggle('idle',!(document.getElementById('searchFrom').value.trim()&&document.getElementById('searchTo').value.trim()))}
 ['searchFrom','searchTo'].forEach(function(i){var e=document.getElementById(i);e.addEventListener('input',btnState);e.addEventListener('change',btnState)});setInterval(btnState,500);
