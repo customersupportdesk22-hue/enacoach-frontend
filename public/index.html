@@ -529,15 +529,13 @@ body.keyboard-open #screen-passenger,body.keyboard-open #screen-home{padding-bot
 </script>
 <style id="home-polish">
 .swap-row{position:relative;height:0;z-index:3}
-.swap-btn{position:absolute;right:14px;top:-26px;width:40px;height:40px;border-radius:50%;border:1px solid #F6C7A8;background:#fff;color:#FF5C00;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);transition:transform .25s}
-.swap-btn svg{width:20px;height:20px}
+.swap-btn{position:absolute;right:10px;top:-13px;width:30px;height:30px;border-radius:50%;border:1px solid #F6C7A8;background:#fff;color:#FF5C00;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);transition:transform .25s}
+.swap-btn svg{width:16px;height:16px}
 .swap-btn.spin{transform:rotate(180deg)}
 .swap-btn:focus-visible{outline:3px solid #1565C0;outline-offset:2px}
 .s2 #searchFrom,.s2 #searchTo{padding-right:44px}
-.trust-strip{list-style:none;margin:14px 2px 0;padding:0;display:flex;flex-direction:column;gap:8px}
-.trust-strip li{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:#3b3b3b;line-height:1.3}
-.trust-strip .ti{flex:0 0 28px;height:28px;border-radius:50%;background:#fff;border:1px solid #F6C7A8;display:flex;align-items:center;justify-content:center;font-size:15px}
-.trust-strip li:first-child{font-weight:800;color:#8a3200}
+.trust-note{margin:12px 2px 0;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:13px;font-weight:600;color:#6b4b38;line-height:1.4}
+.trust-note .tsep{color:#c9a58d}
 @media(prefers-reduced-motion:reduce){.swap-btn{transition:none}}
 </style>
 </head>
@@ -559,7 +557,7 @@ body.keyboard-open #screen-passenger,body.keyboard-open #screen-home{padding-bot
       <div class="input-group dgrp" id="searchDategrp"><label>Travel Date</label><div class="date-box"><svg class="dic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><div class="date-value empty" id="displayDepartureDate"></div><input type="date" id="searchDate" onchange="updateDisplayDate(this, 'displayDepartureDate')"></div></div>
       <div class="date-quick-picks" aria-label="Quick travel dates"><button type="button" class="date-pill" onclick="setQuickDate(0,this)">Today</button><button type="button" class="date-pill" onclick="setQuickDate(1,this)">Tomorrow</button><button type="button" class="date-pill" onclick="setQuickDate('friday',this)">Friday</button><button type="button" class="date-pill" onclick="setQuickDate('saturday',this)">Saturday</button></div>
       <button class="btn-primary s2btn idle" id="searchBtn" onclick="searchRoutes()">SEARCH BUS</button>
-      <ul class="trust-strip" aria-label="Booking benefits"><li><span class="ti" aria-hidden="true">&#127915;</span><span>Ticket sent by SMS after payment</span></li><li><span class="ti" aria-hidden="true">&#128178;</span><span>Pay with M-Pesa</span></li><li><span class="ti" aria-hidden="true">&#128172;</span><span>Live chat help</span></li></ul>
+      <p class="trust-note"><span><i aria-hidden="true" style="font-style:normal">&#127915;</i> <span>Ticket sent by SMS after payment</span></span><span class="tsep" aria-hidden="true">&middot;</span><span>Pay with M-Pesa</span></p>
     </div>
   </div>
 
@@ -1719,7 +1717,7 @@ function copyCode(b){
 /* keep the active field, its suggestions and the next button above the keyboard */
 (function(){
   function lift(el){
-    var target=el.id==='promoCode'?document.getElementById('promoCard'):el.closest('.input-group');
+    var target=el.id==='promoCode'?document.getElementById('promoCard'):((el.id==='searchFrom'||el.id==='searchTo')?(document.querySelector('#screen-home .s2 .route-field')||el.closest('.input-group')):el.closest('.input-group'));
     var head=document.querySelector('.screen.active > header');
     if(!target)return;
     window.scrollTo({top:window.scrollY+target.getBoundingClientRect().top-(head?head.offsetHeight:0)-8,behavior:'smooth'});
@@ -1730,7 +1728,7 @@ function copyCode(b){
   });
   /* close the keyboard once a town is picked */
   ['fromDropdown','toDropdown'].forEach(function(id){
-    document.getElementById(id).addEventListener('click',function(){document.activeElement.blur()});
+    document.getElementById(id).addEventListener('click',function(){document.activeElement.blur();setTimeout(function(){window.scrollTo({top:0,behavior:'smooth'})},250)});
   });
 })();
 </script>
