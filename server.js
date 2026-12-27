@@ -937,22 +937,30 @@ async function pollPesaflux(c, booking, transactionRequestId) {
 
 async function sendHashSmsTicket(c, booking, tickets) {
   if (!c || !booking || !Array.isArray(tickets) || !tickets.length) return;
-  if (booking.hashsms && ['sending', 'sent', 'queued'].includes(booking.hashsms.status)) return;
+  if (booking.hashsms && ['sending', 'sent', 'queued', 'pending'].includes(booking.hashsms.status)) return;
 
-  const apiKey = process.env.HASHBACK_API_KEY || process.env.HASHPAY_API_KEY || '';
+  // HashBack remains the default. Select MacraSMS explicitly in Render when its live credentials are ready.
+  const smsProvider = String(process.env.ENA_SMS_PROVIDER || 'hashback').trim().toLowerCase();
+  const isMacra = smsProvider === 'macra' || smsProvider === 'macrasms';
+  const apiKey = isMacra
+    ? (process.env.MACRASMS_API_KEY || '')
+    : (process.env.HASHBACK_API_KEY || process.env.HASHPAY_API_KEY || '');
+  const senderId = isMacra ? (process.env.MACRASMS_SENDER_ID || '') : '';
   const phone = toHashPayMsisdn(booking.payPhone || booking.phone || c.phone || '');
-  if (!apiKey || !phone) {
-    booking.hashsms = { status: 'not_configured', reason: !apiKey ? 'HashBack SMS API key missing' : 'Customer phone missing', updatedAt: Date.now() };
+  if (!apiKey || !phone || (isMacra && !senderId)) {
+    const missing = !apiKey ? (isMacra ? 'MacraSMS API key missing' : 'HashBack SMS API key missing')
+      : (!phone ? 'Customer phone missing' : 'MacraSMS approved sender ID missing');
+    booking.hashsms = { status: 'not_configured', provider: isMacra ? 'MacraSMS' : 'HashBack', reason: missing, updatedAt: Date.now() };
     saveChat(c);
-    chatTelegram('⚠️ ENA COACH TICKET SMS NOT SENT\nBooking: ' + booking.ref + '\n' + booking.hashsms.reason + '\nCheck HASHBACK_API_KEY in Render.');
+    chatTelegram('⚠️ ENA COACH TICKET SMS NOT SENT\\nBooking: ' + booking.ref + '\\nProvider: ' + (isMacra ? 'MacraSMS' : 'HashBack') + '\\n' + missing + '\\nCheck SMS environment variables in Render.');
     return;
   }
 
   const refs = tickets.map(t => t.no).join(', ');
   const seats = tickets.map(t => t.seat).filter(Boolean).join(', ');
   const route = clip(String(booking.from || '') + '-' + String(booking.to || ''), 55);
-  const message = clip('ENA Coach ticket ' + refs + '. ' + route + '. ' + clip(booking.date, 22) + ' ' + clip(booking.time, 12) + '. Seat ' + seats + '. Show at boarding.', 168);
-  booking.hashsms = { status: 'sending', to: phone, startedAt: Date.now() };
+  const message = clip('ENA Coach ticket ' + refs + '. ' + route + '. ' + clip(booking.date, 22) + ' ' + clip(booking.time, 12) + '. Seat ' + seats + '. Show at boarding.', 160);
+  booking.hashsms = { status: 'sending', provider: isMacra ? 'MacraSMS' : 'HashBack', to: phone, startedAt: Date.now() };
   saveChat(c);
 
   try {
@@ -960,28 +968,34 @@ async function sendHashSmsTicket(c, booking, tickets) {
     const timeout = setTimeout(() => ctl.abort(), 15000);
     let response;
     try {
-      response = await fetch('https://api.hashback.co.ke/sms/send', {
+      response = await fetch(isMacra ? 'https://sms.macrasms.com/api/v1/' : 'https://api.hashback.co.ke/sms/send', {
         method: 'POST',
         signal: ctl.signal,
-        headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ to: phone, message })
+        headers: isMacra
+          ? { 'Authorization': 'Bearer ' + apiKey, 'X-Sender-Id': senderId, 'Content-Type': 'application/json' }
+          : { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify(isMacra
+          ? { recipients: [phone], message_text: message }
+          : { to: phone, message })
       });
     } finally { clearTimeout(timeout); }
     const result = await response.json().catch(() => ({}));
     if (!response.ok || result.success !== true) {
-      const reason = clip((result.error && (result.error.message || result.error.code)) || result.message || ('HTTP ' + response.status), 180);
-      booking.hashsms = { status: 'failed', to: phone, reason, updatedAt: Date.now() };
+      const reason = clip((result.error && (result.error.message || result.error.code)) || result.error || result.message || ('HTTP ' + response.status), 180);
+      booking.hashsms = { status: 'failed', provider: isMacra ? 'MacraSMS' : 'HashBack', to: phone, reason, updatedAt: Date.now() };
       saveChat(c);
-      chatTelegram('⚠️ ENA COACH TICKET SMS FAILED\nBooking: ' + booking.ref + '\nPhone: ' + phone + '\nReason: ' + reason);
+      chatTelegram('⚠️ ENA COACH TICKET SMS FAILED\\nBooking: ' + booking.ref + '\\nProvider: ' + (isMacra ? 'MacraSMS' : 'HashBack') + '\\nPhone: ' + phone + '\\nReason: ' + reason);
       return;
     }
-    booking.hashsms = { status: result.status || 'sent', to: phone, messageId: clip(result.id, 100), units: Number(result.units || 1), cost: Number(result.cost || 0), sentAt: Date.now() };
+    const messageId = isMacra ? result.message_id : result.id;
+    const cost = isMacra ? Number(result.credits_deducted || 0) : Number(result.cost || 0);
+    booking.hashsms = { status: isMacra ? (result.status || 'pending') : (result.status || 'sent'), provider: isMacra ? 'MacraSMS' : 'HashBack', to: phone, messageId: clip(messageId, 100), units: isMacra ? Number(result.credits_deducted || 1) : Number(result.units || 1), cost, sentAt: Date.now() };
     saveChat(c);
-    chatTelegram('📩 ENA COACH TICKET SMS ACCEPTED\nBooking: ' + booking.ref + '\nPhone: ' + phone + '\nSender: ' + (result.sender_id || 'HashSMS default') + '\nCost: KES ' + Number(result.cost || 0) + '\nMessage ID: ' + clip(result.id, 100));
+    chatTelegram('📩 ENA COACH TICKET SMS ACCEPTED\\nBooking: ' + booking.ref + '\\nProvider: ' + (isMacra ? 'MacraSMS' : 'HashBack') + '\\nPhone: ' + phone + '\\nSender: ' + (result.sender_id || senderId || 'shared sender') + '\\nCredits/cost: ' + (isMacra ? Number(result.credits_deducted || 0) + ' credits' : 'KES ' + cost) + '\\nMessage ID: ' + clip(messageId, 100));
   } catch (e) {
-    booking.hashsms = { status: 'failed', to: phone, reason: clip(e.message || 'HashSMS connection failed', 180), updatedAt: Date.now() };
+    booking.hashsms = { status: 'failed', provider: isMacra ? 'MacraSMS' : 'HashBack', to: phone, reason: clip(e.message || 'SMS connection failed', 180), updatedAt: Date.now() };
     saveChat(c);
-    chatTelegram('⚠️ ENA COACH TICKET SMS CONNECTION ERROR\nBooking: ' + booking.ref + '\n' + booking.hashsms.reason);
+    chatTelegram('⚠️ ENA COACH TICKET SMS CONNECTION ERROR\\nBooking: ' + booking.ref + '\\nProvider: ' + (isMacra ? 'MacraSMS' : 'HashBack') + '\\n' + booking.hashsms.reason);
   }
 }
 
