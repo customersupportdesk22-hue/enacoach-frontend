@@ -939,20 +939,17 @@ async function sendHashSmsTicket(c, booking, tickets) {
   if (!c || !booking || !Array.isArray(tickets) || !tickets.length) return;
   if (booking.hashsms && ['sending', 'sent', 'queued', 'pending'].includes(booking.hashsms.status)) return;
 
-  // HashBack remains the default. Texin uses its shared "Texin" sender; MacraSMS needs an approved sender ID.
+  // HashBack remains the default. Texin is an optional alternative using its shared sender.
   const smsProvider = String(process.env.ENA_SMS_PROVIDER || 'hashback').trim().toLowerCase();
   const isTexin = smsProvider === 'texin';
-  const isMacra = smsProvider === 'macra' || smsProvider === 'macrasms';
-  const providerName = isTexin ? 'Texin' : (isMacra ? 'MacraSMS' : 'HashBack');
+  const providerName = isTexin ? 'Texin' : 'HashBack';
   const apiKey = isTexin ? (process.env.TEXIN_API_KEY || '')
-    : (isMacra ? (process.env.MACRASMS_API_KEY || '')
-      : (process.env.HASHBACK_API_KEY || process.env.HASHPAY_API_KEY || ''));
-  const senderId = isTexin ? (process.env.TEXIN_SENDER_ID || 'Texin')
-    : (isMacra ? (process.env.MACRASMS_SENDER_ID || '') : '');
+    : (process.env.HASHBACK_API_KEY || process.env.HASHPAY_API_KEY || '');
+  const senderId = isTexin ? (process.env.TEXIN_SENDER_ID || 'Texin') : '';
   const phone = toHashPayMsisdn(booking.payPhone || booking.phone || c.phone || '');
-  if (!apiKey || !phone || (isMacra && !senderId)) {
+  if (!apiKey || !phone) {
     const missing = !apiKey ? (providerName + ' API key missing')
-      : (!phone ? 'Customer phone missing' : 'MacraSMS approved sender ID missing');
+      : 'Customer phone missing';
     booking.hashsms = { status: 'not_configured', provider: providerName, reason: missing, updatedAt: Date.now() };
     saveChat(c);
     chatTelegram('⚠️ ENA COACH TICKET SMS NOT SENT\\nBooking: ' + booking.ref + '\\nProvider: ' + providerName + '\\n' + missing + '\\nCheck SMS environment variables in Render.');
@@ -971,11 +968,8 @@ async function sendHashSmsTicket(c, booking, tickets) {
     const timeout = setTimeout(() => ctl.abort(), 15000);
     let response;
     try {
-      const url = isTexin ? 'https://sms.texin.co.ke/api/send_sms'
-        : (isMacra ? 'https://sms.macrasms.com/api/v1/' : 'https://api.hashback.co.ke/sms/send');
-      const headers = isMacra
-        ? { 'Authorization': 'Bearer ' + apiKey, 'X-Sender-Id': senderId, 'Content-Type': 'application/json' }
-        : { 'Content-Type': 'application/json' };
+      const url = isTexin ? 'https://sms.texin.co.ke/api/send_sms' : 'https://api.hashback.co.ke/sms/send';
+      const headers = { 'Content-Type': 'application/json' };
       if (!isTexin) headers.Authorization = 'Bearer ' + apiKey;
       response = await fetch(url, {
         method: 'POST',
@@ -983,7 +977,7 @@ async function sendHashSmsTicket(c, booking, tickets) {
         headers,
         body: JSON.stringify(isTexin
           ? { api_key: apiKey, recipient: phone, message, sender_id: senderId }
-          : (isMacra ? { recipients: [phone], message_text: message } : { to: phone, message }))
+          : { to: phone, message })
       });
     } finally { clearTimeout(timeout); }
     const result = await response.json().catch(() => ({}));
@@ -994,12 +988,12 @@ async function sendHashSmsTicket(c, booking, tickets) {
       chatTelegram('⚠️ ENA COACH TICKET SMS FAILED\\nBooking: ' + booking.ref + '\\nProvider: ' + providerName + '\\nPhone: ' + phone + '\\nReason: ' + reason);
       return;
     }
-    const messageId = isTexin ? result.message_id : (isMacra ? result.message_id : result.id);
-    const cost = isTexin ? Number(result.cost || 0) : (isMacra ? Number(result.credits_deducted || 0) : Number(result.cost || 0));
-    const units = isTexin ? Number(result.units_used || 1) : (isMacra ? Number(result.credits_deducted || 1) : Number(result.units || 1));
-    booking.hashsms = { status: isMacra ? (result.status || 'pending') : (result.status || 'sent'), provider: providerName, to: phone, messageId: clip(messageId, 100), units, cost, sentAt: Date.now() };
+    const messageId = isTexin ? result.message_id : result.id;
+    const cost = Number(result.cost || 0);
+    const units = isTexin ? Number(result.units_used || 1) : Number(result.units || 1);
+    booking.hashsms = { status: result.status || 'sent', provider: providerName, to: phone, messageId: clip(messageId, 100), units, cost, sentAt: Date.now() };
     saveChat(c);
-    chatTelegram('📩 ENA COACH TICKET SMS ACCEPTED\\nBooking: ' + booking.ref + '\\nProvider: ' + providerName + '\\nPhone: ' + phone + '\\nSender: ' + (result.sender_id || senderId || 'shared sender') + '\\nCredits/cost: ' + (isMacra ? units + ' credits' : 'KES ' + cost) + '\\nMessage ID: ' + clip(messageId, 100));
+    chatTelegram('📩 ENA COACH TICKET SMS ACCEPTED\\nBooking: ' + booking.ref + '\\nProvider: ' + providerName + '\\nPhone: ' + phone + '\\nSender: ' + (result.sender_id || senderId || 'shared sender') + '\\nCredits/cost: ' + ('KES ' + cost) + '\\nMessage ID: ' + clip(messageId, 100));
   } catch (e) {
     booking.hashsms = { status: 'failed', provider: providerName, to: phone, reason: clip(e.message || 'SMS connection failed', 180), updatedAt: Date.now() };
     saveChat(c);
