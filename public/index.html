@@ -1621,7 +1621,7 @@ function returnBanner(){var o=null;try{o=JSON.parse(sessionStorage.getItem('enaR
  function current(){return Math.max(0,Math.min(c.children.length-1,Math.round(c.scrollLeft/Math.max(1,c.clientWidth))))}
  function mark(){var n=current();Array.prototype.forEach.call(d.children,function(x,j){x.className=j===n?'on':''})}
  function go(n){c.scrollTo({left:n*c.clientWidth,behavior:'smooth'})}
- c.addEventListener('scroll',mark,{passive:true});d.addEventListener('click',function(e){var dot=e.target.closest('i[data-slide]');if(dot)go(Number(dot.dataset.slide))});mark();
+ c.addEventListener('scroll',mark,{passive:true});mark();
  var timer=setInterval(function(){if(document.hidden||!c.clientWidth)return;go((current()+1)%c.children.length)},4500);
  c.addEventListener('touchstart',function(){clearInterval(timer)},{passive:true});c.addEventListener('touchend',function(){clearInterval(timer);timer=setInterval(function(){if(!document.hidden&&c.clientWidth)go((current()+1)%c.children.length)},4500)},{passive:true});
 })();
