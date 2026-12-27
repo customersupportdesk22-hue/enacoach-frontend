@@ -947,18 +947,21 @@ async function sendHashSmsTicket(c, booking, tickets) {
     const smsSettings = await dbClient.db('enacoach').collection('settings').findOne({ _id: 'global' }, { projection: { smsProvider: 1 } });
     if (smsSettings && ['hashback', 'texin'].includes(String(smsSettings.smsProvider || '').toLowerCase())) smsProvider = String(smsSettings.smsProvider).toLowerCase();
   } catch (settingsError) { console.error('Could not read saved SMS provider; using Render default:', settingsError.message); }
+
   const isTexin = smsProvider === 'texin';
   const providerName = isTexin ? 'Texin' : 'HashBack';
   const apiKey = isTexin ? (process.env.TEXIN_API_KEY || '')
     : (process.env.HASHBACK_API_KEY || process.env.HASHPAY_API_KEY || '');
+  // Set HASHBACK_SENDER_ID only after HashBack confirms that your own sender ID is approved.
+  const ownHashBackSender = String(process.env.HASHBACK_SENDER_ID || '').trim();
   const senderId = isTexin ? (process.env.TEXIN_SENDER_ID || 'Texin') : '';
   const phone = toHashPayMsisdn(booking.payPhone || booking.phone || c.phone || '');
+
   if (!apiKey || !phone) {
-    const missing = !apiKey ? (providerName + ' API key missing')
-      : 'Customer phone missing';
+    const missing = !apiKey ? (providerName + ' API key missing') : 'Customer phone missing';
     booking.hashsms = { status: 'not_configured', provider: providerName, reason: missing, updatedAt: Date.now() };
     saveChat(c);
-    chatTelegram('⚠️ ENA COACH TICKET SMS NOT SENT\\nBooking: ' + booking.ref + '\\nProvider: ' + providerName + '\\n' + missing + '\\nCheck SMS environment variables in Render.');
+    chatTelegram('⚠️ ENA COACH TICKET SMS NOT SENT\nBooking: ' + booking.ref + '\nProvider: ' + providerName + '\n' + missing + '\nCheck SMS environment variables in Render.');
     return;
   }
 
@@ -969,41 +972,108 @@ async function sendHashSmsTicket(c, booking, tickets) {
   booking.hashsms = { status: 'sending', provider: providerName, to: phone, startedAt: Date.now() };
   saveChat(c);
 
+  const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+  const retrySeconds = (value) => {
+    const n = Number(value);
+    if (Number.isFinite(n) && n >= 0) return Math.min(120, n);
+    const dateMs = Date.parse(String(value || ''));
+    return Number.isFinite(dateMs) ? Math.max(0, Math.min(120, Math.ceil((dateMs - Date.now()) / 1000))) : 5;
+  };
+  const hashBackUrl = 'https://www.hashback.co.ke/api/sms/send';
+
   try {
-    const ctl = new AbortController();
-    const timeout = setTimeout(() => ctl.abort(), 15000);
-    let response;
-    try {
-      const url = isTexin ? 'https://sms.texin.co.ke/api/send_sms' : 'https://api.hashback.co.ke/sms/send';
-      const headers = { 'Content-Type': 'application/json' };
-      if (!isTexin) headers.Authorization = 'Bearer ' + apiKey;
-      response = await fetch(url, {
-        method: 'POST',
-        signal: ctl.signal,
-        headers,
-        body: JSON.stringify(isTexin
+    let response, result = {}, usedOwnSender = false, attempts = 0;
+    while (attempts < 3) {
+      attempts++;
+      const ctl = new AbortController();
+      const timeout = setTimeout(() => ctl.abort(), 15000);
+      try {
+        const url = isTexin ? 'https://sms.texin.co.ke/api/send_sms' : hashBackUrl;
+        const headers = { 'Content-Type': 'application/json' };
+        if (!isTexin) headers.Authorization = 'Bearer ' + apiKey;
+        const payload = isTexin
           ? { api_key: apiKey, recipient: phone, message, sender_id: senderId }
-          : { to: phone, message })
-      });
-    } finally { clearTimeout(timeout); }
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok || result.success !== true) {
-      const reason = clip((result.error && (result.error.message || result.error.code)) || result.error || result.message || ('HTTP ' + response.status), 180);
-      booking.hashsms = { status: 'failed', provider: providerName, to: phone, reason, updatedAt: Date.now() };
+          : Object.assign({ to: phone, message }, usedOwnSender && ownHashBackSender ? { sender_id: ownHashBackSender } : {});
+        response = await fetch(url, { method: 'POST', signal: ctl.signal, headers, body: JSON.stringify(payload) });
+      } finally { clearTimeout(timeout); }
+      result = await response.json().catch(() => ({}));
+
+      const errorCode = String((result.error && (result.error.code || result.error.error_code)) || result.code || result.error_code || '').toUpperCase();
+      if (isTexin || response.ok && result.success === true) break;
+
+      if (response.status === 429 || errorCode === 'RATE_LIMITED') {
+        if (attempts >= 2) break;
+        const seconds = retrySeconds(response.headers && response.headers.get('Retry-After'));
+        booking.hashsms = { status: 'retrying', provider: providerName, to: phone, reason: 'RATE_LIMITED', retryAfterSeconds: seconds, updatedAt: Date.now() };
+        saveChat(c);
+        chatTelegram('⏳ ENA COACH SMS RATE LIMITED\nBooking: ' + booking.ref + '\nHashBack will retry after ' + seconds + ' seconds.');
+        await wait(seconds * 1000);
+        continue;
+      }
+
+      if ((response.status === 403 || errorCode.startsWith('403')) &&
+          (errorCode.includes('GLOBAL_PERMANENTLY_BLOCKED') || JSON.stringify(result).includes('GLOBAL_PERMANENTLY_BLOCKED'))) {
+        if (!usedOwnSender && ownHashBackSender) {
+          usedOwnSender = true;
+          continue;
+        }
+      }
+      break;
+    }
+
+    const errorCode = String((result.error && (result.error.code || result.error.error_code)) || result.code || result.error_code || '').toUpperCase();
+    const errorText = String((result.error && (result.error.message || result.error.code)) || result.error || result.message || ('HTTP ' + (response && response.status)));
+    if (!response || !response.ok || result.success !== true) {
+      let reason = errorText;
+      if (response && response.status === 402 || errorCode === 'INSUFFICIENT_FUNDS') reason = 'INSUFFICIENT_FUNDS: Top up the HashBack SMS wallet.';
+      else if (errorCode.includes('GLOBAL_PERMANENTLY_BLOCKED') || JSON.stringify(result).includes('GLOBAL_PERMANENTLY_BLOCKED')) reason = ownHashBackSender ? 'GLOBAL_PERMANENTLY_BLOCKED: HashBack also rejected the configured own sender ID. Check its approval.' : 'GLOBAL_PERMANENTLY_BLOCKED: HashBack shared sender is blocked. An approved own sender ID is required; none is configured.';
+      else if (errorCode.includes('SENDER_NOT_APPROVED')) reason = 'SENDER_NOT_APPROVED: The configured sender ID is not approved on this HashBack account.';
+      else if (errorCode.includes('TEMPLATE_VARS_MISSING')) reason = 'TEMPLATE_VARS_MISSING: ' + errorText;
+      else if (response && response.status === 429 || errorCode === 'RATE_LIMITED') reason = 'RATE_LIMITED: HashBack still rate-limited the request after retry. Try again later.';
+      booking.hashsms = { status: 'failed', provider: providerName, to: phone, reason: clip(reason, 240), errorCode, updatedAt: Date.now() };
       saveChat(c);
-      chatTelegram('⚠️ ENA COACH TICKET SMS FAILED\\nBooking: ' + booking.ref + '\\nProvider: ' + providerName + '\\nPhone: ' + phone + '\\nReason: ' + reason);
+      chatTelegram('⚠️ ENA COACH TICKET SMS FAILED\nBooking: ' + booking.ref + '\nProvider: ' + providerName + '\nPhone: ' + phone + '\nReason: ' + clip(reason, 240));
       return;
     }
+
     const messageId = isTexin ? result.message_id : result.id;
     const cost = Number(result.cost || 0);
     const units = isTexin ? Number(result.units_used || 1) : Number(result.units || 1);
-    booking.hashsms = { status: result.status || 'sent', provider: providerName, to: phone, messageId: clip(messageId, 100), units, cost, sentAt: Date.now() };
+    const acceptedStatus = String(result.status || 'queued').toLowerCase();
+    booking.hashsms = {
+      status: acceptedStatus, provider: providerName, to: phone,
+      messageId: clip(messageId, 100), units, cost,
+      refunded: !!result.refunded, senderId: result.sender_id || (usedOwnSender ? ownHashBackSender : 'shared sender'),
+      sentAt: Date.now()
+    };
     saveChat(c);
-    chatTelegram('📩 ENA COACH TICKET SMS ACCEPTED\\nBooking: ' + booking.ref + '\\nProvider: ' + providerName + '\\nPhone: ' + phone + '\\nSender: ' + (result.sender_id || senderId || 'shared sender') + '\\nCredits/cost: ' + ('KES ' + cost) + '\\nMessage ID: ' + clip(messageId, 100));
+    chatTelegram('📩 ENA COACH TICKET SMS ACCEPTED\nBooking: ' + booking.ref + '\nProvider: ' + providerName + '\nPhone: ' + phone + '\nSender: ' + booking.hashsms.senderId + '\nStatus: ' + acceptedStatus + '\nCost: KES ' + cost + '\nMessage ID: ' + clip(messageId, 100));
+
+    // Check HashBack's delivery report after queueing; delivery may still be pending at this first check.
+    if (!isTexin && messageId) {
+      setTimeout(async () => {
+        try {
+          const statusUrl = 'https://www.hashback.co.ke/api/sms/status?id=' + encodeURIComponent(String(messageId));
+          const statusResponse = await fetch(statusUrl, { headers: { Authorization: 'Bearer ' + apiKey } });
+          const statusResult = await statusResponse.json().catch(() => ({}));
+          if (!statusResponse.ok || statusResult.success !== true || !statusResult.sms) return;
+          const sms = statusResult.sms;
+          booking.hashsms.status = String(sms.status || booking.hashsms.status).toLowerCase();
+          booking.hashsms.cost = Number(sms.cost || 0);
+          booking.hashsms.refunded = !!sms.refunded;
+          booking.hashsms.deliveryCheckedAt = Date.now();
+          if (sms.error || sms.reason) booking.hashsms.deliveryReason = clip(sms.error || sms.reason, 180);
+          saveChat(c);
+          chatTelegram('📬 ENA COACH HASHBACK SMS DELIVERY UPDATE\nBooking: ' + booking.ref + '\nMessage ID: ' + clip(messageId, 100) + '\nStatus: ' + booking.hashsms.status + '\nActual cost: KES ' + booking.hashsms.cost + '\nRefunded: ' + (booking.hashsms.refunded ? 'Yes' : 'No') + (booking.hashsms.deliveryReason ? '\nReason: ' + booking.hashsms.deliveryReason : ''));
+        } catch (statusError) {
+          console.error('HashBack SMS delivery status check failed:', statusError.message);
+        }
+      }, 10000);
+    }
   } catch (e) {
     booking.hashsms = { status: 'failed', provider: providerName, to: phone, reason: clip(e.message || 'SMS connection failed', 180), updatedAt: Date.now() };
     saveChat(c);
-    chatTelegram('⚠️ ENA COACH TICKET SMS CONNECTION ERROR\\nBooking: ' + booking.ref + '\\nProvider: ' + providerName + '\\n' + booking.hashsms.reason);
+    chatTelegram('⚠️ ENA COACH TICKET SMS CONNECTION ERROR\nBooking: ' + booking.ref + '\nProvider: ' + providerName + '\n' + booking.hashsms.reason);
   }
 }
 
