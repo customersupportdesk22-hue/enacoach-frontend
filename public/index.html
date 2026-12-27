@@ -435,6 +435,25 @@ body{padding-bottom:64px}
 .autocomplete-items div{text-transform:uppercase}
 .cal-h button{display:grid;place-items:center;width:40px;height:40px}.cal-h svg{width:24px;height:24px}
 .cal-h span{display:flex;gap:18px}
+
+.benefits{background:#FFF4EC;margin-bottom:24px;padding-top:22px!important}
+.benefits h3{font-size:17px;margin-bottom:10px}.benefits p{font-size:13px;line-height:1.55;margin-bottom:10px;color:#333}
+.benefits ul{padding-left:30px}.benefits li{font-size:13px;line-height:1.5;margin-bottom:8px;color:#333}.benefits li::marker{color:#FF5C00;font-size:1.3em}
+
+.xmas{margin:12px 9px 0;background:#FF5C00;color:#fff;border-radius:12px;padding:16px 12px;text-align:center}
+.xmas b{font-size:16px}.xmas p{font-size:13px;margin:5px 0 10px}.xmas span{display:inline-block;background:#fff;color:#A63C00;border:2px dashed #A63C00;border-radius:8px;padding:5px 14px;font-weight:700}
+.xmas small{display:block;font-size:11px;margin-top:8px}
+.promo-tip{font-size:13px;margin-bottom:10px}.promo-row{display:flex;gap:8px}
+.promo-row input{flex:1;min-width:0;border:1px solid var(--border);border-radius:8px;padding:12px;font-size:16px;text-transform:uppercase}
+.promo-row button{background:#FF5C00;color:#fff;border:0;border-radius:8px;padding:0 18px;font-weight:700}
+#promoMsg{font-size:13px;margin-top:8px}#promoSum{font-size:14px;line-height:1.8;margin-top:6px}
+
+/* tapped cards and a small chat button */
+#screen-home .amen-card,#screen-home .why-card{cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}
+#screen-home .amen-card.picked,#screen-home .why-card.picked{border-color:#222;box-shadow:0 6px 16px rgba(0,0,0,.12);transform:translateY(-3px)}
+#enc-btn{width:38px!important;height:38px!important;right:8px!important;bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;box-shadow:0 2px 6px rgba(0,0,0,.2)!important}
+#enc-btn svg{width:20px!important;height:20px!important}#enc-btn::before,#enc-btn::after,#enc-lbl{display:none!important}
+.copycode{background:#1A1A1A;color:#fff;border:0;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700;vertical-align:middle;cursor:pointer}
 </style>
 <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
 <link rel="preconnect" href="https://enacoach-frontend.onrender.com" crossorigin>
@@ -501,6 +520,7 @@ body{padding-bottom:64px}
     </div>
   </header>
   <h1 class="sr-only">Book Bus Tickets Online in Kenya with ENA Coach</h1>
+  <div class="xmas" id="xmasBanner"><b>🎄 Merry Christmas and Happy New Year</b><p>Get 5% off your bus ticket with ENA Coach</p><span>ENACHRISTMAS</span> <button type="button" class="copycode" onclick="copyCode(this)">Copy code</button><small>Book by 31 December 2026</small></div>
   <div class="search-container">
     <div class="search-card s2">
       <div class="trip-row"><div class="radios"><label><input type="radio" name="trip" value="oneway" checked onchange="setTrip()"><i></i><span>One Way</span></label><label><input type="radio" name="trip" value="round" onchange="setTrip()"><i></i><span>Round Trip</span></label></div><div class="trav"><span>Book your next ticket using</span><img src="/img/travler-logo.webp" width="150" height="50" alt="Travler"></div></div>
@@ -543,6 +563,12 @@ body{padding-bottom:64px}
       <button type="button" class="chip" onclick="pickRoute('Nairobi','Busia')">Nairobi – Kapsabet – Kakamega – Busia</button>
       <button type="button" class="chip" onclick="pickRoute('Port Victoria','Mombasa')">Port Victoria – Mombasa</button>
     </div>
+  </section>
+  <section class="home-section benefits">
+    <h3>Benefits of Booking Bus Tickets Online</h3>
+    <p>Online bus ticket booking is easy, fast and hassle-free. <b>ENA Coach</b> lets you book from your phone, without going to a ticket counter or a travel agent.</p>
+    <p>Here are the benefits of booking your bus ticket online with <b>ENA Coach</b>:</p>
+    <ul><li>Avoid standing in long queues at bus ticket counters.</li><li>No more hassle of approaching travel agents.</li><li>Choose from many routes across Kenya.</li><li>Check bus ticket availability online.</li><li>Get bus timings, ticket price, boarding and dropping point details online.</li><li>Pay easily with M-Pesa.</li><li>Get help through live chat.</li><li>Book at any time, from wherever you are.</li><li>Choose your own seat.</li><li>Choose your boarding and dropping points before you travel.</li><li>Book a return trip for your journey back.</li><li>Print your ticket from the website.</li><li>Booking is simple and convenient.</li></ul>
   </section>
   <section class="home-section getapp"><img class="phone" src="/img/travler-phone.png" alt="Travler app" width="320" height="190" loading="lazy"><a class="badge" href="javascript:void(0)"><img src="/img/googleplay.webp" alt="Get it on Google Play" height="52"></a><a class="badge" href="javascript:void(0)"><img src="/img/appstore.webp" alt="Download on the App Store" height="52"></a><img class="enalogo" src="/logo-trim.png" alt="ENA Coach Exemplary Service" width="537" height="318"><a class="badge" href="javascript:void(0)"><img src="/img/googleplay.webp" alt="Get it on Google Play" height="52"></a></section>
 <div class="ena-fslot"></div>
@@ -647,6 +673,12 @@ body{padding-bottom:64px}
   <div class="passenger-card" id="payPhoneCard"><div class="passenger-form-section"><div class="passenger-section-title">M-Pesa Payment Number</div><div class="p-input-group"><div class="p-input-box"><div class="prefix">+254</div><input type="tel" id="payPhone" inputmode="tel" autocomplete="tel-national" placeholder="712345678"></div></div><div style="font-size:12px;color:var(--text-muted);margin-top:6px;">The M-Pesa payment prompt will be sent to this number.</div>
     <div style="margin-top:12px;padding:12px 14px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:10px;font-size:12.5px;line-height:1.5;color:#9A3412;">Enter the number you will pay with. Make sure it is correct and has enough M-Pesa balance, or the payment will fail.</div>
     <label style="display:flex;align-items:flex-start;gap:12px;margin-top:12px;padding:12px 14px;border:1.5px solid var(--border);border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;line-height:1.45;color:var(--text-main);"><input type="checkbox" id="payConfirm" style="width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:#D92D20;"><span>I confirm this is my M-Pesa number and it has enough balance to pay for this booking.</span></label><div id="payConfirmMsg" style="display:none;margin-top:8px;font-size:13px;font-weight:700;color:#15803D;">✓ Confirmed. Tap Proceed to Payment to continue.</div></div></div>
+  <div class="passenger-card" id="promoCard"><div class="passenger-form-section">
+    <div class="passenger-section-title">Discount code (optional)</div>
+    <p class="promo-tip">Use <b>ENACHRISTMAS</b> for 5% off. Offer ends 31 December. <button type="button" class="copycode" onclick="copyCode(this)">Copy code</button></p>
+    <div class="promo-row"><input type="text" id="promoCode" placeholder="Enter code" aria-label="Discount code" autocapitalize="characters" autocomplete="off"><button type="button" onclick="applyPromo()">Apply</button></div>
+    <p id="promoMsg" aria-live="polite"></p><div id="promoSum"></div>
+  </div></div>
   <button class="btn-payment" onclick="validateAndShowPayment()">Proceed to Payment</button>
 </div>
 <div id="screen-trip-history" class="screen">
@@ -965,6 +997,7 @@ function goToPassengerScreen() {
       <div class="seat-summary-card"><div style="display:flex;align-items:center;gap:12px;"><div class="seat-icon-box">💺</div><div class="seat-info-text"><div class="seat-name">Seat ${seat.label} <span class="seat-type">${seat.type.toUpperCase()}</span></div><div class="seat-price">KES ${seat.price.toLocaleString()}</div></div></div></div>`;
   });
   { const pp = document.getElementById('payPhone'), p1 = document.getElementById('p1_phone'); if (pp) { pp.dataset.edited = ''; pp.value = p1 ? p1.value : ''; const pc = document.getElementById('payConfirm'); if (pc) pc.checked = false; const pm = document.getElementById('payConfirmMsg'); if (pm) pm.style.display = 'none'; } }
+  resetPromo();
   showScreen('passenger');
 }
 document.addEventListener('change', (e) => {
@@ -994,7 +1027,7 @@ async function validateAndShowPayment() {
     return;
   }
   currentBookingRef='ENA'+Math.floor(100000+Math.random()*900000);
-  const totalPrice=selectedSeats.reduce((sum,s)=>sum+s.price,0), user=JSON.parse(localStorage.getItem('enaUser'))||{};
+  const totalPrice=payableTotal(), user=JSON.parse(localStorage.getItem('enaUser'))||{};
   const newBooking={ref:currentBookingRef,from:currentRoute.from,to:currentRoute.to,date:formatDateString(currentRoute.date)||currentRoute.date,seat:selectedSeats.map(s=>s.label).join(', '),price:totalPrice,time:selectedBus.departure,status:'Pending',userEmail:user.email||'guest@enacoach.com',passengerNames:passengerNamesList.join(', '),passengers};
   const pastTrips=JSON.parse(localStorage.getItem('enaBookings'))||[]; pastTrips.push(newBooking); localStorage.setItem('enaBookings',JSON.stringify(pastTrips));
   // one Telegram alert per booking is sent by the chat server (BOOKING CHAT), so no second alert here
@@ -1026,7 +1059,7 @@ window.addEventListener('enaTicket', (e) => {
 function executeWhatsAppPayment() {
   const txnCode=document.getElementById('mpesaTxnCode').value.trim().toUpperCase();
   if(!/^[A-Z0-9]{8,12}$/.test(txnCode)) return showAlert("Enter a valid M-Pesa transaction code (8–12 letters or numbers).","Transaction Code Required","⚠️");
-  let passengerDetailsText='', totalPrice=selectedSeats.reduce((sum,s)=>sum+s.price,0);
+  let passengerDetailsText='', totalPrice=payableTotal();
   for(let i=1;i<=selectedSeats.length;i++){
     const fname=document.getElementById(`p${i}_fname`)?.value.trim()||'', lname=document.getElementById(`p${i}_lname`)?.value.trim()||'', phone=document.getElementById(`p${i}_phone`)?.value.trim()||'', id=document.getElementById(`p${i}_id`)?.value.trim()||'', seatLabel=selectedSeats[i-1].label;
     passengerDetailsText+=`\n👤 *Passenger ${i}*\nName: ${fname} ${lname}\nPhone: +254 ${phone}\nID: ${id||'N/A'}\nSeat: ${seatLabel}\n`;
@@ -1610,6 +1643,35 @@ function returnBanner(){var o=null;try{o=JSON.parse(sessionStorage.getItem('enaR
 </script>
 <script>
 document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('.ena-footer .fin > img:first-child').forEach(function(i){i.src='/logo-trim.png'})});
+</script>
+<script>
+/* Holiday offer: 5% off until 31 December 2026, Kenya time */
+var PROMO_CODE='ENACHRISTMAS', PROMO_END=Date.parse('2027-01-01T00:00:00+03:00'), promoOn=false;
+function seatTotal(){return selectedSeats.reduce(function(a,s){return a+s.price},0)}
+function payableTotal(){var t=seatTotal(),c=document.getElementById('promoCode').value.replace(/\s/g,'').toUpperCase();return (promoOn||c===PROMO_CODE)&&Date.now()<PROMO_END?t-Math.round(t*0.05):t}
+function showPromo(text,ok){var m=document.getElementById('promoMsg');m.textContent=text;m.style.color=ok?'#15803d':'#c0262d';
+  var t=seatTotal(),p=payableTotal(),k=function(n){return 'KES '+n.toLocaleString()};
+  document.getElementById('promoSum').innerHTML='Ticket total: '+k(t)+(p<t?'<br>Discount: − '+k(t-p):'')+'<br><b>Pay: '+k(p)+'</b>'}
+function applyPromo(){var c=document.getElementById('promoCode').value.replace(/\s/g,'').toUpperCase();
+  promoOn=c===PROMO_CODE&&Date.now()<PROMO_END;
+  if(promoOn)showPromo('Code applied. You get 5% off.',true);
+  else showPromo(c===PROMO_CODE?'This offer has ended.':'That code is not correct.',false)}
+function resetPromo(){promoOn=false;document.getElementById('promoCode').value='';document.getElementById('promoCard').style.display=Date.now()<PROMO_END?'':'none';showPromo('',true)}
+if(Date.now()>=PROMO_END)document.getElementById('xmasBanner').style.display='none';
+</script>
+<script>
+/* show which card was tapped */
+document.querySelectorAll('#screen-home .amen-card,#screen-home .why-card').forEach(function(c){
+  c.addEventListener('click',function(){
+    document.querySelectorAll('#screen-home .picked').forEach(function(o){if(o!==c)o.classList.remove('picked')});
+    c.classList.toggle('picked')})});
+</script>
+<script>
+function copyCode(b){
+  function done(ok){b.textContent=ok?'Copied':'Press and hold the code';setTimeout(function(){b.textContent='Copy code'},2000)}
+  function old(){var t=document.createElement('textarea');t.value=PROMO_CODE;document.body.appendChild(t);t.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();done(ok)}
+  if(navigator.clipboard)navigator.clipboard.writeText(PROMO_CODE).then(function(){done(true)},old);else old();
+}
 </script>
 </body>
 </html>
