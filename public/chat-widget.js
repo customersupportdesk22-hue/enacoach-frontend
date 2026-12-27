@@ -16,12 +16,12 @@
 #enc-bd{position:absolute;top:-4px;left:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#ef4444;color:#fff;font:700 13px/22px system-ui,sans-serif;text-align:center;border:2px solid #fff;display:none}
 #enc-lbl{position:fixed;right:88px;bottom:104px;background:#fff;color:#A63C00;padding:8px 12px;border-radius:18px;font:600 13px system-ui,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.18);z-index:99998}
 #enc-box{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;background:#f0f2f5;display:none;flex-direction:column;overflow:hidden;z-index:99999;font-family:system-ui,sans-serif}
-#enc-box header{background:#FF5C00;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px;display:flex;align-items:center;gap:10px}
+#enc-box header{background:linear-gradient(135deg,#0D47A1,#1976D2);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px;display:flex;align-items:center;gap:10px}
 #enc-back{background:none;border:0;color:#fff;font-size:26px;line-height:1;padding:4px 8px;cursor:pointer}
 #enc-av{width:40px;height:40px;border-radius:50%;background:#ff5c00;display:flex;align-items:center;justify-content:center;font-weight:700}
 #enc-ti{display:flex;flex-direction:column;line-height:1.25}
 #enc-ti b{font-size:16px}
-#enc-ti small{font-size:12px;color:#FFE3D1}
+#enc-ti small{font-size:12px;color:#DCEBFF}
 #enc-msgs{flex:1;overflow-y:auto;padding:14px;background:#efeae2;display:flex;flex-direction:column;gap:8px}
 .enc-m{white-space:pre-wrap;max-width:80%;padding:9px 12px;border-radius:14px;font-size:15px;line-height:1.35;word-wrap:break-word;box-shadow:0 1px 1px rgba(0,0,0,.08)}
 .enc-c{align-self:flex-end;background:#d9fdd3;color:#111;border-bottom-right-radius:4px}
@@ -45,8 +45,21 @@
 #enc-box button.go{background:#FF5C00;color:#fff;border:0;border-radius:22px;padding:12px 20px;font-weight:700;font-size:15px}
 body.enc-open{overflow:hidden}
 #enc-box.kb #enc-send{padding-bottom:10px}
-#enc-lbl{transition:opacity .6s,transform .6s}
+#enc-lbl{transition:opacity .6s,transform .6s;max-width:min(260px,64vw);line-height:1.35}
 #enc-lbl.gone{opacity:0;transform:translateX(10px);pointer-events:none}
+#enc-qa{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;background:#fdf6f1;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+#enc-qa .qh{background:linear-gradient(135deg,#0D47A1,#1976D2);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 20px 20px;position:relative}
+#enc-qa .qh b{display:block;font-size:22px;font-weight:800}#enc-qa .qh span{display:block;font-size:15px;margin-top:6px;opacity:.95}
+#enc-qa .qx{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;background:rgba(255,255,255,.2);border:0;color:#fff;width:36px;height:36px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer}
+#enc-qa .qb{flex:1;overflow:auto;padding:20px 18px}
+#enc-qa .qg{display:inline-block;background:#eef1f3;color:#222;border-radius:16px;border-bottom-left-radius:4px;padding:14px 18px;font-size:17px}
+#enc-qa .qg small{display:block;text-align:right;color:#6b7280;font-size:12px;margin-top:6px}
+#enc-qa .qa{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:16px 16px;border:0;border-radius:14px;color:#fff;font-size:17px;font-weight:600;text-align:left;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.14)}
+#enc-qa .qa:active{transform:scale(.98)}
+#enc-qa .qa.g{background:linear-gradient(90deg,#43a047,#4caf50)}#enc-qa .qa.o{background:linear-gradient(90deg,#f57c00,#fb8c00)}#enc-qa .qa.r{background:linear-gradient(90deg,#e53935,#d32f2f)}
+#enc-qa .qa i{font-style:normal;font-size:20px;width:26px;text-align:center}
+#enc-qa .qo{display:block;margin:18px auto 0;background:none;border:0;color:#A63C00;font-size:15px;font-weight:600;text-decoration:underline;cursor:pointer;padding:8px}
+
 .enc-b{max-width:92%;padding:0;background:#d9fdd3;color:#111;border-bottom-right-radius:4px;align-self:flex-end}
 .bk{padding:0;background:#fff;color:#172033}.bk .bk-head{background:#34398e;color:#fff;padding:11px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}.bk .bk-brand{font:800 15px system-ui,sans-serif;letter-spacing:.5px}.bk .bk-tag{font:800 9px system-ui,sans-serif;background:#fff1e8;color:#d94b00;border-radius:20px;padding:5px 8px;white-space:nowrap}.bk .bk-photo{display:block;width:100%;height:116px;object-fit:cover}.bk .bk-body{padding:10px 12px}.bk .bk-route{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#34398e;font-weight:800;font-size:15px;text-transform:uppercase}.bk .bk-route span:nth-child(2){color:#ff5c00}.bk .bk-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.bk .bk-meta div{font-size:12px;overflow-wrap:anywhere}.bk .bk-meta small{display:block;color:#7b8191;font-size:10px;text-transform:uppercase;margin-bottom:2px}.bk .bk-pass-title{font-size:11px;font-weight:800;color:#34398e;border-top:1px dashed #d8dbea;padding-top:9px;margin-top:8px}.bk .bk-pass{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #f0f1f5;font-size:12px}.bk .bk-pass b{overflow-wrap:anywhere}.bk .bk-total{display:flex;justify-content:space-between;align-items:center;padding-top:9px;margin-top:4px;font-weight:800}.bk .bk-total strong{font-size:18px;color:#34398e}.bk .bk-qr{text-align:center;margin-top:12px}.bk .bk-qrbox{display:inline-block;padding:12px;border:1px solid #e2e5ee;border-radius:10px;background:#fff;line-height:0}.bk .bk-qrcap{font-size:11px;color:#7b8191;margin-top:8px}.bk .st{margin:10px 12px 12px;padding:8px;border-radius:8px;text-align:center;font-size:12px;font-weight:800;color:#b45309;background:#fff7ed;border:1px solid #fed7aa}.bk .st.ok{color:#047857;background:#ecfdf5;border-color:#a7f3d0}
 .bk .st .hg{display:inline-block;animation:encHg 1.6s ease-in-out infinite}
@@ -110,10 +123,18 @@ body.enc-open{overflow:hidden}
     '<div id="enc-form"><input id="enc-n" placeholder="Your name"><input id="enc-p" placeholder="Phone (07xx...)" type="tel"><button class="go" id="enc-start">Start chat</button></div>' +
     '<div id="enc-chips"><span>🎫 Book a ticket</span><span>💰 Check price</span><span>🕒 Departure times</span></div>' +
     '<div id="enc-send" style="display:none"><textarea id="enc-t" rows="1" placeholder="Type a message..."></textarea><button class="go" id="enc-s">Send</button></div>';
+  var qa = document.createElement('div'); qa.id = 'enc-qa';
+  qa.innerHTML = '<div class="qh"><button class="qx" type="button" aria-label="Close">\u00d7</button><b>Customer Support</b><span>How can we help you today?</span></div>' +
+    '<div class="qb"><div class="qg">Hello! How can I help you today?<small id="enc-qt"></small></div>' +
+    '<button class="qa g" type="button" data-q="I need help with my booking."><i>\uD83C\uDFAB</i>Need Help with Booking</button>' +
+    '<button class="qa o" type="button" data-q="I would like to reschedule my booking."><i>\uD83D\uDCC5</i>Reschedule Booking</button>' +
+    '<button class="qa r" type="button" data-q="I would like to cancel my booking."><i>\u2715</i>Cancel Booking</button>' +
+    '<button class="qo" type="button" data-q="">Chat with an agent</button></div>';
+  box.appendChild(qa);
   var btn = document.createElement('button'); btn.id = 'enc-btn'; btn.setAttribute('aria-label', 'Chat with us');
   btn.innerHTML = '<svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg>';
   var bd = document.createElement('span'); bd.id = 'enc-bd'; btn.appendChild(bd);
-  var lbl = document.createElement('div'); lbl.id = 'enc-lbl'; lbl.textContent = 'Chat with us 💬';
+  var lbl = document.createElement('div'); lbl.id = 'enc-lbl'; lbl.textContent = 'Need help? Choose from our quick actions! 👋';
   document.body.appendChild(box); document.body.appendChild(lbl); document.body.appendChild(btn);
 
   var $ = function (id) { return document.getElementById(id); };
@@ -1159,7 +1180,20 @@ if (typeof module !== 'undefined') module.exports = QRM;
   var outbox = [], connecting = false;
   function flushOut() { if (!socket || !socket.connected) return; while (outbox.length) outbox.shift()(); }
 
+  // quick-actions screen: shown each time the page loads (a refresh brings it back), until the customer picks something
+  var qaDone = false;
+  function showQA() { var d = new Date(), h = d.getHours() % 12 || 12, m = ('0' + d.getMinutes()).slice(-2); $('enc-qt').textContent = h + ':' + m + ' ' + (d.getHours() < 12 ? 'AM' : 'PM'); qa.style.display = 'flex'; }
+  function hideQA() { qaDone = true; qa.style.display = 'none'; }
+  qa.querySelector('.qx').onclick = function () { closeChat(); };
+  Array.prototype.forEach.call(qa.querySelectorAll('[data-q]'), function (b) {
+    b.onclick = function () {
+      var q = b.getAttribute('data-q'); hideQA();
+      if (q) { outbox.push(function () { socket.emit('msg', q); }); flushOut(); }
+    };
+  });
   function openChat() {
+    if (!qaDone && unread > 0) qaDone = true;
+    if (!qaDone) showQA();
     box.style.display = 'flex'; btn.style.display = 'none'; lbl.style.display = 'none'; lblGone = true;
     document.body.classList.add('enc-open'); unread = 0; setBadge(); setSeen(lastT); baseH = 0; fit(); setTimeout(showPayCardIfRecent, 80); setTimeout(showPayCardIfRecent, 400);
     if (!pushed) { history.pushState({ enc: 1 }, ''); pushed = true; }
@@ -1231,6 +1265,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     try { if (b.pax && !localStorage.getItem('enc_n')) localStorage.setItem('enc_n', String(b.pax).split(',')[0].trim()); } catch (e) {}
     try { if (b.phone && !localStorage.getItem('enc_ph')) localStorage.setItem('enc_ph', b.phone); } catch (e) {}
     afterClose = done || null;
+    qaDone = true;
     openChat();
     awaitingBooking = true;
     $('enc-t').placeholder = 'Type a message...';
