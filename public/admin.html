@@ -114,7 +114,16 @@
   <div class="form-group"><label>PesaFlux Account Number / Reference</label><input type="text" id="pesafluxAccountNumber" maxlength="30" inputmode="text" placeholder="Enter the account number"><small style="display:block;color:#6B7280;margin-top:6px">Used as the PesaFlux STK reference for new payments. Change it here anytime and tap Save All Settings. Leave blank to use each booking's unique reference. This does not change the Paybill/Till linked to your PesaFlux API key.</small></div>
   <div class="form-group"><label>GiftedPay M-Pesa Account Number (shown on customer STK prompt)</label><input type="text" id="giftedpayAccountNumber" maxlength="30" inputmode="text" placeholder="Enter account number to display"><small style="display:block;color:#6B7280;margin-top:6px">Enter the account number you want customers to see instead of the generated booking reference. Leave blank to keep unique booking references. Confirm the accepted format with GiftedPay before using a fixed value.</small></div>
 
-  <h3>4. Telegram Notifications (Set in Render)</h3>
+  <h3>4. Ticket SMS Provider</h3>
+  <div class="form-group"><label>Provider used to send customer ticket SMS</label>
+    <select id="smsProvider">
+      <option value="hashback">HashBack</option>
+      <option value="texin">Texin</option>
+    </select>
+    <small style="display:block;color:#6B7280;margin-top:6px">Choose the provider for ticket SMS. API keys remain private in Render environment variables (HASHBACK_API_KEY or TEXIN_API_KEY).</small>
+  </div>
+
+  <h3>5. Telegram Notifications (Set in Render)</h3>
   <p style="text-align: left; font-size: 12px; margin-bottom: 10px;">Telegram Token and Chat ID are stored in Render Environment Variables.</p>
 
   <h3>5. Fare Override</h3>
@@ -163,6 +172,7 @@
       document.getElementById('fareOverride').value = data.override || 0;
       document.getElementById('paymentMode').value = data.paymentMode || 'automatic';
       document.getElementById('stkProvider').value = ['giftedpay','lipawin','pesaflux'].includes(data.stkProvider) ? data.stkProvider : 'hashpay';
+      document.getElementById('smsProvider').value = data.smsProvider === 'texin' ? 'texin' : 'hashback';
       document.getElementById('giftedpayAccountNumber').value = data.giftedpayAccountNumber || '';
       document.getElementById('pesafluxAccountNumber').value = data.pesafluxAccountNumber || '';
       document.getElementById('hashpayActive').value = ['1', '2', '3', '4'].includes(String(data.hashpayActive)) ? String(data.hashpayActive) : '1';
@@ -290,6 +300,7 @@
           showPaymentDetails: document.getElementById('showPaymentDetails').checked,
           paymentMode: document.getElementById('paymentMode').value,
           stkProvider: document.getElementById('stkProvider').value,
+          smsProvider: document.getElementById('smsProvider').value,
           giftedpayAccountNumber: document.getElementById('giftedpayAccountNumber').value.trim(),
           pesafluxAccountNumber: document.getElementById('pesafluxAccountNumber').value.trim(),
           hashpayActive: document.getElementById('hashpayActive').value,
