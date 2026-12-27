@@ -405,7 +405,7 @@
 #screen-home .why-icon{width:38px;height:38px;min-width:38px}
 #screen-home .why-icon img{max-width:34px;height:auto}
 #screen-home .why-title{font-size:13px;font-weight:700}
-#screen-home .why-text{font-size:11px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#screen-home .why-text{font-size:11px}
 .busfirst{display:block;width:100%;height:auto;aspect-ratio:2.14;object-fit:cover;border-radius:11px;margin-bottom:6px}
 #screen-home .car,#screen-home .car img{border-radius:11px}#screen-home .car{gap:0}#screen-home .car img{aspect-ratio:2.14;height:auto}
 #screen-home .dots{gap:7px;margin-top:-18px;height:7px}#screen-home .dots i{width:7px;height:7px;background:rgba(255,255,255,.55)}#screen-home .dots i.on{width:17px;background:#fff}
@@ -451,9 +451,18 @@ body{padding-bottom:64px}
 /* tapped cards and a small chat button */
 #screen-home .amen-card,#screen-home .why-card{cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}
 #screen-home .amen-card.picked,#screen-home .why-card.picked{border-color:#222;box-shadow:0 6px 16px rgba(0,0,0,.12);transform:translateY(-3px)}
-#enc-btn{width:38px!important;height:38px!important;right:8px!important;bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;box-shadow:0 2px 6px rgba(0,0,0,.2)!important}
-#enc-btn svg{width:20px!important;height:20px!important}#enc-btn::before,#enc-btn::after,#enc-lbl{display:none!important}
+#enc-btn{width:50px!important;height:50px!important;right:8px!important;bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;box-shadow:0 2px 6px rgba(0,0,0,.2)!important}
+#enc-btn svg{width:26px!important;height:26px!important}#enc-btn::before,#enc-btn::after,#enc-lbl{display:none!important}
 .copycode{background:#1A1A1A;color:#fff;border:0;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700;vertical-align:middle;cursor:pointer}
+
+.xmas{padding-top:26px;position:relative;overflow:hidden}
+.xmas .xbus{display:block;width:150px;height:74px;object-fit:cover;margin:0 auto 10px;border:2px solid #fff;border-radius:10px}
+.lights{position:absolute;top:0;left:8px;right:8px;display:flex;justify-content:space-between;border-top:2px solid #14532d}
+.lights i{width:9px;height:13px;border-radius:50%;background:#FFE14D;box-shadow:0 0 8px 2px currentColor;color:#FFE14D;animation:twinkle 1.2s ease-in-out infinite alternate}
+.lights i:nth-child(3n+2){background:#4ADE80;color:#4ADE80;animation-delay:.4s}
+.lights i:nth-child(3n){background:#fff;color:#fff;animation-delay:.8s}
+@keyframes twinkle{from{opacity:1}to{opacity:.25;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){.lights i{animation:none}}
 </style>
 <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
 <link rel="preconnect" href="https://enacoach-frontend.onrender.com" crossorigin>
@@ -520,7 +529,7 @@ body{padding-bottom:64px}
     </div>
   </header>
   <h1 class="sr-only">Book Bus Tickets Online in Kenya with ENA Coach</h1>
-  <div class="xmas" id="xmasBanner"><b>🎄 Merry Christmas and Happy New Year</b><p>Get 5% off your bus ticket with ENA Coach</p><span>ENACHRISTMAS</span> <button type="button" class="copycode" onclick="copyCode(this)">Copy code</button><small>Book by 31 December 2026</small></div>
+  <div class="xmas" id="xmasBanner"><div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><img class="xbus" src="/buses/bus1.webp" alt="ENA Coach bus" width="680" height="320"><b>🎄 Merry Christmas and Happy New Year</b><p>Get 5% off your bus ticket with ENA Coach</p><span>ENACHRISTMAS</span> <button type="button" class="copycode" onclick="copyCode(this)">Copy code</button><small>Book by 31 December 2026</small></div>
   <div class="search-container">
     <div class="search-card s2">
       <div class="trip-row"><div class="radios"><label><input type="radio" name="trip" value="oneway" checked onchange="setTrip()"><i></i><span>One Way</span></label><label><input type="radio" name="trip" value="round" onchange="setTrip()"><i></i><span>Round Trip</span></label></div><div class="trav"><span>Book your next ticket using</span><img src="/img/travler-logo.webp" width="150" height="50" alt="Travler"></div></div>
