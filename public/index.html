@@ -528,15 +528,7 @@ body.keyboard-open #screen-passenger,body.keyboard-open #screen-home{padding-bot
 })();
 </script>
 <style id="home-polish">
-.swap-row{position:relative;height:0;z-index:3}
-.swap-btn{position:absolute;right:10px;top:-13px;width:30px;height:30px;border-radius:50%;border:1px solid #F6C7A8;background:#fff;color:#FF5C00;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);transition:transform .25s}
-.swap-btn svg{width:16px;height:16px}
-.swap-btn.spin{transform:rotate(180deg)}
-.swap-btn:focus-visible{outline:3px solid #1565C0;outline-offset:2px}
-.s2 #searchFrom,.s2 #searchTo{padding-right:44px}
-.trust-note{margin:12px 2px 0;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:13px;font-weight:600;color:#6b4b38;line-height:1.4}
-.trust-note .tsep{color:#c9a58d}
-@media(prefers-reduced-motion:reduce){.swap-btn{transition:none}}
+.home-booking-title{position:absolute!important;width:1px;height:1px;margin:-1px!important;padding:0!important;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
 </head>
 <body>
@@ -551,16 +543,29 @@ body.keyboard-open #screen-passenger,body.keyboard-open #screen-home{padding-bot
   <div class="search-container">
     <h1 class="home-booking-title">Book Your ENA Coach Ticket Online</h1>
     <div class="search-card s2">
-      <div class="route-field"><label class="route-label">FROM</label><div class="input-group"><div class="input-box"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10"></path><path d="M2 16h20"></path><path d="M6 20v2"></path><path d="M18 20v2"></path><circle cx="8" cy="16" r="2"></circle><circle cx="16" cy="16" r="2"></circle></svg><div class="autocomplete-wrapper"><input type="text" id="searchFrom" placeholder="Enter Departure City e.g. Mombasa" autocomplete="off" spellcheck="false"><div id="fromDropdown" class="autocomplete-items"></div></div></div></div></div>
-      <div class="swap-row"><button type="button" class="swap-btn" id="swapCitiesBtn" onclick="swapCities()" aria-label="Swap departure and destination"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v14"/><path d="M3 14l4 4 4-4"/><path d="M17 20V6"/><path d="M13 10l4-4 4 4"/></svg></button></div>
-      <div class="route-field"><label class="route-label">TO</label><div class="input-group"><div class="input-box"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><div class="autocomplete-wrapper"><input type="text" id="searchTo" placeholder="Enter Destination City e.g. Nairobi" autocomplete="off" spellcheck="false"><div id="toDropdown" class="autocomplete-items"></div></div></div></div></div>
+      <div class="route-field"><label class="route-label">FROM</label><div class="input-group"><div class="input-box"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10"></path><path d="M2 16h20"></path><path d="M6 20v2"></path><path d="M18 20v2"></path><circle cx="8" cy="16" r="2"></circle><circle cx="16" cy="16" r="2"></circle></svg><div class="autocomplete-wrapper"><input type="text" id="searchFrom" placeholder="Enter Departure City" autocomplete="off" spellcheck="false"><div id="fromDropdown" class="autocomplete-items"></div></div></div></div></div>
+      <div class="route-field"><label class="route-label">TO</label><div class="input-group"><div class="input-box"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><div class="autocomplete-wrapper"><input type="text" id="searchTo" placeholder="Enter Destination City" autocomplete="off" spellcheck="false"><div id="toDropdown" class="autocomplete-items"></div></div></div></div></div>
       <div class="input-group dgrp" id="searchDategrp"><label>Travel Date</label><div class="date-box"><svg class="dic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><div class="date-value empty" id="displayDepartureDate"></div><input type="date" id="searchDate" onchange="updateDisplayDate(this, 'displayDepartureDate')"></div></div>
       <div class="date-quick-picks" aria-label="Quick travel dates"><button type="button" class="date-pill" onclick="setQuickDate(0,this)">Today</button><button type="button" class="date-pill" onclick="setQuickDate(1,this)">Tomorrow</button><button type="button" class="date-pill" onclick="setQuickDate('friday',this)">Friday</button><button type="button" class="date-pill" onclick="setQuickDate('saturday',this)">Saturday</button></div>
       <button class="btn-primary s2btn idle" id="searchBtn" onclick="searchRoutes()">SEARCH BUS</button>
-      <p class="trust-note"><span><i aria-hidden="true" style="font-style:normal">&#127915;</i> <span>Ticket sent by SMS after payment</span></span><span class="tsep" aria-hidden="true">&middot;</span><span>Pay with M-Pesa</span></p>
     </div>
   </div>
 
+<section class="home-section"><img class="busfirst" src="/buses/bus1.webp" alt="ENA Coach bus" width="680" height="320"><div class="car" id="busCar"><img src="/buses/bus2.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus3.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus4.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus5.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus6.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus7.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus8.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus9.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus10.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"></div><div class="dots" id="busDots"></div></section>
+
+  <section class="home-section routes-card">
+    <h3 class="routes-title">Our top routes</h3>
+    <div class="chips">
+      <button type="button" class="chip" onclick="pickRoute('Mombasa','Kehancha')">Mombasa – Kisii – Kehancha</button>
+      <button type="button" class="chip" onclick="pickRoute('Nairobi','Kisii')">Nairobi – Kisii</button>
+      <button type="button" class="chip" onclick="pickRoute('Nairobi','Kisumu')">Nairobi – Kisumu</button>
+      <button type="button" class="chip" onclick="pickRoute('Mombasa','Busia')">Mombasa – Kisumu – Busia</button>
+      <button type="button" class="chip" onclick="pickRoute('Nairobi','Mombasa')">Nairobi – Mombasa</button>
+      <button type="button" class="chip" onclick="pickRoute('Nairobi','Mbita')">Nairobi – Homabay – Mbita</button>
+      <button type="button" class="chip" onclick="pickRoute('Nairobi','Busia')">Nairobi – Kapsabet – Kakamega – Busia</button>
+      <button type="button" class="chip" onclick="pickRoute('Port Victoria','Mombasa')">Port Victoria – Mombasa</button>
+    </div>
+  </section>
   <section class="home-section">
     <h3 class="sec-title">Amenities</h3>
     <p class="sec-sub">Offering world-class transportation services in an innovative and comfortable way.</p>
@@ -577,21 +582,6 @@ body.keyboard-open #screen-passenger,body.keyboard-open #screen-home{padding-bot
     <div class="why-card"><div class="why-icon w-mpesa"><img src="/img/mpesa.webp" alt="M-Pesa" width="48" height="16"></div><div><div class="why-title">Lipa na M-Pesa</div><div class="why-text">We have introduced several options to book from the comfort of your home or from whichever location you are in, and pay with M-Pesa.</div></div></div>
     <div class="why-card"><div class="why-icon w-pink"><img src="/img/why-thumb.webp" alt="" width="40" height="40"></div><div><div class="why-title">Comfort</div><div class="why-text">We have the most comfortable buses on the Kenyan roads with lots of legroom to ensure that you reach your destination relaxed.</div></div></div>
     <div class="why-card"><div class="why-icon w-green"><img src="/img/why-doc.webp" alt="" width="40" height="40"></div><div><div class="why-title">Full Amenities</div><div class="why-text">Our buses are fitted with high speed internet connection via wifi and power outlets to charge your devices on the go.</div></div></div>
-  </section>
-<section class="home-section"><img class="busfirst" src="/buses/bus1.webp" alt="ENA Coach bus" width="680" height="320"><div class="car" id="busCar"><img src="/buses/bus2.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus3.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus4.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus5.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus6.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus7.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus8.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus9.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"><img src="/buses/bus10.webp" alt="ENA Coach bus" loading="lazy" width="680" height="320"></div><div class="dots" id="busDots"></div></section>
-
-  <section class="home-section routes-card">
-    <h3 class="routes-title">Our top routes</h3>
-    <div class="chips">
-      <button type="button" class="chip" onclick="pickRoute('Mombasa','Kehancha')">Mombasa – Kisii – Kehancha</button>
-      <button type="button" class="chip" onclick="pickRoute('Nairobi','Kisii')">Nairobi – Kisii</button>
-      <button type="button" class="chip" onclick="pickRoute('Nairobi','Kisumu')">Nairobi – Kisumu</button>
-      <button type="button" class="chip" onclick="pickRoute('Mombasa','Busia')">Mombasa – Kisumu – Busia</button>
-      <button type="button" class="chip" onclick="pickRoute('Nairobi','Mombasa')">Nairobi – Mombasa</button>
-      <button type="button" class="chip" onclick="pickRoute('Nairobi','Mbita')">Nairobi – Homabay – Mbita</button>
-      <button type="button" class="chip" onclick="pickRoute('Nairobi','Busia')">Nairobi – Kapsabet – Kakamega – Busia</button>
-      <button type="button" class="chip" onclick="pickRoute('Port Victoria','Mombasa')">Port Victoria – Mombasa</button>
-    </div>
   </section>
   <section class="home-section benefits">
     <h3>Why book online with ENA Coach?</h3>
@@ -1509,17 +1499,6 @@ new MutationObserver(muts => {
   muts.forEach(m => m.addedNodes.forEach(n => { walkTexts(n, trTextNode); trPlaceholders(n, true); }));
 }).observe(document.body, { childList: true, subtree: true });
 setLang(window.enaLang, false);
-</script>
-<script>
-function swapCities(){
-  var f=document.getElementById('searchFrom'),t=document.getElementById('searchTo');
-  if(!f||!t)return;
-  var a=f.value;f.value=t.value;t.value=a;
-  ['toDropdown','fromDropdown'].forEach(function(id){var d=document.getElementById(id);if(d)d.innerHTML='';});
-  var b=document.getElementById('swapCitiesBtn');
-  if(b){b.classList.toggle('spin');}
-  try{f.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}
-}
 </script>
 <script src="https://enacoach-frontend.onrender.com/enhance.js?v=20261227-2"></script>
 <script>
