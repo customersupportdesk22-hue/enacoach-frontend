@@ -357,6 +357,7 @@
 
 /* ===== home v2 ===== */
 .s2{background:#FFF7F0;border:1px solid #FDE3D2;padding:14px;border-radius:18px}
+.home-booking-title{margin:0 0 10px;padding:0 2px;color:#252525;font-size:19px;line-height:1.3;font-weight:800;text-align:left}
 .s2 .input-group{background:#fff;border:1px solid #F6C7A8;border-radius:14px;padding:10px 12px;margin-bottom:12px}
 .s2 .input-group>label{display:block;font-size:15px;font-weight:700;color:#4b5563;text-transform:none;margin:0 0 4px}
 .s2 .input-box{border:0!important;padding:0!important;background:none!important}.s2 input[type=text]{font-size:18px;font-weight:700}
@@ -533,8 +534,8 @@ body.keyboard-open #screen-passenger,body.keyboard-open #screen-home{padding-bot
       <button type="button" class="menu-btn" onclick="toggleMenu()" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button>
     </div>
   </header>
-  <h1 class="sr-only">Book Bus Tickets Online in Kenya with ENA Coach</h1>
   <div class="search-container">
+    <h1 class="home-booking-title">Book Your ENA Coach Ticket Online</h1>
     <div class="search-card s2">
       <div class="input-group"><label>From</label><div class="input-box"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10"></path><path d="M2 16h20"></path><path d="M6 20v2"></path><path d="M18 20v2"></path><circle cx="8" cy="16" r="2"></circle><circle cx="16" cy="16" r="2"></circle></svg><div class="autocomplete-wrapper"><input type="text" id="searchFrom" placeholder="e.g Mombasa" autocomplete="off" spellcheck="false"><div id="fromDropdown" class="autocomplete-items"></div></div></div></div>
       <div class="input-group"><label>To</label><div class="input-box"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><div class="autocomplete-wrapper"><input type="text" id="searchTo" placeholder="e.g Nairobi" autocomplete="off" spellcheck="false"><div id="toDropdown" class="autocomplete-items"></div></div></div></div>
