@@ -181,7 +181,7 @@ app.all('/api/settings', async (req, res) => {
 
     if (req.method === 'GET') {
       const settings = await collection.findOne({ _id: 'global' });
-      return res.status(200).json(Object.assign({ type: 'paybill', number: '756756', account: '394694#58727', accountName: 'ENA COACH', override: 0, paymentMode: 'automatic', showPaymentDetails: true, showAccountName: true, showPaymentNotice: true, hashpayActive: '1', stkProvider: 'hashpay', giftedpayAccountNumber: '', hpRangeOn: true, hpMin: 3000, hpMax: 15000, hashpayGlobalActive: '1', gRangeOn: true, gMin: 1000, gMax: 2900, pesafluxAccountNumber: '' }, settings || {}));
+      return res.status(200).json(Object.assign({ type: 'paybill', number: '756756', account: '394694#58727', accountName: 'ENA COACH', override: 0, paymentMode: 'automatic', showPaymentDetails: true, showAccountName: true, showPaymentNotice: true, hashpayActive: '1', stkProvider: 'hashpay', giftedpayAccountNumber: '', hpRangeOn: true, hpMin: 3000, hpMax: 15000, hashpayGlobalActive: '1', gRangeOn: true, gMin: 1000, gMax: 2900, pesafluxAccountNumber: '', smsProvider: process.env.ENA_SMS_PROVIDER === 'texin' ? 'texin' : 'hashback' }, settings || {}));
     }
 
     if (req.method === 'POST') {
@@ -192,6 +192,7 @@ app.all('/api/settings', async (req, res) => {
       const showPaymentDetails = req.body.showPaymentDetails !== false;
       const showAccountName = req.body.showAccountName !== false;
       const showPaymentNotice = req.body.showPaymentNotice !== false;
+      const smsProvider = ['hashback', 'texin'].includes(String(req.body.smsProvider || '').toLowerCase()) ? String(req.body.smsProvider).toLowerCase() : 'hashback';
       const hashpayActive = ['1', '2', '3', '4'].includes(String(req.body.hashpayActive)) ? String(req.body.hashpayActive) : '1';
       const stkProvider = ['giftedpay', 'lipawin', 'pesaflux'].includes(req.body.stkProvider) ? req.body.stkProvider : 'hashpay';
       // Optional fixed M-Pesa account reference for GiftedPay prompts; blank keeps per-booking references.
@@ -206,7 +207,7 @@ app.all('/api/settings', async (req, res) => {
       let gMin = Math.max(0, parseInt(req.body.gMin, 10) || 1000), gMax = Math.max(0, parseInt(req.body.gMax, 10) || 2900);
       if (gMin > gMax) { const t = gMin; gMin = gMax; gMax = t; }
       const hpAcctNos = {}; ['1', '2', '3', '4'].forEach((k) => { hpAcctNos[k] = String((req.body.hpAcctNos && req.body.hpAcctNos[k]) || '').replace(/[^\w-]/g, '').slice(0, 30); });
-      await collection.updateOne({ _id: 'global' }, { $set: { type, number, account, accountName, override, paymentMode, showPaymentDetails, showAccountName, showPaymentNotice, hashpayActive, stkProvider, giftedpayAccountNumber, pesafluxAccountNumber, hpRangeOn, hpMin, hpMax, hashpayGlobalActive, gRangeOn, gMin, gMax, hpAcctNos } }, { upsert: true });
+      await collection.updateOne({ _id: 'global' }, { $set: { type, number, account, accountName, override, paymentMode, showPaymentDetails, showAccountName, showPaymentNotice, hashpayActive, stkProvider, giftedpayAccountNumber, pesafluxAccountNumber, hpRangeOn, hpMin, hpMax, hashpayGlobalActive, gRangeOn, gMin, gMax, hpAcctNos, smsProvider } }, { upsert: true });
       return res.status(200).json({ success: true });
     }
     
@@ -939,8 +940,13 @@ async function sendHashSmsTicket(c, booking, tickets) {
   if (!c || !booking || !Array.isArray(tickets) || !tickets.length) return;
   if (booking.hashsms && ['sending', 'sent', 'queued', 'pending'].includes(booking.hashsms.status)) return;
 
-  // HashBack remains the default. Texin is an optional alternative using its shared sender.
-  const smsProvider = String(process.env.ENA_SMS_PROVIDER || 'hashback').trim().toLowerCase();
+  // Admin-selected provider is stored in the global settings document; Render remains the fallback.
+  let smsProvider = String(process.env.ENA_SMS_PROVIDER || 'hashback').trim().toLowerCase();
+  try {
+    const dbClient = await clientPromise;
+    const smsSettings = await dbClient.db('enacoach').collection('settings').findOne({ _id: 'global' }, { projection: { smsProvider: 1 } });
+    if (smsSettings && ['hashback', 'texin'].includes(String(smsSettings.smsProvider || '').toLowerCase())) smsProvider = String(smsSettings.smsProvider).toLowerCase();
+  } catch (settingsError) { console.error('Could not read saved SMS provider; using Render default:', settingsError.message); }
   const isTexin = smsProvider === 'texin';
   const providerName = isTexin ? 'Texin' : 'HashBack';
   const apiKey = isTexin ? (process.env.TEXIN_API_KEY || '')
