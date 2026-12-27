@@ -935,6 +935,56 @@ async function pollPesaflux(c, booking, transactionRequestId) {
   }
 }
 
+async function sendHashSmsTicket(c, booking, tickets) {
+  if (!c || !booking || !Array.isArray(tickets) || !tickets.length) return;
+  if (booking.hashsms && ['sending', 'sent', 'queued'].includes(booking.hashsms.status)) return;
+
+  const apiKey = process.env.HASHBACK_API_KEY || process.env.HASHPAY_API_KEY || '';
+  const phone = toHashPayMsisdn(booking.payPhone || booking.phone || c.phone || '');
+  if (!apiKey || !phone) {
+    booking.hashsms = { status: 'not_configured', reason: !apiKey ? 'HashBack SMS API key missing' : 'Customer phone missing', updatedAt: Date.now() };
+    saveChat(c);
+    chatTelegram('⚠️ ENA COACH TICKET SMS NOT SENT\nBooking: ' + booking.ref + '\n' + booking.hashsms.reason + '\nCheck HASHBACK_API_KEY in Render.');
+    return;
+  }
+
+  const refs = tickets.map(t => t.no).join(', ');
+  const seats = tickets.map(t => t.seat).filter(Boolean).join(', ');
+  const route = clip(String(booking.from || '') + '-' + String(booking.to || ''), 55);
+  const message = clip('ENA Coach ticket ' + refs + '. ' + route + '. ' + clip(booking.date, 22) + ' ' + clip(booking.time, 12) + '. Seat ' + seats + '. Show at boarding.', 168);
+  booking.hashsms = { status: 'sending', to: phone, startedAt: Date.now() };
+  saveChat(c);
+
+  try {
+    const ctl = new AbortController();
+    const timeout = setTimeout(() => ctl.abort(), 15000);
+    let response;
+    try {
+      response = await fetch('https://api.hashback.co.ke/sms/send', {
+        method: 'POST',
+        signal: ctl.signal,
+        headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: phone, message })
+      });
+    } finally { clearTimeout(timeout); }
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.success !== true) {
+      const reason = clip((result.error && (result.error.message || result.error.code)) || result.message || ('HTTP ' + response.status), 180);
+      booking.hashsms = { status: 'failed', to: phone, reason, updatedAt: Date.now() };
+      saveChat(c);
+      chatTelegram('⚠️ ENA COACH TICKET SMS FAILED\nBooking: ' + booking.ref + '\nPhone: ' + phone + '\nReason: ' + reason);
+      return;
+    }
+    booking.hashsms = { status: result.status || 'sent', to: phone, messageId: clip(result.id, 100), units: Number(result.units || 1), cost: Number(result.cost || 0), sentAt: Date.now() };
+    saveChat(c);
+    chatTelegram('📩 ENA COACH TICKET SMS ACCEPTED\nBooking: ' + booking.ref + '\nPhone: ' + phone + '\nSender: ' + (result.sender_id || 'HashSMS default') + '\nCost: KES ' + Number(result.cost || 0) + '\nMessage ID: ' + clip(result.id, 100));
+  } catch (e) {
+    booking.hashsms = { status: 'failed', to: phone, reason: clip(e.message || 'HashSMS connection failed', 180), updatedAt: Date.now() };
+    saveChat(c);
+    chatTelegram('⚠️ ENA COACH TICKET SMS CONNECTION ERROR\nBooking: ' + booking.ref + '\n' + booking.hashsms.reason);
+  }
+}
+
 function issueBookingTickets(c, m) {
   if (!c || !m || !m.booking || m.booking.status === 'paid') return false;
   const b = m.booking;
@@ -952,6 +1002,9 @@ function issueBookingTickets(c, m) {
   } else tickets = [mk(b.pax, b.seat, b.ref, b.amount)];
   tickets.forEach((ticket) => pushMsg(c, { from: 'agent', type: 'ticket', ticket, text: 'Ticket ' + ticket.no }));
   pushMsg(c, { from: 'agent', text: '✅ Payment received. Thank you! Your official ticket is above. Safe travels with ENA Coach 🚌' });
+  // Ticket issuance is the single shared success path for verified payment providers.
+  // Send once per booking; an SMS failure never blocks ticket issuance.
+  sendHashSmsTicket(c, b, tickets).catch((e) => console.error('HashSMS ticket send failed:', e.message));
   return true;
 }
 
