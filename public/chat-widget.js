@@ -9,7 +9,7 @@
   var awaitingBooking = false; // true while a website booking is about to arrive, so no generic greeting is shown
   var css = document.createElement('style');
   css.textContent = `
-#enc-btn{position:fixed;right:16px;bottom:90px;width:60px;height:60px;border-radius:50%;background:#FF5C00;color:#fff;border:0;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(37,211,102,.55);z-index:99998}
+#enc-btn{position:fixed;right:16px;bottom:90px;width:60px;height:60px;border-radius:50%;background:#FF5C00;color:#fff;border:0;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(255,92,0,.55);z-index:99998}
 #enc-btn::before{content:"";position:absolute;inset:0;border-radius:50%;background:#FF5C00;animation:encPulse 1.8s ease-out infinite;z-index:-1}
 #enc-btn::after{content:"";position:absolute;top:2px;right:2px;width:14px;height:14px;background:#FF8C42;border:2px solid #fff;border-radius:50%}
 @keyframes encPulse{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.7);opacity:0}}
