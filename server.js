@@ -998,7 +998,7 @@ async function sendHashSmsTicket(c, booking, tickets) {
       } finally { clearTimeout(timeout); }
       result = await response.json().catch(() => ({}));
 
-      const errorCode = String((result.error && (result.error.code || result.error.error_code)) || result.code || result.error_code || '').toUpperCase();
+      const errorCode = String((result.error && (result.error.code || result.error.error_code)) || (typeof result.error === 'string' ? result.error : '') || result.code || result.error_code || '').toUpperCase();
       if (isTexin || response.ok && result.success === true) break;
 
       if (response.status === 429 || errorCode === 'RATE_LIMITED') {
@@ -1021,7 +1021,7 @@ async function sendHashSmsTicket(c, booking, tickets) {
       break;
     }
 
-    const errorCode = String((result.error && (result.error.code || result.error.error_code)) || result.code || result.error_code || '').toUpperCase();
+    const errorCode = String((result.error && (result.error.code || result.error.error_code)) || (typeof result.error === 'string' ? result.error : '') || result.code || result.error_code || '').toUpperCase();
     const errorText = String((result.error && (result.error.message || result.error.code)) || result.error || result.message || ('HTTP ' + (response && response.status)));
     if (!response || !response.ok || result.success !== true) {
       let reason = errorText;
