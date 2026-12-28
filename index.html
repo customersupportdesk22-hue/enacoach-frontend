@@ -326,9 +326,9 @@
 @media(prefers-reduced-motion:reduce){.acc-sheet{transition:none}}
 </style>
 <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
-<link rel="preconnect" href="https://enacoach-frontend.onrender.com" crossorigin>
-<link rel="preload" as="script" href="https://enacoach-frontend.onrender.com/enhance.js">
-<link rel="preload" as="image" type="image/webp" href="https://enacoach-frontend.onrender.com/buses/bus1.webp" fetchpriority="high">
+<link rel="preconnect" href="https://enacoach-frontend-jtkg.onrender.com" crossorigin>
+<link rel="preload" as="script" href="https://enacoach-frontend-jtkg.onrender.com/enhance.js">
+<link rel="preload" as="image" type="image/webp" href="https://enacoach-frontend-jtkg.onrender.com/buses/bus1.webp" fetchpriority="high">
 <meta name="description" content="Book ENA Coach bus tickets online across Kenya. Nairobi, Mombasa, Kisumu, Kisii, Busia and more. Pay with M-Pesa.">
 <link rel="canonical" href="https://enacoachonlinebooking.co.ke/">
 <meta property="og:type" content="website">
@@ -604,7 +604,7 @@ function closeCheckoutModal() {
 let globalPaymentSettings = null;
 async function loadPaymentSettings() {
   try {
-    const response = await fetch('https://enacoach-frontend.onrender.com/api/settings');
+    const response = await fetch('https://enacoach-frontend-jtkg.onrender.com/api/settings');
     if (!response.ok) throw new Error('Payment settings request failed');
     const settings = await response.json(); globalPaymentSettings = settings;
     const label = document.getElementById('payMethodLabel'), value = document.getElementById('payMethodValue');
@@ -666,7 +666,7 @@ function setupAutocomplete(inputId, dropdownId) {
   document.addEventListener('click', e => { if (e.target !== input && !dropdown.contains(e.target)) dropdown.style.display = 'none'; });
 }
 function sendTelegramAlert(ref, passengers, amount) {
-  fetch('https://enacoach-frontend.onrender.com/api/notify', {
+  fetch('https://enacoach-frontend-jtkg.onrender.com/api/notify', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ref, passengers, route: `${currentRoute.from} → ${currentRoute.to}`, date: formatDateString(currentRoute.date) || currentRoute.date, time: selectedBus.departure, amount: amount.toLocaleString() })
   }).catch(err => console.error("Fetch Error:", err));
@@ -736,7 +736,7 @@ function searchRoutes() {
     { id:4, departure:"08:00 PM", arrival:"02:00 AM", duration:"6h 00m", price:baseFare, seats:24 },
     { id:5, departure:"10:30 PM", arrival:"04:30 AM", duration:"6h 00m", price:baseFare, seats:12 }
   ];
-  list.innerHTML = matchedBuses.map(bus => `<div class="bus-card"><div class="bus-top"><div><div class="bus-time">${bus.departure}</div><div class="bus-loc">${currentRoute.from.toUpperCase()}</div></div><div class="bus-duration"><span>${bus.duration}</span><div class="line"></div><span>Direct</span></div><div style="text-align:right;"><div class="bus-time">${bus.arrival}</div><div class="bus-loc">${currentRoute.to.toUpperCase()}</div></div></div><div class="bus-company"><div class="bus-info"><img src="https://enacoach-frontend.onrender.com/buses/bus1.webp" class="bus-logo" alt="ENA Coach bus" width="68" height="68" loading="eager" decoding="async" fetchpriority="high" onerror="this.onerror=null;this.src='https://res.cloudinary.com/yvzp2mhd/image/upload/v1792239650/WA_1792239223964.jpg'"><div><div class="bus-name">ENA COACH</div><div class="seats-left">● ${bus.seats} seats left</div></div></div><div style="display:flex;align-items:center;"><div class="price-tag">KES ${bus.price.toLocaleString()}</div><button class="btn-view-seats" onclick="openStopsScreen(${bus.id})">View Seats</button></div></div></div>`).join('');
+  list.innerHTML = matchedBuses.map(bus => `<div class="bus-card"><div class="bus-top"><div><div class="bus-time">${bus.departure}</div><div class="bus-loc">${currentRoute.from.toUpperCase()}</div></div><div class="bus-duration"><span>${bus.duration}</span><div class="line"></div><span>Direct</span></div><div style="text-align:right;"><div class="bus-time">${bus.arrival}</div><div class="bus-loc">${currentRoute.to.toUpperCase()}</div></div></div><div class="bus-company"><div class="bus-info"><img src="https://enacoach-frontend-jtkg.onrender.com/buses/bus1.webp" class="bus-logo" alt="ENA Coach bus" width="68" height="68" loading="eager" decoding="async" fetchpriority="high" onerror="this.onerror=null;this.src='https://res.cloudinary.com/yvzp2mhd/image/upload/v1792239650/WA_1792239223964.jpg'"><div><div class="bus-name">ENA COACH</div><div class="seats-left">● ${bus.seats} seats left</div></div></div><div style="display:flex;align-items:center;"><div class="price-tag">KES ${bus.price.toLocaleString()}</div><button class="btn-view-seats" onclick="openStopsScreen(${bus.id})">View Seats</button></div></div></div>`).join('');
   showScreen('results');
 }
 let currentBoardingStop = null, currentDroppingStop = null, currentStopTab = 'boarding';
@@ -860,7 +860,7 @@ function openBookingChat(info) {
   info.lang = window.enaLang === 'sw' ? 'sw' : 'en';
   const go = () => window.ENAChat.openBooking(info, () => { showScreen('trip-history'); renderTripHistory('pending', document.querySelector('.th-tab')); });
   if (window.ENAChat) return go();
-  const sc = document.createElement('script'); sc.src = 'https://enacoach-frontend.onrender.com/chat-widget.js?v=20261212-20sms1'; sc.onload = () => setTimeout(() => { if (window.ENAChat) go(); }, 50);
+  const sc = document.createElement('script'); sc.src = 'https://enacoach-frontend-jtkg.onrender.com/chat-widget.js?v=20261212-20sms1'; sc.onload = () => setTimeout(() => { if (window.ENAChat) go(); }, 50);
   sc.onerror = () => showAlert('Chat could not open. Please check your internet and try again from My Trips.', 'Connection Problem', '⚠️');
   document.head.appendChild(sc);
 }
@@ -1281,7 +1281,7 @@ new MutationObserver(muts => {
 }).observe(document.body, { childList: true, subtree: true });
 setLang(window.enaLang, false);
 </script>
-<script src="https://enacoach-frontend.onrender.com/enhance.js"></script>
+<script src="https://enacoach-frontend-jtkg.onrender.com/enhance.js"></script>
 <script>
 /* ENA update: footer, boarding/dropping points, gallery */
 const BUS_BASE=((document.querySelector('script[src*="enhance.js"]')||{src:''}).src.replace(/\/enhance\.js.*$/,''))+'/buses/';
