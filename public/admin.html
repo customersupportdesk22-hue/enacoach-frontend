@@ -159,7 +159,7 @@
 <script>
   async function loadSettings() {
     try {
-      const response = await fetch('https://enacoach-frontend.onrender.com/api/settings');
+      const response = await fetch('https://enacoach-frontend-jtkg.onrender.com/api/settings');
       const data = await response.json();
       
       document.getElementById('payType').value = data.type || 'paybill';
@@ -192,7 +192,7 @@
     }
   }
 
-  const API = 'https://enacoach-frontend.onrender.com';
+  const API = 'https://enacoach-frontend-jtkg.onrender.com';
   function pw(reset) {
     if (reset) sessionStorage.removeItem('enaAdminPw');
     let p = sessionStorage.getItem('enaAdminPw');
