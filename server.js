@@ -628,7 +628,7 @@ async function initiateGiftedPay(c, booking, phone) {
       response = await fetch('https://mpesa.gifted.co.ke/api/payments/process', {
         method: 'POST', signal: ctl.signal,
         headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone_number: msisdn, amount, account_reference: giftedAccountReference, transaction_desc: 'ENA Coach ticket', callback_url: (process.env.PUBLIC_BASE_URL || 'https://enacoach-frontend.onrender.com') + '/api/giftedpay/callback' })
+        body: JSON.stringify({ phone_number: msisdn, amount, account_reference: giftedAccountReference, transaction_desc: 'ENA Coach ticket', callback_url: (process.env.PUBLIC_BASE_URL || 'https://enacoach-frontend-jtkg.onrender.com') + '/api/giftedpay/callback' })
       });
     } finally { clearTimeout(timeout); }
     const data = await response.json().catch(() => ({}));
@@ -1568,7 +1568,7 @@ function aiFail(msg, who) {
   console.error('AI error:', msg);
   if (Date.now() - aiState.lastAlertAt > 10 * 60000) {
     aiState.lastAlertAt = Date.now();
-    chatTelegram(`⚠️ AI assistant could not reply${who ? ' to ' + who : ''}: ${msg}\n\nPlease reply: https://enacoach-frontend.onrender.com/agent.html`);
+    chatTelegram(`⚠️ AI assistant could not reply${who ? ' to ' + who : ''}: ${msg}\n\nPlease reply: https://enacoach-frontend-jtkg.onrender.com/agent.html`);
   }
 }
 
@@ -1656,7 +1656,7 @@ async function sendPayDetailsCard(c, b, amount, opts) {
   if (hasPayCard(c, ref, amt)) return false; // an agent sent it while we were waiting
   aiPaySent[key] = Date.now();
   if (s.showPaymentDetails === false) {
-    chatTelegram(`⚠️ PAYMENT DETAILS NOT SENT - "Payment details ON/OFF" is OFF in admin\n${c.name} (${c.phone})\nBooking: ${ref || 'n/a'}  Amount: KES ${amt}\nSend the details yourself: https://enacoach-frontend.onrender.com/agent.html`);
+    chatTelegram(`⚠️ PAYMENT DETAILS NOT SENT - "Payment details ON/OFF" is OFF in admin\n${c.name} (${c.phone})\nBooking: ${ref || 'n/a'}  Amount: KES ${amt}\nSend the details yourself: https://enacoach-frontend-jtkg.onrender.com/agent.html`);
     return false;
   }
   const payment = {
@@ -2030,7 +2030,7 @@ async function aiReply(c) {
     text = 'Please use the payment card above: confirm your M-Pesa number, then tap Pay. The M-Pesa prompt will be sent to your phone shortly after you tap Pay. 🙏';
   }
   if (text) pushMsg(c, { from: 'agent', ai: true, text });
-  if (askM) chatTelegram(`❓ Customer question (AI is still helping, please reply when you can)\n${c.name} (${c.phone}):\n"${clip(askM[1] || last.text, 200)}"\n\nReply: https://enacoach-frontend.onrender.com/agent.html`);
+  if (askM) chatTelegram(`❓ Customer question (AI is still helping, please reply when you can)\n${c.name} (${c.phone}):\n"${clip(askM[1] || last.text, 200)}"\n\nReply: https://enacoach-frontend-jtkg.onrender.com/agent.html`);
   // AI finished collecting details: create the same booking card the website creates, so the agent gets the
   // "Send payment / STK Push Initiated / Paid - send ticket" buttons
   if (newBook) {
@@ -2046,7 +2046,7 @@ async function aiReply(c) {
       };
       pushMsg(c, { from: 'client', type: 'booking', booking,
         text: `🎫 Booking ${ref}: ${booking.from} → ${booking.to}, ${booking.date}, KES ${booking.amount} (made by AI assistant)` });
-      chatTelegram(`💳 AI BOOKING - awaiting payment${/^0[17]\d{8}$/.test(booking.phone) ? '' : '\n⚠️ PHONE NUMBER LOOKS INVALID - confirm with customer'}\n${booking.pax} (${booking.phone})\nRef: ${ref}\n${booking.from} → ${booking.to}\n${booking.date}\nAmount: KES ${booking.amount}\n\nReply: https://enacoach-frontend.onrender.com/agent.html`);
+      chatTelegram(`💳 AI BOOKING - awaiting payment${/^0[17]\d{8}$/.test(booking.phone) ? '' : '\n⚠️ PHONE NUMBER LOOKS INVALID - confirm with customer'}\n${booking.pax} (${booking.phone})\nRef: ${ref}\n${booking.from} → ${booking.to}\n${booking.date}\nAmount: KES ${booking.amount}\n\nReply: https://enacoach-frontend-jtkg.onrender.com/agent.html`);
       if (cardMode) sendHashPayCard(c, booking, cardProvider(paymentMode));
     }
   }
@@ -2058,10 +2058,10 @@ async function aiReply(c) {
   if (payNow && paymentMode === 'admin') {
     aiHold[c.id] = true;
     const b = pendingBooking(c);
-    chatTelegram(`💳 PAYMENT ACTION REQUIRED (${paymentMode === 'stk' ? 'MANUAL STK PUSH' : 'ADMIN PAYMENT DETAILS'})\n${c.name} (${c.phone})\nBooking: ${b ? b.ref : 'Not yet assigned'}\nAmount: KES ${b ? b.amount : ((payM && payM[1]) || 'To confirm')}\nPlease take action in Agent Chat: https://enacoach-frontend.onrender.com/agent.html`);
+    chatTelegram(`💳 PAYMENT ACTION REQUIRED (${paymentMode === 'stk' ? 'MANUAL STK PUSH' : 'ADMIN PAYMENT DETAILS'})\n${c.name} (${c.phone})\nBooking: ${b ? b.ref : 'Not yet assigned'}\nAmount: KES ${b ? b.amount : ((payM && payM[1]) || 'To confirm')}\nPlease take action in Agent Chat: https://enacoach-frontend-jtkg.onrender.com/agent.html`);
   }
   if (handoff) aiHold[c.id] = true;
-  if (handoff && !(payNow && paymentMode !== 'automatic')) chatTelegram(`🙋 Customer waiting for YOUR reply (told to please wait)\n${c.name} (${c.phone}):\n"${clip(last.text, 200)}"\n\nReply: https://enacoach-frontend.onrender.com/agent.html`);
+  if (handoff && !(payNow && paymentMode !== 'automatic')) chatTelegram(`🙋 Customer waiting for YOUR reply (told to please wait)\n${c.name} (${c.phone}):\n"${clip(last.text, 200)}"\n\nReply: https://enacoach-frontend-jtkg.onrender.com/agent.html`);
 }
 
 function aiSchedule(c, ms) {
@@ -2163,7 +2163,7 @@ io.on('connection', (s) => {
     pushMsg(c, { from: 'client', type: 'booking', booking,
       text: `🎫 Booking ${ref}: ${booking.from} → ${booking.to}, ${booking.date} ${booking.time}, seat ${booking.seat}, KES ${booking.amount}` });
     const paymentMode = await getEffectiveMode(c, booking.amount);
-    chatTelegram(`💳 BOOKING CHAT - awaiting payment\n${booking.pax} (${booking.phone})\nRef: ${ref}\n${booking.from} → ${booking.to}\n${booking.date} ${booking.time}\nSeat: ${booking.seat}\nAmount: KES ${booking.amount}\n\nReply: https://enacoach-frontend.onrender.com/agent.html`);
+    chatTelegram(`💳 BOOKING CHAT - awaiting payment\n${booking.pax} (${booking.phone})\nRef: ${ref}\n${booking.from} → ${booking.to}\n${booking.date} ${booking.time}\nSeat: ${booking.seat}\nAmount: KES ${booking.amount}\n\nReply: https://enacoach-frontend-jtkg.onrender.com/agent.html`);
     const sw = b.lang === 'sw';
     const autoStk = paymentMode === 'stk_auto' || paymentMode === 'stk';
     // no greeting message: after "Proceed to Payment" the customer sees only the booking card, then the payment card
@@ -2270,7 +2270,7 @@ io.on('connection', (s) => {
       pushMsg(c, { from: 'agent', type: 'status', statusKind: 'paybuddy_pending', text: MSG, paybuddy: { amount: amt, phone: local, ref: booking.ref } });
       agents.emit('update', c);
       agents.emit('paybuddyRequest', { id: c.id, ref: booking.ref, name: booking.pax ? String(booking.pax).split(',')[0].replace(/\(.*?\)/g, '').trim() : c.name, phone: local, amount: amt });
-      chatTelegram('💳 PAYBUDDY - CUSTOMER TAPPED PAY\nSend the M-Pesa prompt from PayBuddy now.\n' + (String(booking.pax || c.name || '').replace(/\(.*?\)/g, '').trim()) + '\nM-Pesa number: ' + local + '\nAmount: KES ' + amt + '\nBooking: ' + booking.ref + '\n' + (booking.from || '') + ' → ' + (booking.to || '') + '\n\nAgent Chat: https://enacoach-frontend.onrender.com/agent.html');
+      chatTelegram('💳 PAYBUDDY - CUSTOMER TAPPED PAY\nSend the M-Pesa prompt from PayBuddy now.\n' + (String(booking.pax || c.name || '').replace(/\(.*?\)/g, '').trim()) + '\nM-Pesa number: ' + local + '\nAmount: KES ' + amt + '\nBooking: ' + booking.ref + '\n' + (booking.from || '') + ' → ' + (booking.to || '') + '\n\nAgent Chat: https://enacoach-frontend-jtkg.onrender.com/agent.html');
       s.emit('hashpay:result', { ref, success: true, manual: true, message: MSG });
       return;
     }
@@ -2308,8 +2308,8 @@ io.on('connection', (s) => {
       setTimeout(() => pushMsg(c, { from: 'agent', auto: true,
         text: `Your booking ${pbk.ref} is waiting for payment${amtK ? ' of KES ' + amtK.toLocaleString('en-US') : ''}. Please pay, then share your M-Pesa confirmation message here.` }), 400);
     } else aiSchedule(c, isPhoneNumber(text) ? 300 : 2500);
-    if (isFirst) chatTelegram(`💬 NEW CHAT\n${c.name} (${c.phone})\n"${clip(text, 200)}"\n\nReply: https://enacoach-frontend.onrender.com/agent.html`);
-    else chatTelegram(`💬 ${c.name} (${c.phone}):\n"${clip(text, 200)}"\n\nReply: https://enacoach-frontend.onrender.com/agent.html`);
+    if (isFirst) chatTelegram(`💬 NEW CHAT\n${c.name} (${c.phone})\n"${clip(text, 200)}"\n\nReply: https://enacoach-frontend-jtkg.onrender.com/agent.html`);
+    else chatTelegram(`💬 ${c.name} (${c.phone}):\n"${clip(text, 200)}"\n\nReply: https://enacoach-frontend-jtkg.onrender.com/agent.html`);
   });
 
   // ---- customer tapped "I have paid" under the payment card ----
@@ -2325,7 +2325,7 @@ io.on('connection', (s) => {
     io.to(c.id).emit('msgUpdate', bm);
     pushMsg(c, { from: 'client', paidClaim: true, text: `✅ I have paid (booking ${b.ref}, KES ${b.amount})` });
     agents.emit('paidClaim', { id: c.id, ref: b.ref, name: c.name, phone: c.phone, amount: b.amount });
-    chatTelegram(`💰 CUSTOMER SAYS "I HAVE PAID"\n${c.name} (${c.phone})\nBooking: ${b.ref}\n${b.from} → ${b.to}, ${b.date} ${b.time}\nAmount: KES ${b.amount}\nVerify in M-Pesa, then send the ticket.\n\nReply: https://enacoach-frontend.onrender.com/agent.html`);
+    chatTelegram(`💰 CUSTOMER SAYS "I HAVE PAID"\n${c.name} (${c.phone})\nBooking: ${b.ref}\n${b.from} → ${b.to}, ${b.date} ${b.time}\nAmount: KES ${b.amount}\nVerify in M-Pesa, then send the ticket.\n\nReply: https://enacoach-frontend-jtkg.onrender.com/agent.html`);
     // always acknowledge straight away (the AI stays quiet for a while after a human sent the payment card)
     const first = String(c.name || '').trim().split(/\s+/)[0];
     const amtP = Number(String(b.amount || '').replace(/\D/g, '')) || 0;
@@ -2353,7 +2353,7 @@ io.on('connection', (s) => {
       await putFile(fid, mt[1], buf);
       const caption = clip(p.caption, 200);
       pushMsg(c, { from: 'client', type: 'image', file: fid, caption, text: '📷 Photo' + (caption ? ': ' + caption : '') });
-      chatTelegram(`📎 ${c.name} (${c.phone}) sent a photo${caption ? ': "' + caption + '"' : ''}\n\nReply: https://enacoach-frontend.onrender.com/agent.html`);
+      chatTelegram(`📎 ${c.name} (${c.phone}) sent a photo${caption ? ': "' + caption + '"' : ''}\n\nReply: https://enacoach-frontend-jtkg.onrender.com/agent.html`);
     } catch (e) {
       console.error('Chat file upload failed:', e.message);
       s.emit('fileError', 'Upload failed. Please try again.');
