@@ -3,7 +3,7 @@
   "country": "Kenya",
   "currency": "KES",
   "fare_source_date": "2026-11-20",
-  "fare_note": "ENA Coach fares (updated 20 Nov 2026). Nyanza=1700, Western/Rift Valley=1800, Narok=1700, Mombasa=3000.",
+  "fare_note": "ENA Coach fares (updated 20 Nov 2026). Nyanza=1700, Western/Rift Valley=1800, Narok=1700, Mombasa=3000. Added Nairobi to Butere (KES 1,700), Makunga (KES 1,700), and Juba (KES 1,800).",
   "routes": [
     {
       "id": "ENA001",
@@ -733,6 +733,27 @@
         "Kisumu"
       ],
       "destination": "Nairobi",
+      "fare_kes": 1800
+    },
+    {
+      "id": "ENA083",
+      "origin": "Nairobi",
+      "stops": [],
+      "destination": "Butere",
+      "fare_kes": 1700
+    },
+    {
+      "id": "ENA084",
+      "origin": "Nairobi",
+      "stops": [],
+      "destination": "Makunga",
+      "fare_kes": 1700
+    },
+    {
+      "id": "ENA085",
+      "origin": "Nairobi",
+      "stops": [],
+      "destination": "Juba",
       "fare_kes": 1800
     }
   ]
