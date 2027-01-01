@@ -465,10 +465,14 @@ if (typeof module !== 'undefined') module.exports = QRM;
   function hashpayCard(m) {
     var d = document.createElement('div'); d.className = 'enc-m enc-a';
     d.setAttribute('data-hp-card', String(m.ref || '')); d.setAttribute('data-hp-paid', m.hpState === 'paid' ? '1' : '0');
-    d.style.cssText = 'flex:none;width:300px;max-width:92%;padding:0;border:1.5px solid #16803c;border-radius:14px;overflow:hidden;background:#fff;color:#172033';
-    var head = document.createElement('div'); head.textContent = 'ENA COACH · SECURE M-PESA PAYMENT';
-    head.style.cssText = 'background:#087c45;color:#fff;padding:12px 14px;font:bold 12px Arial,sans-serif;letter-spacing:.35px'; d.appendChild(head);
-    var body = document.createElement('div'); body.className = 'enc-hp-body'; body.style.cssText = 'padding:14px';
+    d.style.cssText = 'flex:none;width:340px;max-width:96%;padding:0;border:2px solid #16803c;border-radius:18px;overflow:hidden;background:#fff;color:#172033;box-shadow:0 4px 14px rgba(8,124,69,.10)';
+    var head = document.createElement('div'); head.textContent = '▣  Payment method';
+    head.style.cssText = 'background:#087c45;color:#fff;padding:16px 18px;font:bold 19px Arial,sans-serif;letter-spacing:.1px'; d.appendChild(head);
+    var method = document.createElement('div'); method.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #dcfce7;background:#fff';
+    var methodText = document.createElement('div'); methodText.textContent = '✓  Pay with M-PESA — STK Push'; methodText.style.cssText = 'font:700 15px/1.35 Arial,sans-serif;color:#1f2937;flex:1';
+    var mpesa = document.createElement('div'); mpesa.textContent = 'M-PESA'; mpesa.style.cssText = 'font:900 19px Arial,sans-serif;letter-spacing:-1px;color:#65a30d;white-space:nowrap;border-left:1px solid #e5e7eb;padding-left:12px'; 
+    method.appendChild(methodText); method.appendChild(mpesa); d.appendChild(method);
+    var body = document.createElement('div'); body.className = 'enc-hp-body'; body.style.cssText = 'padding:16px;background:#eaf8ef';
     if (m.backup) {
       var bn = document.createElement('div');
       bn.textContent = 'We are experiencing a temporary delay on our main payment channel. Please use this secure alternative to complete your booking.';
@@ -478,16 +482,29 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var ref = document.createElement('div'); ref.textContent = 'BOOKING REFERENCE · ' + String(m.ref || '');
     ref.style.cssText = 'font:700 10px Arial,sans-serif;color:#6b7280;margin-bottom:4px'; body.appendChild(ref);
     if (m.trip) { var trip = document.createElement('div'); trip.textContent = String(m.trip); trip.style.cssText = 'font:600 13px Arial,sans-serif;color:#374151;margin-bottom:8px'; body.appendChild(trip); }
+    var amountWrap = document.createElement('div'); amountWrap.style.cssText = 'margin:0 -16px 14px;padding:15px 16px 13px;text-align:center;border-bottom:1px dashed #9ac9aa';
     var amount = document.createElement('div'); amount.textContent = 'KES ' + fmt(m.amount);
-    amount.style.cssText = 'font:bold 25px Arial,sans-serif;color:#123b2b;margin-bottom:12px'; body.appendChild(amount);
-    var label = document.createElement('label'); label.textContent = 'M-Pesa phone number';
-    label.style.cssText = 'display:block;font:600 12px Arial,sans-serif;margin-bottom:6px;color:#374151'; body.appendChild(label);
+    amount.style.cssText = 'font:800 29px Arial,sans-serif;color:#14532d;line-height:1.25'; amountWrap.appendChild(amount); body.appendChild(amountWrap);
+    var instructions = document.createElement('div'); instructions.style.cssText = 'display:grid;gap:10px;margin:0 0 16px';
+    [
+      'Enter your M-PESA phone number below, then tap Complete Booking Payment.',
+      'When the M-PESA prompt appears on your phone, open it and enter your M-PESA PIN.',
+      'Wait for payment confirmation. Your ENA Coach ticket will be sent by SMS after successful payment.'
+    ].forEach(function (copy, i) {
+      var item = document.createElement('div'); item.style.cssText = 'display:flex;align-items:flex-start;gap:10px;color:#334155;font:500 14px/1.5 Arial,sans-serif';
+      var num = document.createElement('span'); num.textContent = String(i + 1); num.style.cssText = 'display:flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:50%;background:#16803c;color:#fff;font:bold 14px Arial,sans-serif';
+      var words = document.createElement('span'); words.textContent = copy; words.style.cssText = 'flex:1;padding-top:2px';
+      item.appendChild(num); item.appendChild(words); instructions.appendChild(item);
+    });
+    body.appendChild(instructions);
+    var label = document.createElement('label'); label.textContent = 'M-PESA phone number';
+    label.style.cssText = 'display:block;font:700 14px Arial,sans-serif;margin-bottom:7px;color:#1f2937'; body.appendChild(label);
     var input = document.createElement('input'); input.type = 'tel'; input.inputMode = 'tel'; input.autocomplete = 'tel';
     input.placeholder = 'Enter M-Pesa number you will pay with, e.g. 0712345678'; input.value = m.phone ? String(m.phone) : '';
-    input.style.cssText = 'box-sizing:border-box;width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:16px Arial,sans-serif;color:#111;background:#fff'; body.appendChild(input);
+    input.style.cssText = 'box-sizing:border-box;width:100%;padding:15px 14px;border:2px solid #16803c;border-radius:12px;font:17px Arial,sans-serif;color:#111;background:#fff'; body.appendChild(input);
     var prov = m.provider === 'paybuddy' ? 'paybuddy' : (m.provider === 'giftedpay' ? 'giftedpay' : (m.provider === 'lipawin' ? 'lipawin' : (m.provider === 'pesaflux' ? 'pesaflux' : 'hashback')));
     var pay = document.createElement('button'); pay.type = 'button'; hpLabel(pay, fmt(m.amount), prov);
-    pay.style.cssText = 'width:100%;margin-top:12px;padding:11px 12px;border:0;border-radius:28px;background:#087c45;color:#fff;font:bold 14px Arial,sans-serif;display:flex;align-items:center;justify-content:center;gap:10px';
+    pay.style.cssText = 'width:100%;margin-top:14px;padding:16px 12px;border:0;border-radius:14px;background:#087c45;color:#fff;font:bold 16px Arial,sans-serif;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 4px 10px rgba(8,124,69,.18)';
     if (!document.getElementById('enc-hp-style')) {
       var st = document.createElement('style'); st.id = 'enc-hp-style';
       st.textContent = '@keyframes enc-hp-pulse{0%{box-shadow:0 0 0 0 rgba(8,124,69,.65);transform:scale(1)}70%{box-shadow:0 0 0 14px rgba(8,124,69,0);transform:scale(1.04)}100%{box-shadow:0 0 0 0 rgba(8,124,69,0);transform:scale(1)}}.enc-hp-go{animation:enc-hp-pulse 1.3s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.enc-hp-go{animation:none}}';
@@ -545,7 +562,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var note = document.createElement('div');
     note.textContent = '🔒 Secure payment via ' + (prov === 'paybuddy' ? 'PayBuddy' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : (prov === 'pesaflux' ? 'PesaFlux' : 'HashBack')))) + ' · Ticket sent by SMS after payment';
     note.className = 'enc-hp-note';
-    note.style.cssText = 'margin-top:12px;font:11px/1.45 Arial,sans-serif;color:#64748b;text-align:center'; body.appendChild(note);
+    note.style.cssText = 'margin-top:14px;padding:9px 8px;font:12px/1.5 Arial,sans-serif;color:#52616b;text-align:center;border-top:1px solid #cce6d4'; body.appendChild(note);
     d.appendChild(body);
     // Saved error (card rebuilt after a failed GiftedPay / LipaWin / HashBack payment): added only now that the Pay button and note are in the card, so it lands BELOW the button
     if (m.paymentError && m.hpState !== 'paid' && m.hpState !== 'pending') setPayError(d, m.paymentError, m.paymentTitle ? { title: m.paymentTitle } : null);
