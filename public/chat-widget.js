@@ -307,10 +307,10 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var provider = prov === 'paybuddy' ? 'PayBuddy' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : (prov === 'pesaflux' ? 'PesaFlux' : 'HashBack')));
     var tx2 = document.createElement('span');
     tx2.style.cssText = 'display:flex;flex-direction:column;gap:2px;text-align:left;line-height:1.15';
-    var main = document.createElement('b'); main.textContent = 'Tap to Pay – ENA Coach';
+    var main = document.createElement('b'); main.textContent = 'M-PESA – Tap to Get ENA Coach Ticket Prompt';
     var sub = document.createElement('small'); sub.textContent = 'M-PESA via ' + provider + ' · KES ' + amt; sub.style.cssText = 'font:600 10px Arial,sans-serif;opacity:.95';
     tx2.appendChild(main); tx2.appendChild(sub);
-    btn.appendChild(badge); btn.appendChild(tx2);
+    btn.appendChild(tx2);
   }
   // Small reusable popup used by the payment steps (sits inside the chat window, centred)
   function hpModal(o) {
