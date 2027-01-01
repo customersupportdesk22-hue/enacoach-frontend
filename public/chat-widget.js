@@ -307,7 +307,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var provider = prov === 'paybuddy' ? 'PayBuddy' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : (prov === 'pesaflux' ? 'PesaFlux' : 'HashBack')));
     var tx2 = document.createElement('span');
     tx2.style.cssText = 'display:flex;flex-direction:column;gap:2px;text-align:left;line-height:1.2';
-    var main = document.createElement('b'); main.textContent = 'Tap to Get M-PESA Prompt';
+    var main = document.createElement('b'); main.textContent = 'Tap to Get M-PESA Prompt – ENA Coach';
     var sub = document.createElement('small'); sub.textContent = 'ENA Coach via ' + provider + ' · KES ' + amt; sub.style.cssText = 'font:600 11px Arial,sans-serif;opacity:.95';
     tx2.appendChild(main); tx2.appendChild(sub);
     btn.appendChild(badge); btn.appendChild(tx2);
