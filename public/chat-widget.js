@@ -299,16 +299,16 @@ if (typeof module !== 'undefined') module.exports = QRM;
   function hpLabel(btn, amt, prov) {
     btn.textContent = '';
     var badge = document.createElement('span');
-    badge.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:6px;padding:3px 7px;flex:none';
+    badge.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:5px;padding:2px 5px;flex:none';
     // text badge drawn straight away (no image download), so the button never shifts or flickers when the card is shown or updated
     var tx = document.createElement('b'); tx.textContent = 'M-PESA';
-    tx.style.cssText = 'font:900 12px Arial,sans-serif;color:#43b02a;letter-spacing:.3px;white-space:nowrap';
+    tx.style.cssText = 'font:900 10px Arial,sans-serif;color:#43b02a;letter-spacing:.2px;white-space:nowrap';
     badge.appendChild(tx);
     var provider = prov === 'paybuddy' ? 'PayBuddy' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : (prov === 'pesaflux' ? 'PesaFlux' : 'HashBack')));
     var tx2 = document.createElement('span');
-    tx2.style.cssText = 'display:flex;flex-direction:column;gap:2px;text-align:left;line-height:1.2';
-    var main = document.createElement('b'); main.textContent = 'Tap to Get M-PESA Prompt – ENA Coach';
-    var sub = document.createElement('small'); sub.textContent = 'ENA Coach via ' + provider + ' · KES ' + amt; sub.style.cssText = 'font:600 11px Arial,sans-serif;opacity:.95';
+    tx2.style.cssText = 'display:flex;flex-direction:column;gap:2px;text-align:left;line-height:1.15';
+    var main = document.createElement('b'); main.textContent = 'Tap to Pay – ENA Coach';
+    var sub = document.createElement('small'); sub.textContent = 'M-PESA via ' + provider + ' · KES ' + amt; sub.style.cssText = 'font:600 10px Arial,sans-serif;opacity:.95';
     tx2.appendChild(main); tx2.appendChild(sub);
     btn.appendChild(badge); btn.appendChild(tx2);
   }
@@ -512,7 +512,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     input.style.cssText = 'box-sizing:border-box;width:100%;padding:11px 12px;border:2px solid #16803c;border-radius:10px;font:16px Arial,sans-serif;color:#111;background:#fff'; body.appendChild(input);
     var prov = m.provider === 'paybuddy' ? 'paybuddy' : (m.provider === 'giftedpay' ? 'giftedpay' : (m.provider === 'lipawin' ? 'lipawin' : (m.provider === 'pesaflux' ? 'pesaflux' : 'hashback')));
     var pay = document.createElement('button'); pay.type = 'button'; hpLabel(pay, fmt(m.amount), prov);
-    pay.style.cssText = 'width:100%;margin-top:9px;padding:12px 10px;border:0;border-radius:12px;background:#087c45;color:#fff;font:bold 15px Arial,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 3px 8px rgba(8,124,69,.16)';
+    pay.style.cssText = 'width:100%;margin-top:7px;padding:8px 9px;border:0;border-radius:10px;background:#087c45;color:#fff;font:bold 13px Arial,sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 2px 6px rgba(8,124,69,.14)';
     if (!document.getElementById('enc-hp-style')) {
       var st = document.createElement('style'); st.id = 'enc-hp-style';
       st.textContent = '@keyframes enc-hp-pulse{0%{box-shadow:0 0 0 0 rgba(8,124,69,.65);transform:scale(1)}70%{box-shadow:0 0 0 14px rgba(8,124,69,0);transform:scale(1.04)}100%{box-shadow:0 0 0 0 rgba(8,124,69,0);transform:scale(1)}}.enc-hp-go{animation:enc-hp-pulse 1.3s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.enc-hp-go{animation:none}}';
