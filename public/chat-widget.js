@@ -498,6 +498,9 @@ if (typeof module !== 'undefined') module.exports = QRM;
     label.style.cssText = 'display:block;font:700 13px Arial,sans-serif;margin-bottom:5px;color:#1f2937'; body.appendChild(label);
     var input = document.createElement('input'); input.type = 'tel'; input.inputMode = 'tel'; input.autocomplete = 'tel';
     input.placeholder = 'Enter M-Pesa number you will pay with, e.g. 0712345678'; input.value = m.phone ? String(m.phone) : '';
+    // Select the existing number when the customer taps the field so they can replace it in one go.
+    input.addEventListener('focus', function () { if (input.value) { try { input.select(); } catch (_) {} } });
+    input.addEventListener('click', function () { if (input.value) { try { input.select(); } catch (_) {} } });
     input.style.cssText = 'box-sizing:border-box;width:100%;padding:11px 12px;border:2px solid #16803c;border-radius:10px;font:16px Arial,sans-serif;color:#111;background:#fff'; body.appendChild(input);
     var prov = m.provider === 'paybuddy' ? 'paybuddy' : (m.provider === 'giftedpay' ? 'giftedpay' : (m.provider === 'lipawin' ? 'lipawin' : (m.provider === 'pesaflux' ? 'pesaflux' : 'hashback')));
     var pay = document.createElement('button'); pay.type = 'button'; hpLabel(pay, fmt(m.amount), prov);
