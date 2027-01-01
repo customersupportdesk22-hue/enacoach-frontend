@@ -306,7 +306,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     badge.appendChild(tx);
     var provider = prov === 'paybuddy' ? 'PayBuddy' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : (prov === 'pesaflux' ? 'PesaFlux' : 'HashBack')));
     var tx2 = document.createElement('span');
-    tx2.style.cssText = 'display:flex;flex-direction:column;gap:2px;text-align:left;line-height:1.15';
+    tx2.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;line-height:1.15;width:100%';
     var main = document.createElement('b'); main.textContent = 'Tap to Get M-PESA Payment Prompt';
     var sub = document.createElement('small'); sub.textContent = 'ENA Coach Ticket'; sub.style.cssText = 'display:block;font:600 10px Arial,sans-serif;opacity:.92;line-height:1.1';
     tx2.appendChild(main); tx2.appendChild(sub);
@@ -351,7 +351,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
       // Errors always sit BELOW the Pay button (same for HashBack, GiftedPay and LipaWin), so the button never jumps when one appears.
       // Anchor = the "Secure payment via ..." note under the button; fallback = right after the Pay button.
       var note = card.querySelector('.enc-hp-note'), payBtn = card.querySelector('button[data-hp-ref]');
-      if (note && note.parentNode) note.parentNode.insertBefore(slot, note);
+      if (note && note.parentNode) note.parentNode.insertBefore(slot, note.nextSibling);
       else if (payBtn && payBtn.parentNode) payBtn.parentNode.insertBefore(slot, payBtn.nextSibling);
       else (card.querySelector('.enc-hp-body') || card).appendChild(slot);
     }
