@@ -304,8 +304,12 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var tx = document.createElement('b'); tx.textContent = 'M-PESA';
     tx.style.cssText = 'font:900 12px Arial,sans-serif;color:#43b02a;letter-spacing:.3px;white-space:nowrap';
     badge.appendChild(tx);
-    var tx2 = document.createElement('span'); tx2.textContent = 'Tap to Pay KES ' + amt + ' to ENA Coach via ' + (prov === 'paybuddy' ? 'PayBuddy' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : (prov === 'pesaflux' ? 'PesaFlux' : 'HashBack'))));
-    tx2.style.cssText = 'text-align:left;line-height:1.25';
+    var provider = prov === 'paybuddy' ? 'PayBuddy' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : (prov === 'pesaflux' ? 'PesaFlux' : 'HashBack')));
+    var tx2 = document.createElement('span');
+    tx2.style.cssText = 'display:flex;flex-direction:column;gap:2px;text-align:left;line-height:1.2';
+    var main = document.createElement('b'); main.textContent = 'Tap to Get M-PESA Prompt';
+    var sub = document.createElement('small'); sub.textContent = 'ENA Coach via ' + provider + ' · KES ' + amt; sub.style.cssText = 'font:600 11px Arial,sans-serif;opacity:.95';
+    tx2.appendChild(main); tx2.appendChild(sub);
     btn.appendChild(badge); btn.appendChild(tx2);
   }
   // Small reusable popup used by the payment steps (sits inside the chat window, centred)
