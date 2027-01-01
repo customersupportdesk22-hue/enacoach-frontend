@@ -352,11 +352,11 @@ if (typeof module !== 'undefined') module.exports = QRM;
       else (card.querySelector('.enc-hp-body') || card).appendChild(slot);
     }
     var info = !!opt.info;
-    slot.style.cssText = 'margin:6px 0 0;padding:6px 8px;border-radius:8px;font:11px/1.3 Arial,sans-serif;white-space:pre-line;' +
+    slot.style.cssText = 'margin:4px 0 0;padding:4px 7px;border-radius:7px;font:10px/1.25 Arial,sans-serif;white-space:pre-line;max-width:100%;box-sizing:border-box;' +
       (info ? 'border:1px solid #bfdbfe;border-left:5px solid #2563eb;background:#eff6ff;color:#1e3a8a' : 'border:1px solid #fdba74;border-left:5px solid #f59e0b;background:#fff7ed;color:#7c2d12');
     slot.textContent = '';
     var t = document.createElement('strong'); t.textContent = opt.title || (info ? 'Payment reminder' : 'Your M-Pesa payment was not completed');
-    t.style.cssText = 'display:block;margin-bottom:2px;font:bold 11px Arial,sans-serif';
+    t.style.cssText = 'display:block;margin-bottom:1px;font:bold 10px Arial,sans-serif';
     slot.appendChild(t);
     slot.appendChild(document.createTextNode(String(text).replace(/\s*Need help\? Chat with us\.\s*$/i, '').trim() + (info ? '' : ' Need help? Chat with us.')));
     return true;
@@ -537,7 +537,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
         setPayError(d, '');
         clearTimeout(d._wt); d._wt = setTimeout(function () {
           if (!waitEl) return; d.encWait.hide();
-          setPayError(d, 'We have not received your payment confirmation yet. If M-Pesa already deducted your money, please wait while we verify. Otherwise use Tap to Pay to try again.', { title: 'Payment not confirmed yet' });
+          setPayError(d, 'Prompt not completed. Check your phone or tap Pay to try again.', { title: 'Payment pending' });
         }, 150000);
         if (!waitEl) { waitEl = buildWaitPanel(prov, txId, function () { d.encWait.hide(); sendRequest(input.value.trim()); }, function () { d.encWait.hide(); input.focus(); }, { phone: input.value.trim(), amount: m.amount }); pay.parentNode.insertBefore(waitEl, pay.nextSibling); }
         else waitEl.setTxId(txId);
