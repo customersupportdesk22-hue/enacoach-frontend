@@ -487,7 +487,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     }
     var amountWrap = document.createElement('div'); amountWrap.style.cssText = 'margin:0 -13px 9px;padding:8px 13px 7px;text-align:center;border-bottom:1px dashed #9ac9aa';
     var amount = document.createElement('div'); amount.textContent = 'KES ' + fmt(m.amount);
-    amount.style.cssText = 'font:800 25px Arial,sans-serif;color:#14532d;line-height:1.2'; amountWrap.appendChild(amount); body.appendChild(amountWrap);
+    amount.style.cssText = 'font:800 25px Arial,sans-serif;color:#14532d;line-height:1.2'; amountWrap.appendChild(amount);
     var instructions = document.createElement('div'); instructions.style.cssText = 'display:grid;gap:6px;margin:0 0 10px';
     [
       'Enter your M-PESA number below and tap Pay.',
@@ -500,6 +500,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
       item.appendChild(num); item.appendChild(words); instructions.appendChild(item);
     });
     body.appendChild(instructions);
+    body.appendChild(amountWrap);
     var label = document.createElement('label'); label.textContent = 'M-PESA phone number';
     label.style.cssText = 'display:block;font:700 13px Arial,sans-serif;margin-bottom:5px;color:#1f2937'; body.appendChild(label);
     var input = document.createElement('input'); input.type = 'tel'; input.inputMode = 'tel'; input.autocomplete = 'tel';
