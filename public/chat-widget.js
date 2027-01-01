@@ -352,14 +352,13 @@ if (typeof module !== 'undefined') module.exports = QRM;
       else (card.querySelector('.enc-hp-body') || card).appendChild(slot);
     }
     var info = !!opt.info;
-    slot.style.cssText = 'margin:10px 0 0;padding:10px 12px;border-radius:9px;font:12px/1.5 Arial,sans-serif;white-space:pre-line;' +
+    slot.style.cssText = 'margin:6px 0 0;padding:6px 8px;border-radius:8px;font:11px/1.3 Arial,sans-serif;white-space:pre-line;' +
       (info ? 'border:1px solid #bfdbfe;border-left:5px solid #2563eb;background:#eff6ff;color:#1e3a8a' : 'border:1px solid #fdba74;border-left:5px solid #f59e0b;background:#fff7ed;color:#7c2d12');
     slot.textContent = '';
     var t = document.createElement('strong'); t.textContent = opt.title || (info ? 'Payment reminder' : 'Your M-Pesa payment was not completed');
-    t.style.cssText = 'display:block;margin-bottom:4px;font:bold 12px Arial,sans-serif';
+    t.style.cssText = 'display:block;margin-bottom:2px;font:bold 11px Arial,sans-serif';
     slot.appendChild(t);
     slot.appendChild(document.createTextNode(String(text).replace(/\s*Need help\? Chat with us\.\s*$/i, '').trim() + (info ? '' : ' Need help? Chat with us.')));
-    try { slot.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
     return true;
   }
   // The dark "Check Your Phone" panel shown inside the card after the customer taps Pay (same for HashBack, GiftedPay and LipaWin)
