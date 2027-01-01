@@ -308,7 +308,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var tx2 = document.createElement('span');
     tx2.style.cssText = 'display:flex;flex-direction:column;gap:2px;text-align:left;line-height:1.15';
     var main = document.createElement('b'); main.textContent = 'Tap to Get M-PESA Payment Prompt';
-    var sub = document.createElement('small'); sub.textContent = ''; sub.style.cssText = 'display:none';
+    var sub = document.createElement('small'); sub.textContent = 'ENA Coach Ticket'; sub.style.cssText = 'display:block;font:600 10px Arial,sans-serif;opacity:.92;line-height:1.1';
     tx2.appendChild(main); tx2.appendChild(sub);
     btn.appendChild(tx2);
   }
