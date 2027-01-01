@@ -469,7 +469,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var d = document.createElement('div'); d.className = 'enc-m enc-a';
     d.setAttribute('data-hp-card', String(m.ref || '')); d.setAttribute('data-hp-paid', m.hpState === 'paid' ? '1' : '0');
     d.style.cssText = 'flex:none;width:340px;max-width:96%;padding:0;border:2px solid #16803c;border-radius:16px;overflow:hidden;background:#fff;color:#172033;box-shadow:0 4px 14px rgba(8,124,69,.10)';
-    var head = document.createElement('div'); head.textContent = '▣  Payment method';
+    var head = document.createElement('div'); head.textContent = '▣  Booking Payment Method · ENA COACH';
     head.style.cssText = 'background:#087c45;color:#fff;padding:11px 15px;font:bold 17px Arial,sans-serif;letter-spacing:.1px'; d.appendChild(head);
     var method = document.createElement('div'); method.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 13px;border-bottom:1px solid #dcfce7;background:#fff';
     var methodText = document.createElement('div'); methodText.style.cssText = 'font:700 12px/1.4 Arial,sans-serif;color:#1f2937;flex:1;min-width:0;white-space:normal';
