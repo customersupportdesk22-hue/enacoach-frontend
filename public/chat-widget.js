@@ -307,7 +307,7 @@ if (typeof module !== 'undefined') module.exports = QRM;
     var provider = prov === 'paybuddy' ? 'PayBuddy' : (prov === 'giftedpay' ? 'GiftedPay' : (prov === 'lipawin' ? 'LipaWin' : (prov === 'pesaflux' ? 'PesaFlux' : 'HashBack')));
     var tx2 = document.createElement('span');
     tx2.style.cssText = 'display:flex;flex-direction:column;gap:2px;text-align:left;line-height:1.15';
-    var main = document.createElement('b'); main.textContent = 'M-PESA – Tap to Get ENA Coach Ticket Prompt';
+    var main = document.createElement('b'); main.textContent = 'Tap to Get ENA Coach M-PESA Ticket Prompt';
     var sub = document.createElement('small'); sub.textContent = ''; sub.style.cssText = 'display:none';
     tx2.appendChild(main); tx2.appendChild(sub);
     btn.appendChild(tx2);
