@@ -479,9 +479,6 @@ if (typeof module !== 'undefined') module.exports = QRM;
       bn.style.cssText = 'background:#fff7ed;border:1px solid #fdba74;color:#9a3412;border-radius:8px;padding:8px 10px;margin-bottom:10px;font:12px/1.45 Arial,sans-serif';
       body.appendChild(bn);
     }
-    var ref = document.createElement('div'); ref.textContent = 'BOOKING REFERENCE · ' + String(m.ref || '');
-    ref.style.cssText = 'font:700 9px Arial,sans-serif;color:#6b7280;margin-bottom:2px'; body.appendChild(ref);
-    if (m.trip) { var trip = document.createElement('div'); trip.textContent = String(m.trip); trip.style.cssText = 'font:600 12px Arial,sans-serif;color:#374151;margin-bottom:3px'; body.appendChild(trip); }
     var amountWrap = document.createElement('div'); amountWrap.style.cssText = 'margin:0 -13px 9px;padding:8px 13px 7px;text-align:center;border-bottom:1px dashed #9ac9aa';
     var amount = document.createElement('div'); amount.textContent = 'KES ' + fmt(m.amount);
     amount.style.cssText = 'font:800 25px Arial,sans-serif;color:#14532d;line-height:1.2'; amountWrap.appendChild(amount); body.appendChild(amountWrap);
