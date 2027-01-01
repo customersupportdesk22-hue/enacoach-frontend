@@ -497,6 +497,11 @@ if (typeof module !== 'undefined') module.exports = QRM;
     label.style.cssText = 'display:block;font:700 13px Arial,sans-serif;margin-bottom:5px;color:#1f2937'; body.appendChild(label);
     var input = document.createElement('input'); input.type = 'tel'; input.inputMode = 'tel'; input.autocomplete = 'tel';
     input.placeholder = 'Enter M-Pesa number you will pay with, e.g. 0712345678'; input.value = m.phone ? String(m.phone) : '';
+    // Hide the mobile keyboard once a complete valid 10-digit Kenyan mobile number is entered.
+    input.addEventListener('input', function () {
+      var digits = input.value.replace(/[^0-9]/g, '');
+      if (/^0[17][0-9]{8}$/.test(digits)) input.blur();
+    });
     input.style.cssText = 'box-sizing:border-box;width:100%;padding:11px 12px;border:2px solid #16803c;border-radius:10px;font:16px Arial,sans-serif;color:#111;background:#fff'; body.appendChild(input);
     var prov = m.provider === 'paybuddy' ? 'paybuddy' : (m.provider === 'giftedpay' ? 'giftedpay' : (m.provider === 'lipawin' ? 'lipawin' : (m.provider === 'pesaflux' ? 'pesaflux' : 'hashback')));
     var pay = document.createElement('button'); pay.type = 'button'; hpLabel(pay, fmt(m.amount), prov);
