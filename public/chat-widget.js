@@ -370,46 +370,27 @@ if (typeof module !== 'undefined') module.exports = QRM;
     details = details || {};
     if (!document.getElementById('enc-pf-wait-style')) {
       var css = document.createElement('style'); css.id = 'enc-pf-wait-style';
-      css.textContent = '@keyframes enc-pf-ring{0%{transform:scale(.78);opacity:.65}100%{transform:scale(1.28);opacity:0}}@keyframes enc-pf-phone{0%,100%{transform:rotate(0)}15%{transform:rotate(-13deg)}30%{transform:rotate(13deg)}45%{transform:rotate(-8deg)}60%{transform:rotate(8deg)}75%{transform:rotate(0)}}@keyframes enc-pf-progress{0%{transform:translateX(-105%)}100%{transform:translateX(330%)}}.enc-pf-ring{animation:enc-pf-ring 1.8s ease-out infinite}.enc-pf-phone{animation:enc-pf-phone 1.1s ease-in-out infinite;transform-origin:50% 50%}.enc-pf-progress{animation:enc-pf-progress 1.8s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.enc-pf-ring,.enc-pf-phone,.enc-pf-progress{animation:none}}';
+      css.textContent = '@keyframes enc-pf-spin{to{transform:rotate(360deg)}}.enc-pf-spin{animation:enc-pf-spin 1.15s linear infinite}@media(prefers-reduced-motion:reduce){.enc-pf-spin{animation:none}}';
       document.head.appendChild(css);
     }
-    var w=document.createElement('div'); w.className='enc-hp-wait enc-pesaflux-wait'; w.setAttribute('role','status');
-    w.style.cssText='margin-top:12px;border:1px solid #b8f2df;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#effff9 0%,#f8fffc 100%);color:#0c2348;text-align:center;font-family:Arial,sans-serif;box-shadow:0 8px 24px rgba(16,150,92,.10)';
-    var head=document.createElement('div'); head.style.cssText='display:flex;align-items:center;gap:11px;padding:8px 12px;background:linear-gradient(110deg,#07834b,#05a84e);color:#fff;text-align:left';
-    var logo=document.createElement('img'); logo.src=LOGO; logo.alt='ENA Coach'; logo.style.cssText='width:38px;height:38px;object-fit:contain;border-radius:50%;background:#fff;flex:none';
-    var brand=document.createElement('div'); brand.style.cssText='font:800 17px Arial,sans-serif;line-height:1.15';
-    var brandName=document.createElement('div'); brandName.textContent='ENA Coach';
-    var tagline=document.createElement('div'); tagline.textContent='Safe • Reliable • On Time'; tagline.style.cssText='font:italic 10px Arial,sans-serif;margin-top:2px;opacity:.95';
-    brand.appendChild(brandName); brand.appendChild(tagline); head.appendChild(logo); head.appendChild(brand); w.appendChild(head);
-    var main=document.createElement('div'); main.style.cssText='padding:10px 12px 10px;background:radial-gradient(ellipse at 50% 8%,#d9fff0 0%,#fff 42%)';
-    var ico=document.createElement('div'); ico.style.cssText='position:relative;width:76px;height:76px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#e4fff1;border:2px solid #b5f4d5;box-shadow:0 0 0 10px rgba(16,185,129,.06)';
-    var ring=document.createElement('span'); ring.className='enc-pf-ring'; ring.style.cssText='position:absolute;inset:6px;border:2px solid #63e6a6;border-radius:50%';
-    var phoneIcon=document.createElement('span'); phoneIcon.className='enc-pf-phone'; phoneIcon.textContent=''; phoneIcon.style.cssText='position:relative;width:23px;height:39px;border:4px solid #07994e;border-radius:8px;box-sizing:border-box;background:#dfffee';
-    var waves=document.createElement('span'); waves.textContent='))'; waves.style.cssText='position:absolute;left:8px;top:25px;color:#07994e;font:bold 19px Arial,sans-serif;letter-spacing:-5px;transform:rotate(180deg)';
-    var waves2=document.createElement('span'); waves2.textContent='))'; waves2.style.cssText='position:absolute;right:8px;top:25px;color:#07994e;font:bold 19px Arial,sans-serif;letter-spacing:-5px';
-    ico.appendChild(ring); ico.appendChild(phoneIcon); ico.appendChild(waves); ico.appendChild(waves2); main.appendChild(ico);
-    var title=document.createElement('div'); title.textContent='Check your phone'; title.style.cssText='font:800 20px Arial,sans-serif;letter-spacing:-.4px;color:#0b2148'; main.appendChild(title);
-    function maskPhone(value){var n=String(value||'').replace(/\\D/g,''); if(n.indexOf('254')===0)n='0'+n.slice(3); if(n.length===10)return n.slice(0,4)+' ••• '+n.slice(-3); return n||'your phone';}
-    var msg=document.createElement('div'); msg.style.cssText='margin:6px 0 10px;font:13px/1.4 Arial,sans-serif;color:#10254a';
-    msg.appendChild(document.createTextNode('We sent an M-Pesa prompt to ')); var masked=document.createElement('span'); masked.textContent=maskPhone(details.phone); masked.style.cssText='white-space:nowrap;display:inline-block;font-weight:700'; msg.appendChild(masked); msg.appendChild(document.createTextNode('. Enter your PIN to pay KES '+Number(details.amount||0).toLocaleString('en-KE')+' to ENA Coach.')); main.appendChild(msg);
-    var track=document.createElement('div'); track.style.cssText='height:6px;border-radius:20px;background:#c9f6e4;overflow:hidden;margin:0 0 7px';
-    var bar=document.createElement('div'); bar.className='enc-pf-progress'; bar.style.cssText='height:100%;width:28%;border-radius:20px;background:#08ad50'; track.appendChild(bar); main.appendChild(track);
-    var seconds=60; var timer=document.createElement('div'); timer.style.cssText='font:600 14px Arial,sans-serif;color:#078a45;margin:0 0 10px';
-    function updateTimer(){timer.textContent='◷  Waiting for M-Pesa... 0:'+String(seconds).padStart(2,'0');}
-    updateTimer(); main.appendChild(timer);
-    var actions=document.createElement('div'); actions.style.cssText='display:grid;gap:7px;margin:0 0 9px';
-    var retry=document.createElement('button'); retry.type='button'; retry.textContent='↻  Send the prompt again'; retry.disabled=true; retry.style.cssText='width:100%;padding:9px 8px;border:1px solid #dbe3f0;border-radius:13px;background:#f7f8fc;color:#10254a;font:700 14px Arial,sans-serif;opacity:.5;cursor:not-allowed';
-    retry.onclick=function(){if(!retry.disabled&&onRetry)onRetry();};
-    var change=document.createElement('button'); change.type='button'; change.textContent='✎  Use another number'; change.style.cssText='width:100%;padding:13px 9px;border:1px solid #dbe3f0;border-radius:17px;background:#f7f8fc;color:#10254a;font:700 15px Arial,sans-serif';
-    change.onclick=function(){if(onChangeNumber)onChangeNumber();}; actions.appendChild(retry); actions.appendChild(change); main.appendChild(actions);
-    var tx=document.createElement('div'); tx.style.cssText='padding:7px 9px;border:1px solid #b8f2df;border-radius:14px;background:#effcf6;text-align:left';
-    var txLabel=document.createElement('div'); txLabel.textContent='Transaction ID'; txLabel.style.cssText='font:700 11px Arial,sans-serif;color:#64748b';
-    var txValue=document.createElement('div'); txValue.textContent=String(txId||''); txValue.style.cssText='margin-top:2px;font:700 12px "Courier New",monospace;color:#07994e;word-break:break-all';
-    tx.appendChild(txLabel); tx.appendChild(txValue); main.appendChild(tx);
-    w.appendChild(main);
-    var countdown=setInterval(function(){seconds=Math.max(0,seconds-1);updateTimer();if(seconds===0){clearInterval(countdown);retry.disabled=false;retry.style.opacity='1';retry.style.cursor='pointer';}},1000);
-    w.setTxId=function(id){if(id)txValue.textContent=String(id);};
-    w.destroy=function(){clearInterval(countdown);};
+    var w = document.createElement('div');
+    w.className = 'enc-hp-wait enc-pesaflux-wait';
+    w.setAttribute('role','status');
+    w.style.cssText = 'margin-top:10px;padding:18px 12px 16px;border:1px solid #b8e8ce;border-radius:16px;background:#e8f8ee;color:#145b37;text-align:center;font-family:Arial,sans-serif';
+    var spinner = document.createElement('div');
+    spinner.className = 'enc-pf-spin';
+    spinner.style.cssText = 'width:54px;height:54px;margin:0 auto 10px;border-radius:50%;border:5px solid #b9e8ce;border-top-color:#07834b;box-sizing:border-box';
+    w.appendChild(spinner);
+    var title = document.createElement('div');
+    title.textContent = 'Processing your M-PESA payment...';
+    title.style.cssText = 'font:700 15px/1.35 Arial,sans-serif;color:#145b37;margin-bottom:7px';
+    w.appendChild(title);
+    var amount = document.createElement('div');
+    amount.textContent = 'KES ' + Number(details.amount || 0).toLocaleString('en-KE');
+    amount.style.cssText = 'font:800 27px/1.15 Arial,sans-serif;letter-spacing:-.5px;color:#075b36';
+    w.appendChild(amount);
+    w.setTxId = function(id) {};
+    w.destroy = function() {};
     return w;
   }
   function buildWaitPanel(prov, txId, onRetry, onChangeNumber) {
